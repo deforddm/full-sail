@@ -1,0 +1,272 @@
+extends CharacterBody3D
+# Biscuit, Max's first mate. Follows, sniffs out buried treasure, digs,
+# smashes boulders, carries treasure to the ship, and fights creatures.
+
+const U = preload("res://scripts/util.gd")
+const RUN_SPEED = 10.0
+const CARRY_SPEED = 4.5
+const MAX_HP = 5
+const GRAVITY = 22.0
+
+var main
+var state: String = "follow"
+var target = null
+var carrying = null
+var hp: int = MAX_HP
+var work_timer: float = 0.0
+var attack_timer: float = 0.0
+var anim_time: float = 0.0
+var sniffing: bool = false
+var model: Node3D
+var bark: Label3D
+var tail: MeshInstance3D
+
+
+func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 1
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = 0.45
+	cs.shape = shape
+	cs.position.y = 0.45
+	add_child(cs)
+	model = Node3D.new()
+	add_child(model)
+	_build_model()
+	bark = U.label3d(self, "!", Vector3(0, 1.9, 0), 120, Color(1.0, 0.9, 0.2))
+	bark.visible = false
+
+
+func _build_model() -> void:
+	var fur: Color = Color(0.85, 0.62, 0.35)
+	var dark: Color = Color(0.4, 0.26, 0.14)
+	var black: Color = Color(0.08, 0.08, 0.08)
+	# Body runs along Z. The head is at -Z, which is forward.
+	U.mesh(model, U.box(Vector3(0.5, 0.45, 1.0)), fur, Vector3(0, 0.6, 0))
+	U.mesh(model, U.sphere(0.3), fur, Vector3(0, 0.9, -0.6))
+	U.mesh(model, U.box(Vector3(0.22, 0.18, 0.3)), fur, Vector3(0, 0.82, -0.88))
+	U.mesh(model, U.sphere(0.07), black, Vector3(0, 0.86, -1.04))
+	U.mesh(model, U.sphere(0.045), black, Vector3(-0.12, 0.98, -0.85))
+	U.mesh(model, U.sphere(0.045), black, Vector3(0.12, 0.98, -0.85))
+	U.mesh(model, U.box(Vector3(0.1, 0.28, 0.16)), dark, Vector3(-0.24, 1.0, -0.55), Vector3(0, 0, 20))
+	U.mesh(model, U.box(Vector3(0.1, 0.28, 0.16)), dark, Vector3(0.24, 1.0, -0.55), Vector3(0, 0, -20))
+	for x in [-0.18, 0.18]:
+		for z in [-0.35, 0.35]:
+			U.mesh(model, U.box(Vector3(0.14, 0.4, 0.14)), fur, Vector3(x, 0.2, z))
+	# Red bandana
+	U.mesh(model, U.box(Vector3(0.54, 0.12, 0.14)), Color(0.85, 0.1, 0.1), Vector3(0, 0.78, -0.42))
+	tail = U.mesh(model, U.box(Vector3(0.1, 0.1, 0.45)), dark, Vector3(0, 0.85, 0.65), Vector3(40, 0, 0))
+
+
+func command(new_target) -> void:
+	if state == "tired":
+		main.hud.message("Biscuit is worn out. Toss a snack with F!", 3.0)
+		return
+	if carrying != null:
+		_drop()
+	target = new_target
+	state = "goto"
+
+
+func recall() -> void:
+	if carrying != null:
+		_drop()
+	target = null
+	if state != "tired":
+		state = "follow"
+
+
+func heal() -> void:
+	hp = MAX_HP
+	if state == "tired":
+		state = "follow"
+
+
+func can_be_hit() -> bool:
+	return state != "tired"
+
+
+func take_hit(amount: int, _from_pos: Vector3) -> void:
+	if state == "tired":
+		return
+	hp -= amount
+	if hp <= 0:
+		hp = 0
+		if carrying != null:
+			_drop()
+		target = null
+		state = "tired"
+		main.hud.message("Biscuit is worn out! Toss a snack with F.", 4.0)
+
+
+func status_text() -> String:
+	if state == "tired":
+		return "worn out, needs a snack"
+	if state == "goto":
+		return "on the way"
+	if state == "work":
+		return "working"
+	if state == "carry":
+		return "hauling treasure to the ship"
+	if state == "fight":
+		return "fighting"
+	if sniffing:
+		return "smells buried treasure!"
+	return "following"
+
+
+func _drop() -> void:
+	if carrying != null and is_instance_valid(carrying):
+		carrying.drop(Vector3(global_position.x, 0.0, global_position.z))
+	carrying = null
+
+
+func _target_ok() -> bool:
+	return target != null and is_instance_valid(target) and target.is_targetable()
+
+
+func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
+	var to: Vector3 = dest - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d > 0.01:
+		var dir: Vector3 = to / d
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), min(1.0, 10.0 * delta))
+		if d > stop_dist:
+			velocity.x = dir.x * speed
+			velocity.z = dir.z * speed
+	return d
+
+
+func _physics_process(delta: float) -> void:
+	anim_time += delta
+	attack_timer -= delta
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	sniffing = false
+
+	if state == "follow" or state == "tired":
+		_do_follow(delta)
+	elif state == "goto":
+		_do_goto(delta)
+	elif state == "work":
+		_do_work(delta)
+	elif state == "carry":
+		_do_carry(delta)
+	elif state == "fight":
+		_do_fight(delta)
+
+	move_and_slide()
+	main.clamp_to_island(self)
+	if global_position.y < -3.0:
+		global_position = main.player.global_position + Vector3(1.0, 0.5, 1.0)
+		velocity = Vector3.ZERO
+	if carrying != null and is_instance_valid(carrying):
+		carrying.global_position = global_position + Vector3(0, 1.15, 0)
+
+	bark.visible = sniffing
+	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
+	if state == "work":
+		model.position.y = abs(sin(anim_time * 18.0)) * 0.12
+		model.rotation.x = -0.35
+	elif moving:
+		model.position.y = abs(sin(anim_time * 12.0)) * 0.1
+		model.rotation.x = 0.0
+	else:
+		model.position.y = 0.0
+		model.rotation.x = 0.0
+	var wag: float = 12.0
+	if state == "tired":
+		wag = 2.0
+	tail.rotation.y = sin(anim_time * wag) * 0.6
+
+
+func _do_follow(delta: float) -> void:
+	var player_pos: Vector3 = main.player.global_position
+	var dist: float = global_position.distance_to(player_pos)
+	if dist > 45.0:
+		global_position = player_pos + Vector3(1.5, 0.5, 1.5)
+		return
+	var speed: float = RUN_SPEED
+	if state == "tired":
+		speed = 5.0
+		_go(player_pos, speed, 3.0, delta)
+		return
+	var smell = main.nearest_buried(global_position, 30.0)
+	if smell != null:
+		sniffing = true
+		var toward: Vector3 = smell.global_position - player_pos
+		toward.y = 0.0
+		if toward.length() > 0.1:
+			toward = toward.normalized()
+		var point_spot: Vector3 = player_pos + toward * 3.5
+		var d: float = _go(point_spot, speed, 0.5, delta)
+		if d <= 0.5:
+			rotation.y = lerp_angle(rotation.y, atan2(-toward.x, -toward.z), min(1.0, 10.0 * delta))
+		return
+	if dist > 14.0:
+		speed = RUN_SPEED * 1.4
+	_go(player_pos, speed, 2.8, delta)
+
+
+func _do_goto(delta: float) -> void:
+	if not _target_ok():
+		target = null
+		state = "follow"
+		return
+	var kind: String = target.target_kind()
+	var d: float = _go(target.global_position, RUN_SPEED, target.reach(), delta)
+	if d > target.reach() + 0.2:
+		return
+	if kind == "dig" or kind == "smash":
+		work_timer = 2.5
+		state = "work"
+	elif kind == "carry":
+		target.pick_up()
+		carrying = target
+		target = null
+		state = "carry"
+	elif kind == "fight":
+		state = "fight"
+	else:
+		target = null
+		state = "follow"
+
+
+func _do_work(delta: float) -> void:
+	if target == null or not is_instance_valid(target):
+		state = "follow"
+		return
+	work_timer -= delta
+	if work_timer <= 0.0:
+		target.finish_work()
+		target = null
+		state = "follow"
+
+
+func _do_carry(delta: float) -> void:
+	if carrying == null or not is_instance_valid(carrying):
+		carrying = null
+		state = "follow"
+		return
+	var d: float = _go(main.cargo_pos, CARRY_SPEED, 1.8, delta)
+	if d <= 2.0:
+		var done = carrying
+		carrying = null
+		state = "follow"
+		done.deliver()
+
+
+func _do_fight(delta: float) -> void:
+	if not _target_ok():
+		target = null
+		state = "follow"
+		return
+	var d: float = _go(target.global_position, RUN_SPEED, 1.4, delta)
+	if d <= 1.8 and attack_timer <= 0.0:
+		attack_timer = 0.7
+		model.position.y = 0.25
+		target.take_hit(1)

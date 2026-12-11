@@ -1,0 +1,171 @@
+extends CharacterBody3D
+# Captain Max. Keyboard and mouse controls, third-person camera.
+
+const U = preload("res://scripts/util.gd")
+const WALK_SPEED = 7.0
+const SPRINT_SPEED = 11.0
+const JUMP_SPEED = 8.5
+const GRAVITY = 22.0
+const MAX_HEARTS = 3
+
+var main
+var pivot: Node3D
+var arm: SpringArm3D
+var camera: Camera3D
+var model: Node3D
+var yaw: float = 0.0
+var pitch: float = -0.35
+var hearts: int = MAX_HEARTS
+var invuln: float = 0.0
+var knock: Vector3 = Vector3.ZERO
+var walked: float = 0.0
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.7
+	cs.shape = cap
+	cs.position.y = 0.85
+	add_child(cs)
+
+	model = Node3D.new()
+	add_child(model)
+	_build_model()
+
+	pivot = Node3D.new()
+	pivot.top_level = true
+	add_child(pivot)
+	arm = SpringArm3D.new()
+	arm.spring_length = 7.5
+	arm.collision_mask = 1
+	arm.margin = 0.3
+	pivot.add_child(arm)
+	camera = Camera3D.new()
+	camera.fov = 70.0
+	arm.add_child(camera)
+	camera.current = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _build_model() -> void:
+	var coat: Color = Color(0.75, 0.12, 0.15)
+	var skin: Color = Color(1.0, 0.82, 0.66)
+	var dark: Color = Color(0.12, 0.12, 0.18)
+	# Legs, coat, head
+	U.mesh(model, U.box(Vector3(0.22, 0.6, 0.25)), dark, Vector3(-0.15, 0.3, 0))
+	U.mesh(model, U.box(Vector3(0.22, 0.6, 0.25)), dark, Vector3(0.15, 0.3, 0))
+	U.mesh(model, U.box(Vector3(0.7, 0.7, 0.42)), coat, Vector3(0, 0.95, 0))
+	U.mesh(model, U.box(Vector3(0.72, 0.1, 0.44)), Color(0.95, 0.8, 0.2), Vector3(0, 0.65, 0))
+	U.mesh(model, U.box(Vector3(0.18, 0.6, 0.2)), coat, Vector3(-0.45, 0.95, 0))
+	U.mesh(model, U.box(Vector3(0.18, 0.6, 0.2)), coat, Vector3(0.45, 0.95, 0))
+	U.mesh(model, U.sphere(0.3), skin, Vector3(0, 1.55, 0))
+	# Eyes face forward, which is -Z
+	U.mesh(model, U.sphere(0.05), dark, Vector3(-0.1, 1.6, -0.27))
+	U.mesh(model, U.sphere(0.05), dark, Vector3(0.1, 1.6, -0.27))
+	# Captain's hat
+	U.mesh(model, U.cyl(0.42, 0.42, 0.06), dark, Vector3(0, 1.8, 0))
+	U.mesh(model, U.cyl(0.24, 0.28, 0.22), dark, Vector3(0, 1.93, 0))
+	U.mesh(model, U.box(Vector3(0.12, 0.12, 0.02)), Color(0.95, 0.8, 0.2), Vector3(0, 1.93, -0.27))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion:
+		if captured:
+			yaw -= event.relative.x * 0.003
+			pitch = clampf(pitch - event.relative.y * 0.003, -1.2, 0.3)
+	elif event is InputEventMouseButton:
+		if not event.pressed:
+			return
+		if not captured:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			main.command_dog()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			main.throw_decoy()
+	elif event is InputEventKey:
+		if not event.pressed or event.echo:
+			return
+		if event.physical_keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.physical_keycode == KEY_Q:
+			main.whistle()
+		elif event.physical_keycode == KEY_F:
+			main.toss_snack()
+		elif event.physical_keycode == KEY_TAB or event.physical_keycode == KEY_L:
+			main.hud.toggle_log()
+
+
+func _physics_process(delta: float) -> void:
+	var input: Vector2 = Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		input.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		input.y += 1.0
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		input.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		input.x += 1.0
+	if input.length() > 1.0:
+		input = input.normalized()
+
+	var dir: Vector3 = Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+	var speed: float = WALK_SPEED
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		speed = SPRINT_SPEED
+	velocity.x = dir.x * speed + knock.x
+	velocity.z = dir.z * speed + knock.z
+	knock = knock.lerp(Vector3.ZERO, min(1.0, 6.0 * delta))
+
+	if is_on_floor():
+		if Input.is_physical_key_pressed(KEY_SPACE):
+			velocity.y = JUMP_SPEED
+	else:
+		velocity.y -= GRAVITY * delta
+
+	move_and_slide()
+	main.clamp_to_island(self)
+	if global_position.y < -3.0:
+		global_position = main.spawn_pos
+		velocity = Vector3.ZERO
+
+	walked += dir.length() * speed * delta
+	if dir.length() > 0.1:
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), min(1.0, 12.0 * delta))
+
+	if invuln > 0.0:
+		invuln -= delta
+		model.visible = fmod(invuln, 0.2) < 0.1
+	else:
+		model.visible = true
+
+	pivot.global_position = global_position + Vector3(0, 1.5, 0)
+	pivot.rotation = Vector3(pitch, yaw, 0.0)
+
+
+func take_hit(amount: int, from_pos: Vector3) -> void:
+	if invuln > 0.0:
+		return
+	hearts -= amount
+	invuln = 1.5
+	var away: Vector3 = global_position - from_pos
+	away.y = 0.0
+	if away.length() > 0.01:
+		knock = away.normalized() * 14.0
+	if hearts <= 0:
+		main.player_knocked_out()
+	else:
+		main.hud.message("Ouch! Back off and let Biscuit handle it.", 2.5)
+
+
+func respawn() -> void:
+	hearts = MAX_HEARTS
+	invuln = 2.5
+	knock = Vector3.ZERO
+	velocity = Vector3.ZERO
+	global_position = main.spawn_pos

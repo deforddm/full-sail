@@ -1,0 +1,189 @@
+extends CharacterBody3D
+# Island creatures. Snapper Crabs are awake by day and sleep at night.
+# Gloomspikes sleep by day and hunt at night.
+
+const U = preload("res://scripts/util.gd")
+const GRAVITY = 22.0
+
+var main
+var kind: String = "crab"
+var home: Vector3 = Vector3.ZERO
+
+var hp: int = 4
+var speed: float = 5.5
+var alive: bool = true
+var attack_timer: float = 0.0
+var wander_timer: float = 0.0
+var wander_target: Vector3 = Vector3.ZERO
+var anim_time: float = 0.0
+var model: Node3D
+var zlabel: Label3D
+
+
+func _ready() -> void:
+	add_to_group("targetable")
+	collision_layer = 8
+	collision_mask = 1
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = 0.55
+	cs.shape = shape
+	cs.position.y = 0.55
+	add_child(cs)
+	model = Node3D.new()
+	add_child(model)
+	if kind == "crab":
+		hp = 4
+		speed = 5.5
+		_build_crab()
+	else:
+		hp = 6
+		speed = 7.5
+		_build_gloom()
+	zlabel = U.label3d(self, "z z z", Vector3(0, 1.7, 0), 72, Color(0.8, 0.9, 1.0))
+	zlabel.visible = false
+	wander_target = home
+
+
+func _build_crab() -> void:
+	var red: Color = Color(0.9, 0.25, 0.15)
+	var body: MeshInstance3D = U.mesh(model, U.sphere(0.6), red, Vector3(0, 0.5, 0))
+	body.scale = Vector3(1.3, 0.6, 1.0)
+	U.mesh(model, U.sphere(0.09), Color.WHITE, Vector3(-0.2, 0.95, -0.35))
+	U.mesh(model, U.sphere(0.09), Color.WHITE, Vector3(0.2, 0.95, -0.35))
+	U.mesh(model, U.sphere(0.045), Color.BLACK, Vector3(-0.2, 0.96, -0.43))
+	U.mesh(model, U.sphere(0.045), Color.BLACK, Vector3(0.2, 0.96, -0.43))
+	U.mesh(model, U.box(Vector3(0.35, 0.25, 0.45)), red, Vector3(-0.85, 0.55, -0.5))
+	U.mesh(model, U.box(Vector3(0.35, 0.25, 0.45)), red, Vector3(0.85, 0.55, -0.5))
+	for x in [-0.7, 0.7]:
+		for z in [-0.1, 0.25]:
+			U.mesh(model, U.box(Vector3(0.4, 0.08, 0.08)), red, Vector3(x, 0.25, z))
+
+
+func _build_gloom() -> void:
+	var purple: Color = Color(0.4, 0.2, 0.6)
+	U.mesh(model, U.sphere(0.6), purple, Vector3(0, 0.65, 0))
+	var spike_dirs: Array = [
+		Vector3(0, 0, 0), Vector3(60, 0, 0), Vector3(-60, 0, 0),
+		Vector3(0, 0, 60), Vector3(0, 0, -60), Vector3(45, 0, 45), Vector3(-45, 0, -45)
+	]
+	for rot in spike_dirs:
+		var holder: Node3D = Node3D.new()
+		holder.position = Vector3(0, 0.65, 0)
+		holder.rotation_degrees = rot
+		model.add_child(holder)
+		U.mesh(holder, U.cyl(0.0, 0.14, 0.6), Color(0.25, 0.1, 0.4), Vector3(0, 0.8, 0))
+	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(-0.2, 0.75, -0.52), Vector3.ZERO, 2.0)
+	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(0.2, 0.75, -0.52), Vector3.ZERO, 2.0)
+
+
+func display_name() -> String:
+	if kind == "crab":
+		return "Snapper Crab"
+	return "Gloomspike"
+
+
+func is_awake() -> bool:
+	if kind == "crab":
+		return not main.is_night
+	return main.is_night
+
+
+func is_targetable() -> bool:
+	return alive
+
+
+func target_kind() -> String:
+	return "fight"
+
+
+func target_label() -> String:
+	var extra: String = ""
+	if not is_awake():
+		extra = " (asleep)"
+	return display_name() + extra + "  -  left-click: send Biscuit to fight"
+
+
+func reach() -> float:
+	return 1.6
+
+
+func take_hit(amount: int) -> void:
+	if not alive:
+		return
+	hp -= amount
+	model.scale = Vector3.ONE * 1.3
+	if hp <= 0:
+		alive = false
+		remove_from_group("targetable")
+		main.on_creature_defeated(self)
+		queue_free()
+
+
+func _go(dest: Vector3, move_speed: float, stop_dist: float, delta: float) -> float:
+	var to: Vector3 = dest - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d > 0.01:
+		var dir: Vector3 = to / d
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), min(1.0, 8.0 * delta))
+		if d > stop_dist:
+			velocity.x = dir.x * move_speed
+			velocity.z = dir.z * move_speed
+	return d
+
+
+func _pick_victim():
+	var best = null
+	var best_d: float = 10.0
+	var dog = main.dog
+	var player = main.player
+	if dog != null and dog.can_be_hit():
+		if dog.state == "fight" and dog.target == self:
+			return dog
+		var dd: float = global_position.distance_to(dog.global_position)
+		if dd < best_d and dog.global_position.distance_to(home) < 18.0:
+			best = dog
+			best_d = dd
+	if player != null:
+		var pd: float = global_position.distance_to(player.global_position)
+		if pd < best_d and player.global_position.distance_to(home) < 18.0:
+			best = player
+	return best
+
+
+func _physics_process(delta: float) -> void:
+	if not alive:
+		return
+	anim_time += delta
+	attack_timer -= delta
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	model.scale = model.scale.lerp(Vector3.ONE, min(1.0, 8.0 * delta))
+
+	var awake: bool = is_awake()
+	zlabel.visible = not awake
+	if awake:
+		model.position.y = abs(sin(anim_time * 6.0)) * 0.08
+		var victim = _pick_victim()
+		if main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
+			_go(main.decoy_pos, speed, 1.2, delta)
+		elif victim != null:
+			var d: float = _go(victim.global_position, speed, 1.2, delta)
+			if d < 1.6 and attack_timer <= 0.0:
+				attack_timer = 1.3
+				victim.take_hit(1, global_position)
+		else:
+			wander_timer -= delta
+			if wander_timer <= 0.0:
+				wander_timer = main.rng.randf_range(2.0, 5.0)
+				var angle: float = main.rng.randf_range(0.0, TAU)
+				wander_target = home + Vector3(cos(angle), 0, sin(angle)) * main.rng.randf_range(0.5, 4.0)
+			_go(wander_target, speed * 0.4, 0.4, delta)
+	else:
+		model.position.y = -0.12
+
+	move_and_slide()
+	main.clamp_to_island(self)

@@ -1,0 +1,133 @@
+extends Node3D
+# A big treasure. Biscuit has to carry it to the ship.
+# cover: "none" (lying in the open), "mound" (buried), or "boulder".
+
+const U = preload("res://scripts/util.gd")
+
+var main
+var tname: String = "Treasure"
+var cover: String = "none"
+var night_only: bool = false
+var color: Color = Color(1.0, 0.8, 0.2)
+
+var state: String = "ready"  # covered, ready, carried, delivered
+var revealed: bool = true
+var gem: Node3D
+var cover_node: Node3D
+var spin: float = 0.0
+
+
+func _ready() -> void:
+	add_to_group("targetable")
+	gem = Node3D.new()
+	add_child(gem)
+	U.mesh(gem, U.box(Vector3(0.7, 0.45, 0.5)), Color(0.45, 0.28, 0.12), Vector3(0, 0.25, 0))
+	U.mesh(gem, U.box(Vector3(0.74, 0.08, 0.54)), Color(0.95, 0.8, 0.2), Vector3(0, 0.5, 0))
+	U.mesh(gem, U.sphere(0.28), color, Vector3(0, 0.85, 0), Vector3.ZERO, 1.6)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = 1.2
+	light.omni_range = 5.0
+	light.position = Vector3(0, 1.0, 0)
+	gem.add_child(light)
+
+	if cover == "mound":
+		state = "covered"
+		revealed = false
+		gem.visible = false
+		cover_node = Node3D.new()
+		add_child(cover_node)
+		var mound: MeshInstance3D = U.mesh(cover_node, U.sphere(1.0), Color(0.78, 0.66, 0.42), Vector3(0, 0.0, 0))
+		mound.scale = Vector3(1.0, 0.3, 1.0)
+		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(0.85, 0.1, 0.1), Vector3(0, 0.32, 0), Vector3(0, 45, 0))
+		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(0.85, 0.1, 0.1), Vector3(0, 0.32, 0), Vector3(0, -45, 0))
+		cover_node.visible = false
+	elif cover == "boulder":
+		state = "covered"
+		revealed = true
+		gem.visible = false
+		cover_node = Node3D.new()
+		add_child(cover_node)
+		var rock: MeshInstance3D = U.mesh(cover_node, U.sphere(1.3), Color(0.5, 0.5, 0.55), Vector3(0, 0.9, 0))
+		rock.scale = Vector3(1.0, 0.9, 1.0)
+		# Dark cracks so it reads as breakable
+		U.mesh(cover_node, U.box(Vector3(0.08, 1.4, 0.08)), Color(0.1, 0.1, 0.1), Vector3(0.3, 1.0, 1.2), Vector3(0, 0, 25))
+		U.mesh(cover_node, U.box(Vector3(0.08, 0.9, 0.08)), Color(0.1, 0.1, 0.1), Vector3(-0.2, 1.2, 1.22), Vector3(0, 0, -35))
+		var shape: SphereShape3D = SphereShape3D.new()
+		shape.radius = 1.3
+		U.solid(cover_node, shape, Vector3(0, 0.9, 0))
+
+
+func _process(delta: float) -> void:
+	if state == "delivered":
+		return
+	spin += delta
+	gem.rotation.y = spin
+	if state == "covered" and not revealed:
+		if main.dog != null and main.dog.global_position.distance_to(global_position) < 14.0:
+			revealed = true
+			cover_node.visible = true
+			main.hud.message("Biscuit found a dig spot! Look for the red X.", 3.5)
+	if night_only and state == "ready":
+		gem.visible = main.is_night
+
+
+func is_targetable() -> bool:
+	if state == "covered":
+		return revealed
+	if state == "ready":
+		return gem.visible
+	return false
+
+
+func is_buried() -> bool:
+	return state == "covered" and cover == "mound"
+
+
+func target_kind() -> String:
+	if state == "covered":
+		if cover == "boulder":
+			return "smash"
+		return "dig"
+	return "carry"
+
+
+func target_label() -> String:
+	if state == "covered":
+		if cover == "boulder":
+			return "Cracked boulder  -  left-click: Biscuit smashes it"
+		return "Dig spot  -  left-click: Biscuit digs"
+	return tname + "  -  left-click: Biscuit carries it to the ship"
+
+
+func reach() -> float:
+	if state == "covered" and cover == "boulder":
+		return 2.3
+	return 1.5
+
+
+func finish_work() -> void:
+	if state != "covered":
+		return
+	state = "ready"
+	gem.visible = true
+	if cover_node != null:
+		cover_node.queue_free()
+		cover_node = null
+	main.on_uncovered(self)
+
+
+func pick_up() -> void:
+	state = "carried"
+	gem.visible = true
+
+
+func drop(pos: Vector3) -> void:
+	state = "ready"
+	global_position = pos
+
+
+func deliver() -> void:
+	state = "delivered"
+	visible = false
+	main.on_delivered(self)
