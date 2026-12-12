@@ -1,0 +1,127 @@
+extends CharacterBody3D
+# Crew ashore. As a recruit (hired = false) the crew member waits at a spot
+# until Max hires them. Big Otto, once hired, follows Max and hauls any
+# treasure that is lying in the open back to the ship by himself.
+
+const U = preload("res://scripts/util.gd")
+const GRAVITY = 22.0
+
+var main
+var crew_id: String = ""
+var crew_name: String = ""
+var cost: int = 0
+var pitch_line: String = ""
+var hired: bool = false
+var coat: Color = Color(0.2, 0.4, 0.8)
+
+var state: String = "idle"
+var target = null
+var look_timer: float = 0.0
+var anim_time: float = 0.0
+var model: Node3D
+var sign_label: Label3D
+
+
+func _ready() -> void:
+	collision_layer = 16
+	collision_mask = 1
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.45
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	add_child(cs)
+	model = U.person(self, coat)
+	if hired:
+		model.scale = Vector3(1.25, 1.25, 1.25)
+		sign_label = U.label3d(self, crew_name, Vector3(0, 2.9, 0), 48, Color(0.8, 1.0, 0.8))
+	else:
+		sign_label = U.label3d(self, crew_name + "\n" + pitch_line + "\nPress E: hire for " + str(cost) + " gold",
+			Vector3(0, 3.0, 0), 44, Color(1.0, 0.95, 0.6))
+	sign_label.visibility_range_end = 26.0
+
+
+func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
+	var to: Vector3 = dest - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d > 0.01:
+		var dir: Vector3 = to / d
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
+		if d > stop_dist:
+			velocity.x = dir.x * speed
+			velocity.z = dir.z * speed
+	return d
+
+
+func _physics_process(delta: float) -> void:
+	anim_time += delta
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	if not hired:
+		# Recruits turn to face Max when he is near
+		var to_player: Vector3 = main.player.global_position - global_position
+		if to_player.length() < 12.0:
+			_go(main.player.global_position, 0.0, 999.0, delta)
+		move_and_slide()
+		return
+
+	if state == "idle":
+		_go(main.player.global_position, 6.5, 5.0, delta)
+		look_timer -= delta
+		if look_timer <= 0.0:
+			look_timer = 0.5
+			target = _find_treasure()
+			if target != null:
+				state = "fetch"
+	elif state == "fetch":
+		if target == null or not is_instance_valid(target) or target.state != "ready":
+			target = null
+			state = "idle"
+		else:
+			var d: float = _go(target.global_position, 6.5, 1.5, delta)
+			if d <= 1.8:
+				target.pick_up()
+				state = "carry"
+	elif state == "carry":
+		if target == null or not is_instance_valid(target):
+			target = null
+			state = "idle"
+		else:
+			var d2: float = _go(main.cargo_pos, 4.5, 1.8, delta)
+			if d2 <= 2.0:
+				var done = target
+				target = null
+				state = "idle"
+				done.deliver()
+
+	move_and_slide()
+	main.clamp_to_island(self)
+	if target != null and state == "carry" and is_instance_valid(target):
+		target.global_position = global_position + Vector3(0, 2.5, 0)
+	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
+	if moving:
+		model.position.y = absf(sin(anim_time * 9.0)) * 0.08
+	else:
+		model.position.y = 0.0
+
+
+func _find_treasure():
+	var best = null
+	var best_d: float = 30.0
+	for t in main.treasures:
+		if not is_instance_valid(t) or t.state != "ready" or not t.gem.visible:
+			continue
+		if main.dog.target == t:
+			continue
+		var d: float = t.global_position.distance_to(main.player.global_position)
+		if d >= best_d:
+			continue
+		if main.creature_near(t.global_position, 8.0):
+			continue
+		best_d = d
+		best = t
+	return best

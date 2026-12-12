@@ -22,7 +22,7 @@ func _ready() -> void:
 	rng.seed = 99
 	if main.upgrades.has("sails"):
 		max_speed = 30.0
-	for def in Data.islands():
+	for def in main.open_islands():
 		_build_island_model(def)
 	boat = Node3D.new()
 	add_child(boat)
@@ -89,6 +89,7 @@ func _build_island_model(def: Dictionary) -> void:
 			title += "\n(all treasure found)"
 	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 32.0, 0), 128, Color(1.0, 0.95, 0.7))
 	title_label.pixel_size = 0.06
+	title_label.visibility_range_begin = 130.0
 
 
 func _physics_process(delta: float) -> void:
@@ -113,7 +114,7 @@ func _physics_process(delta: float) -> void:
 
 	# Keep out of islands and inside the charted sea
 	near = null
-	for def in Data.islands():
+	for def in main.open_islands():
 		var sp: Vector2 = def["sea_pos"]
 		var r: float = def["radius"]
 		var flat: Vector2 = Vector2(pos.x - sp.x, pos.z - sp.y)
@@ -147,7 +148,7 @@ func _physics_process(delta: float) -> void:
 func chart_text() -> String:
 	var text: String = ""
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
-	for def in Data.islands():
+	for def in main.open_islands():
 		var sp: Vector2 = def["sea_pos"]
 		var to: Vector2 = Vector2(sp.x - boat.position.x, sp.y - boat.position.z)
 		var dist: float = maxf(0.0, to.length() - float(def["radius"]))

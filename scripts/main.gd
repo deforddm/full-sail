@@ -10,7 +10,7 @@ const HudScript = preload("res://scripts/hud.gd")
 const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 
-const VERSION = "0.4"
+const VERSION = "0.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -47,6 +47,8 @@ var is_night: bool = false
 # Saved progress
 var gold: int = 0
 var upgrades: Dictionary = {}  # upgrade id -> true
+var crew: Dictionary = {}  # crew id -> true
+var regen_timer: float = 0.0
 var found: Dictionary = {}  # island id -> names of treasure brought aboard
 var shells_taken: Dictionary = {}  # island id -> indexes of collected shells
 var tutorial_step: int = 0
@@ -261,6 +263,7 @@ func _process(delta: float) -> void:
 		_update_target()
 		_update_decoy(delta)
 		_update_restock()
+		_update_crew(delta)
 		_update_tutorial()
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
@@ -295,10 +298,65 @@ func _use() -> void:
 		return
 	if menu_open:
 		_close_menu()
+		return
+	var recruit = island.recruit_near(player.global_position)
+	if recruit != null:
+		_hire(recruit)
 	elif player.global_position.distance_to(cargo_pos) < 7.0:
 		_open_menu()
 	else:
 		hud.message("Go to the SHIP CARGO spot to use the ship.", 2.5)
+
+
+func _hire(recruit) -> void:
+	if gold < recruit.cost:
+		hud.message(recruit.crew_name + " wants " + str(recruit.cost) + " gold. You have " + str(gold) + ".", 3.5)
+		return
+	gold -= recruit.cost
+	crew[recruit.crew_id] = true
+	island.recruits.erase(recruit)
+	var pos: Vector3 = recruit.global_position
+	var hired_name: String = recruit.crew_name
+	var hired_id: String = recruit.crew_id
+	recruit.queue_free()
+	if hired_id == "otto":
+		island.spawn_hired_otto(pos)
+	save_game()
+	if hired_id == "navigator":
+		hud.message(hired_name + " joined the crew! A new island is on the chart: Coral Shoals.", 6.0)
+	else:
+		hud.message(hired_name + " joined the crew!", 5.0)
+
+
+func _update_crew(delta: float) -> void:
+	if not crew.has("cook"):
+		return
+	regen_timer += delta
+	if regen_timer >= 5.0:
+		regen_timer = 0.0
+		if dog.hp < dog.max_hp:
+			dog.hp += 1
+			if dog.state == "tired" and dog.hp >= 3:
+				dog.state = "follow"
+				hud.message("Pepper's stew has Biscuit back on his paws!", 3.0)
+
+
+func open_islands() -> Array:
+	var result: Array = []
+	for def in Data.islands():
+		if def.has("needs") and not crew.has(def["needs"]):
+			continue
+		result.append(def)
+	return result
+
+
+func creature_near(pos: Vector3, max_dist: float) -> bool:
+	var nodes: Array = get_tree().get_nodes_in_group("targetable")
+	for n in nodes:
+		if n.has_method("is_awake") and n.alive and n.is_awake():
+			if n.global_position.distance_to(pos) < max_dist:
+				return true
+	return false
 
 
 func _update_time(delta: float) -> void:
@@ -439,6 +497,7 @@ func _update_hud() -> void:
 		text += "\nHearts: " + hearts_text
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
 		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
+		text += _crew_line()
 	else:
 		text = "The open sea\nGold: " + str(gold) + "\n"
 		if sea != null:
@@ -458,11 +517,23 @@ func _update_hud() -> void:
 	hud.set_time("Day " + str(day_number) + "  -  " + part)
 
 
+func _crew_line() -> String:
+	var names: String = ""
+	for row in Data.crew():
+		if crew.has(row[0]):
+			if names != "":
+				names += ", "
+			names += str(row[1])
+	if names == "":
+		return ""
+	return "\nCrew: " + names
+
+
 func _update_log() -> void:
 	if menu_open:
 		return
 	var text: String = "TREASURE LOG\n"
-	for def in Data.islands():
+	for def in open_islands():
 		if def["locked"]:
 			continue
 		var got: Array = found.get(def["id"], [])
@@ -510,6 +581,9 @@ func _refresh_menu() -> void:
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
 			owned += "\n   " + str(up[1])
+	for row in Data.crew():
+		if crew.has(row[0]):
+			owned += "\n   " + str(row[1]) + ": " + str(row[2])
 	if owned != "":
 		text += "\n\nAlready aboard:" + owned
 	menu_items.append("erase")
@@ -574,6 +648,7 @@ func _erase_game() -> void:
 	gold = 0
 	shells = 0
 	upgrades = {}
+	crew = {}
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
@@ -593,6 +668,7 @@ func save_game() -> void:
 		"version": 1,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
+		"crew": crew.keys(),
 		"found": found,
 		"shells_taken": shells_taken,
 		"island": island_id,
@@ -624,6 +700,9 @@ func load_game() -> void:
 	upgrades = {}
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
+	crew = {}
+	for member in parsed.get("crew", []):
+		crew[str(member)] = true
 	found = {}
 	var saved_found = parsed.get("found", {})
 	if typeof(saved_found) == TYPE_DICTIONARY:
@@ -778,13 +857,17 @@ func _selftest() -> void:
 	_menu_choice(0)
 	await get_tree().create_timer(1.5).timeout
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")
-	for def in Data.islands():
+	for row in Data.crew():
+		crew[row[0]] = true
+	print("SELFTEST crew ", crew.keys(), " open islands ", open_islands().size(), " recruits here ", island.recruits.size())
+	for def in open_islands():
 		if def["locked"]:
 			continue
 		_enter_island(def["id"])
 		await get_tree().create_timer(1.5).timeout
 		var live: int = get_tree().get_nodes_in_group("targetable").size()
-		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position)
+		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position, " creature near ", creature_near(player.global_position, 60.0))
+		_update_crew(6.0)
 		command_dog()
 		whistle()
 		throw_decoy()

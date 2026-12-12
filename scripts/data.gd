@@ -15,6 +15,15 @@ static func upgrades() -> Array:
 	]
 
 
+# Crew rows: id, name, what they do, hire cost, coat colour, what they say.
+static func crew() -> Array:
+	return [
+		["cook", "Pepper the Cook", "Biscuit slowly gets his energy back on his own", 40, Color(0.95, 0.95, 0.9), "My stew keeps a dog going all day."],
+		["navigator", "Nell the Navigator", "Charts the hidden Coral Shoals", 80, Color(0.2, 0.45, 0.85), "I know waters no chart shows."],
+		["otto", "Big Otto", "Comes ashore and hauls loose treasure to the ship", 100, Color(0.85, 0.5, 0.15), "I can carry anything. Anything!"],
+	]
+
+
 static func islands() -> Array:
 	return [
 		{
@@ -47,6 +56,7 @@ static func islands() -> Array:
 				[Vector3(25, 0, -24), "Gloomspikes hunt\nat night.\nCome by day."],
 			],
 			"stone_rings": [Vector3(2, 0, -31)],
+			"recruits": [["cook", Vector3(-17, 0, 42)]],
 		},
 		{
 			"id": "jungle", "name": "Tangle Jungle", "sea_pos": Vector2(240, -200), "radius": 70.0,
@@ -72,12 +82,34 @@ static func islands() -> Array:
 				[Vector3(-16, 0, -22), "The orchid blooms\nonly at night"],
 			],
 			"stone_rings": [Vector3(-22, 0, -30)],
+			"recruits": [["navigator", Vector3(13, 0, 47)], ["otto", Vector3(-30, 0, -8)]],
+		},
+		{
+			"id": "shoals", "name": "Coral Shoals", "sea_pos": Vector2(60, 300), "radius": 50.0,
+			"locked": false, "needs": "navigator", "seed": 314, "trees": 10, "rocks": 34, "bushes": 12, "shells": 60,
+			"sand": Color(0.98, 0.8, 0.78), "grass": Color(0.95, 0.6, 0.6), "leaf": Color(0.2, 0.65, 0.55),
+			"treasures": [
+				["Coral Crown", Vector3(-12, 0, 24), "none", false, Color(1.0, 0.45, 0.5)],
+				["Mermaid's Comb", Vector3(20, 0, 16), "mound", false, Color(0.4, 0.9, 0.9)],
+				["Sunken Figurehead", Vector3(-28, 0, -4), "boulder", false, Color(0.7, 0.55, 0.3)],
+				["Glowfish Lamp", Vector3(8, 0, -14), "none", true, Color(0.5, 1.0, 0.7)],
+				["Black Pearl", Vector3(30, 0, -22), "mound", false, Color(0.3, 0.25, 0.4)],
+				["Admiral's Sabre Hilt", Vector3(-6, 0, -38), "boulder", false, Color(0.9, 0.9, 1.0)],
+			],
+			"creatures": [
+				["crab", Vector3(-10, 0, 21)], ["crab", Vector3(-14, 0, 27)], ["gloom", Vector3(10, 0, -11)],
+				["thorn", Vector3(28, 0, -19)], ["thorn", Vector3(-4, 0, -35)], ["gloom", Vector3(-26, 0, -7)],
+				["crab", Vector3(18, 0, 13)],
+			],
+			"signs": [[Vector3(5, 0, 31), "CORAL SHOALS\nCrabs by day,\nGloomspikes by night,\nThornbacks always."]],
+			"stone_rings": [Vector3(8, 0, -14)],
+			"recruits": [],
 		},
 		{
 			"id": "ember", "name": "Ember Isle", "sea_pos": Vector2(-260, -240), "radius": 65.0,
 			"locked": true, "seed": 5, "trees": 0, "rocks": 0, "bushes": 0, "shells": 0,
 			"sand": Color(0.25, 0.22, 0.22), "grass": Color(0.35, 0.15, 0.1), "leaf": Color(0.2, 0.2, 0.2),
-			"treasures": [], "creatures": [], "signs": [], "stone_rings": [],
+			"treasures": [], "creatures": [], "signs": [], "stone_rings": [], "recruits": [],
 		},
 	]
 

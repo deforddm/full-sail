@@ -4,6 +4,8 @@ extends Node3D
 const U = preload("res://scripts/util.gd")
 const TreasureScript = preload("res://scripts/treasure.gd")
 const CreatureScript = preload("res://scripts/creature.gd")
+const CrewScript = preload("res://scripts/crew.gd")
+const Data = preload("res://scripts/data.gd")
 
 var main
 var def: Dictionary = {}
@@ -12,6 +14,7 @@ var cargo_pos: Vector3 = Vector3.ZERO
 var spawn_pos: Vector3 = Vector3.ZERO
 var treasures: Array = []
 var shell_nodes: Array = []
+var recruits: Array = []
 var reserved: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -25,6 +28,7 @@ func _ready() -> void:
 	_build_ship()
 	_spawn_treasures()
 	_spawn_creatures()
+	_spawn_crew()
 	for s in def["signs"]:
 		_sign(s[0], s[1])
 	_scatter_scenery()
@@ -92,6 +96,55 @@ func _spawn_creatures() -> void:
 		c.home = row[1]
 		c.position = row[1] + Vector3(0, 0.2, 0)
 		add_child(c)
+
+
+func _spawn_crew() -> void:
+	for row in Data.crew():
+		var spot = null
+		for r in def["recruits"]:
+			if r[0] == row[0]:
+				spot = r[1]
+		var is_hired: bool = main.crew.has(row[0])
+		if is_hired and row[0] != "otto":
+			continue
+		if not is_hired and spot == null:
+			continue
+		var c = CrewScript.new()
+		c.main = main
+		c.crew_id = row[0]
+		c.crew_name = row[1]
+		c.cost = row[3]
+		c.coat = row[4]
+		c.pitch_line = row[5]
+		c.hired = is_hired
+		if is_hired:
+			c.position = spawn_pos + Vector3(-3.0, 0.0, 1.0)
+		else:
+			c.position = spot + Vector3(0, 0.2, 0)
+			reserved.append([spot, 3.0])
+			recruits.append(c)
+		add_child(c)
+
+
+func spawn_hired_otto(pos: Vector3) -> void:
+	for row in Data.crew():
+		if row[0] == "otto":
+			var c = CrewScript.new()
+			c.main = main
+			c.crew_id = row[0]
+			c.crew_name = row[1]
+			c.coat = row[4]
+			c.hired = true
+			c.position = pos
+			add_child(c)
+
+
+# The recruit close enough to talk to, or null.
+func recruit_near(pos: Vector3):
+	for c in recruits:
+		if is_instance_valid(c) and c.global_position.distance_to(pos) < 4.5:
+			return c
+	return null
 
 
 func _sign(pos: Vector3, text: String) -> void:

@@ -94,3 +94,22 @@ static func ship(parent: Node) -> Node3D:
 	var name_label: Label3D = label3d(root, "THE MARLIN", Vector3(0, 0.9, -2.56), 96, Color(1.0, 0.9, 0.5), false)
 	name_label.rotation_degrees = Vector3(0, 180, 0)
 	return root
+
+
+# A simple crew member figure. Faces -Z.
+static func person(parent: Node, coat: Color) -> Node3D:
+	var skin: Color = Color(0.95, 0.76, 0.6)
+	var dark: Color = Color(0.15, 0.13, 0.12)
+	var root: Node3D = Node3D.new()
+	parent.add_child(root)
+	mesh(root, box(Vector3(0.24, 0.65, 0.27)), dark, Vector3(-0.16, 0.32, 0))
+	mesh(root, box(Vector3(0.24, 0.65, 0.27)), dark, Vector3(0.16, 0.32, 0))
+	mesh(root, box(Vector3(0.78, 0.75, 0.46)), coat, Vector3(0, 1.02, 0))
+	mesh(root, box(Vector3(0.2, 0.65, 0.22)), coat, Vector3(-0.5, 1.02, 0))
+	mesh(root, box(Vector3(0.2, 0.65, 0.22)), coat, Vector3(0.5, 1.02, 0))
+	mesh(root, sphere(0.31), skin, Vector3(0, 1.66, 0))
+	mesh(root, sphere(0.05), dark, Vector3(-0.1, 1.7, -0.28))
+	mesh(root, sphere(0.05), dark, Vector3(0.1, 1.7, -0.28))
+	# Bandana
+	mesh(root, cyl(0.32, 0.33, 0.14), coat.darkened(0.3), Vector3(0, 1.86, 0))
+	return root
