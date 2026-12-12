@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "0.8"
+const VERSION = "0.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -24,6 +24,7 @@ var island = null
 var sea = null
 var mode: String = "island"  # "island" or "sea"
 var menu_open: bool = false
+var title_open: bool = false
 var menu_items: Array = []
 var erase_armed: bool = false
 var save_path: String = "user://save.json"
@@ -95,6 +96,7 @@ func _ready() -> void:
 	add_child(hud)
 	sfx = SfxScript.new()
 	add_child(sfx)
+	sfx.start_music()
 
 	player = PlayerScript.new()
 	player.main = self
@@ -121,7 +123,10 @@ func _ready() -> void:
 	else:
 		hud.message("Welcome back, Captain Max!", 4.0)
 
+	if not selftest and start_at == "":
+		_show_title()
 	if selftest:
+		print("SELFTEST music ", sfx.music != null, " toggle ", sfx.toggle_music(), " ", sfx.toggle_music())
 		_selftest()
 	elif start_at == "sea":
 		set_sail()
@@ -218,7 +223,7 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nE  use the ship, hire crew\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nE  use the ship, hire crew\nM  music on or off\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
@@ -288,8 +293,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not menu_open:
 			_update_log()
 			hud.toggle_log()
-	elif key == KEY_E:
+	elif key == KEY_E or (title_open and (key == KEY_ENTER or key == KEY_SPACE)):
 		_use()
+	elif key == KEY_M:
+		if sfx.toggle_music():
+			hud.message("Music on", 1.5)
+		else:
+			hud.message("Music off", 1.5)
 	elif menu_open and key >= KEY_1 and key <= KEY_9:
 		_menu_choice(key - KEY_1)
 
@@ -573,6 +583,19 @@ func _update_log() -> void:
 
 # ---------------------------------------------------------------- ship menu
 
+func _show_title() -> void:
+	menu_open = true
+	title_open = true
+	menu_items = []
+	var text: String = "F U L L   S A I L\n\nCaptain Max and Biscuit's Treasure Voyage\n\n\n"
+	if tutorial_step > 0:
+		text += "Welcome back, Captain! Your voyage was saved.\n\n"
+	text += "Press  E  to play\n\n\n"
+	text += "Explore islands, send Biscuit after treasure,\nhire a crew, and sail to new lands.\n\n"
+	text += "M turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
+	hud.show_menu(text)
+
+
 func _open_menu() -> void:
 	menu_open = true
 	erase_armed = false
@@ -580,6 +603,7 @@ func _open_menu() -> void:
 
 
 func _close_menu() -> void:
+	title_open = false
 	if menu_open:
 		menu_open = false
 		hud.hide_menu()

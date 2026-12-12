@@ -49,7 +49,7 @@ func _ready() -> void:
 
 	log_panel = PanelContainer.new()
 	log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(log_panel, 0.17, 0.04, 0.83, 0.96, 0.0, 0.0, 0.0, 0.0)
+	_place(log_panel, 0.2, 0.1, 0.8, 0.9, 0.0, 0.0, 0.0, 0.0)
 	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.1, 0.07, 0.04, 0.97)
 	panel_style.border_color = Color(0.95, 0.8, 0.3)
@@ -135,6 +135,8 @@ func hide_menu() -> void:
 
 func _set_world_text_visible(shown: bool) -> void:
 	hint_label.visible = shown
+	stats_label.visible = shown
+	keys_label.visible = shown
 	target_label.visible = shown
 	cross_label.visible = shown
 	message_label.visible = shown
