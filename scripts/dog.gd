@@ -132,7 +132,7 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 	var d: float = to.length()
 	if d > 0.01:
 		var dir: Vector3 = to / d
-		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), min(1.0, 10.0 * delta))
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 10.0 * delta))
 		if d > stop_dist:
 			velocity.x = dir.x * speed
 			velocity.z = dir.z * speed
@@ -170,10 +170,10 @@ func _physics_process(delta: float) -> void:
 	bark.visible = sniffing
 	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
 	if state == "work":
-		model.position.y = abs(sin(anim_time * 18.0)) * 0.12
+		model.position.y = absf(sin(anim_time * 18.0)) * 0.12
 		model.rotation.x = -0.35
 	elif moving:
-		model.position.y = abs(sin(anim_time * 12.0)) * 0.1
+		model.position.y = absf(sin(anim_time * 12.0)) * 0.1
 		model.rotation.x = 0.0
 	else:
 		model.position.y = 0.0
@@ -205,7 +205,7 @@ func _do_follow(delta: float) -> void:
 		var point_spot: Vector3 = player_pos + toward * 3.5
 		var d: float = _go(point_spot, speed, 0.5, delta)
 		if d <= 0.5:
-			rotation.y = lerp_angle(rotation.y, atan2(-toward.x, -toward.z), min(1.0, 10.0 * delta))
+			rotation.y = lerp_angle(rotation.y, atan2(-toward.x, -toward.z), minf(1.0, 10.0 * delta))
 		return
 	if dist > 14.0:
 		speed = RUN_SPEED * 1.4

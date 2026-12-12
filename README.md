@@ -7,9 +7,15 @@ This is the first prototype: the tutorial island, Pup's Cove.
 
 ## How to play it
 
-1. Install Godot 4 (version 4.3 or newer, the standard edition, not .NET) from https://godotengine.org/download/windows/
-2. Open Godot, click **Import**, and choose the `project.godot` file in this folder.
-3. Press **F5** to play.
+Download `FullSail-windows.zip`, unzip it, and double-click `FullSail.exe`. Nothing to install.
+
+To open the project in the Godot editor instead, install Godot 4.7 and import `project.godot`.
+
+## Building the Windows zip
+
+`tools/make_windows_build.py <Godot 4.7 Windows exe with an embedded pack> . FullSail.exe`
+swaps the embedded pack for this project's files. The runtime used so far is the one
+inside `Hethra.exe` from deforddm/hethra (Godot 4.7.2).
 
 ## Controls
 

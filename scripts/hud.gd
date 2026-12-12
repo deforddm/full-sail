@@ -58,7 +58,7 @@ func _ready() -> void:
 	log_panel.visible = false
 
 
-func _label(font_size: int, align: int) -> Label:
+func _label(font_size: int, align: HorizontalAlignment) -> Label:
 	var l: Label = Label.new()
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)

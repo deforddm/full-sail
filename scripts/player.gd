@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 		speed = SPRINT_SPEED
 	velocity.x = dir.x * speed + knock.x
 	velocity.z = dir.z * speed + knock.z
-	knock = knock.lerp(Vector3.ZERO, min(1.0, 6.0 * delta))
+	knock = knock.lerp(Vector3.ZERO, minf(1.0, 6.0 * delta))
 
 	if is_on_floor():
 		if Input.is_physical_key_pressed(KEY_SPACE):
@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 
 	walked += dir.length() * speed * delta
 	if dir.length() > 0.1:
-		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), min(1.0, 12.0 * delta))
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 12.0 * delta))
 
 	if invuln > 0.0:
 		invuln -= delta

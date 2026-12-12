@@ -126,7 +126,7 @@ func _go(dest: Vector3, move_speed: float, stop_dist: float, delta: float) -> fl
 	var d: float = to.length()
 	if d > 0.01:
 		var dir: Vector3 = to / d
-		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), min(1.0, 8.0 * delta))
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
 		if d > stop_dist:
 			velocity.x = dir.x * move_speed
 			velocity.z = dir.z * move_speed
@@ -161,12 +161,12 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	model.scale = model.scale.lerp(Vector3.ONE, min(1.0, 8.0 * delta))
+	model.scale = model.scale.lerp(Vector3.ONE, minf(1.0, 8.0 * delta))
 
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
 	if awake:
-		model.position.y = abs(sin(anim_time * 6.0)) * 0.08
+		model.position.y = absf(sin(anim_time * 6.0)) * 0.08
 		var victim = _pick_victim()
 		if main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
 			_go(main.decoy_pos, speed, 1.2, delta)

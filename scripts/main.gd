@@ -121,8 +121,10 @@ func _build_island() -> void:
 	var sea_mesh: PlaneMesh = PlaneMesh.new()
 	sea_mesh.size = Vector2(900.0, 900.0)
 	var sea: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
-	sea.material_override.roughness = 0.15
-	sea.material_override.metallic = 0.2
+	var sea_mat: StandardMaterial3D = U.mat(Color(0.1, 0.45, 0.75, 0.85))
+	sea_mat.roughness = 0.15
+	sea_mat.metallic = 0.2
+	sea.material_override = sea_mat
 
 
 func _build_ship() -> void:
@@ -365,7 +367,7 @@ func _update_sky() -> void:
 	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.96, 0.88), daylight)
 	env.ambient_light_color = Color(0.3, 0.36, 0.62).lerp(Color(0.8, 0.84, 0.92), daylight)
 	env.ambient_light_energy = lerpf(0.6, 0.9, daylight)
-	var dusk: float = 1.0 - abs(daylight - 0.5) * 2.0
+	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
 	horizon = horizon.lerp(Color(1.0, 0.55, 0.25), dusk * 0.6)
