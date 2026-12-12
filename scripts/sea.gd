@@ -24,6 +24,8 @@ func _ready() -> void:
 		max_speed = 30.0
 	if main.upgrades.has("brigantine"):
 		max_speed *= 1.25
+	if main.upgrades.has("galleon"):
+		max_speed *= 1.2
 	for def in main.open_islands():
 		_build_island_model(def)
 	boat = Node3D.new()
@@ -32,6 +34,8 @@ func _ready() -> void:
 	boat_model.rotation.y = -PI / 2.0
 	if main.upgrades.has("brigantine"):
 		boat_model.scale = Vector3(1.35, 1.35, 1.35)
+	if main.upgrades.has("galleon"):
+		boat_model.scale = Vector3(1.75, 1.75, 1.75)
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.far = 2000.0

@@ -14,6 +14,7 @@ static func upgrades() -> Array:
 		["spyglass", "Brass spyglass", 30, "See how much treasure is left on each island from the sea"],
 		["saddle", "Biscuit: riding saddle", 90, "Press R next to Biscuit to ride him. Much faster than walking!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
+		["galleon", "The mighty Galleon", 400, "The greatest ship afloat. Only it can reach Kraken's Rest"],
 	]
 
 
@@ -58,7 +59,7 @@ static func islands() -> Array:
 				[Vector3(25, 0, -24), "Gloomspikes hunt\nat night.\nCome by day."],
 			],
 			"stone_rings": [Vector3(2, 0, -31)],
-			"recruits": [["cook", Vector3(-19, 0, 34)]],
+			"recruits": [["cook", Vector3(-15, 0, 33)]],
 		},
 		{
 			"id": "jungle", "name": "Tangle Jungle", "sea_pos": Vector2(240, -200), "radius": 70.0,
@@ -136,7 +137,33 @@ static func islands() -> Array:
 			"stone_rings": [Vector3(28, 0, -18)],
 			"recruits": [],
 		},
+		final_island(),
 	]
+
+
+static func final_island() -> Dictionary:
+	return {
+		"id": "kraken", "name": "Kraken's Rest", "sea_pos": Vector2(-90, 400), "radius": 55.0,
+		"locked": false, "ship": 3, "finale": true, "seed": 808, "trees": 16, "rocks": 46, "bushes": 20, "shells": 70,
+		"sand": Color(0.6, 0.62, 0.7), "grass": Color(0.3, 0.4, 0.55), "leaf": Color(0.25, 0.5, 0.6),
+		"lava": [],
+		"treasures": [
+			["Kraken's Tooth", Vector3(-14, 0, 26), "none", false, Color(0.9, 0.9, 0.8)],
+			["Storm Bottle", Vector3(22, 0, 14), "mound", false, Color(0.4, 0.6, 1.0)],
+			["Ghost Captain's Lantern", Vector3(-30, 0, -2), "none", true, Color(0.6, 1.0, 0.9)],
+			["Siren's Harp", Vector3(30, 0, -16), "boulder", false, Color(1.0, 0.85, 0.4)],
+			["Chest of a Thousand Coins", Vector3(-18, 0, -30), "mound", false, Color(1.0, 0.8, 0.1)],
+			["The First Captain's Crown", Vector3(0, 0, -44), "none", false, Color(1.0, 0.9, 0.3)],
+		],
+		"creatures": [
+			["thorn", Vector3(-12, 0, 23)], ["ember", Vector3(24, 0, 11)], ["gloom", Vector3(-28, 0, -4)],
+			["ember", Vector3(28, 0, -13)], ["thorn", Vector3(-16, 0, -27)], ["crab", Vector3(-20, 0, -33)],
+			["boss", Vector3(0, 0, -40)],
+		],
+		"signs": [[Vector3(6, 0, 36), "KRAKEN'S REST\nOld Snapjaw guards\nthe First Captain's Crown.\nBring every snack you have."]],
+		"stone_rings": [Vector3(0, 0, -44), Vector3(-30, 0, -2)],
+		"recruits": [],
+	}
 
 
 static func island(island_id: String) -> Dictionary:

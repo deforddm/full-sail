@@ -94,6 +94,9 @@ func _build_ship() -> void:
 	if main.upgrades.has("brigantine"):
 		ship.scale = Vector3(1.35, 1.35, 1.35)
 		ship.position = Vector3(0, 0, radius + 18.0)
+	if main.upgrades.has("galleon"):
+		ship.scale = Vector3(1.75, 1.75, 1.75)
+		ship.position = Vector3(0, 0, radius + 20.0)
 	# Cargo spot on the beach where Biscuit drops treasure
 	U.mesh(self, U.cyl(2.2, 2.2, 0.06), Color(0.95, 0.8, 0.2), Vector3(cargo_pos.x, 0.03, cargo_pos.z))
 	U.mesh(self, U.box(Vector3(1.0, 1.0, 1.0)), wood, cargo_pos + Vector3(-2.8, 0.5, 0.5))

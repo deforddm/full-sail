@@ -49,7 +49,7 @@ func _ready() -> void:
 
 	log_panel = PanelContainer.new()
 	log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(log_panel, 0.22, 0.06, 0.78, 0.94, 0.0, 0.0, 0.0, 0.0)
+	_place(log_panel, 0.17, 0.04, 0.83, 0.96, 0.0, 0.0, 0.0, 0.0)
 	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.1, 0.07, 0.04, 0.97)
 	panel_style.border_color = Color(0.95, 0.8, 0.3)
@@ -59,7 +59,7 @@ func _ready() -> void:
 	log_panel.add_theme_stylebox_override("panel", panel_style)
 	root.add_child(log_panel)
 	log_label = Label.new()
-	log_label.add_theme_font_size_override("font_size", 19)
+	log_label.add_theme_font_size_override("font_size", 17)
 	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

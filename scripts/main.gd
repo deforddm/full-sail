@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "0.7"
+const VERSION = "0.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -353,7 +353,10 @@ func _update_crew(delta: float) -> void:
 func can_land(def: Dictionary) -> bool:
 	if def["locked"]:
 		return false
-	if int(def.get("ship", 1)) >= 2 and not upgrades.has("brigantine"):
+	var need: int = int(def.get("ship", 1))
+	if need >= 3 and not upgrades.has("galleon"):
+		return false
+	if need >= 2 and not upgrades.has("brigantine"):
 		return false
 	return true
 
@@ -594,17 +597,23 @@ func _refresh_menu() -> void:
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
 			continue
+		if up[0] == "galleon" and not upgrades.has("brigantine"):
+			continue
 		menu_items.append(up[0])
-		text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  " + str(up[2]) + " gold\n        " + str(up[3])
+		text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  " + str(up[2]) + " gold.  " + str(up[3])
 	var owned: String = ""
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
-			owned += "\n   " + str(up[1])
+			if owned != "":
+				owned += ",  "
+			owned += str(up[1])
 	for row in Data.crew():
 		if crew.has(row[0]):
-			owned += "\n   " + str(row[1]) + ": " + str(row[2])
+			if owned != "":
+				owned += ",  "
+			owned += str(row[1])
 	if owned != "":
-		text += "\n\nAlready aboard:" + owned
+		text += "\n\nAlready aboard:  " + owned
 	menu_items.append("erase")
 	text += "\n\n[" + str(menu_items.size()) + "]  Start a brand new game"
 	if erase_armed:
@@ -868,7 +877,9 @@ func on_delivered(treasure) -> void:
 	sfx.play("fanfare")
 	_update_log()
 	save_game()
-	if island_found() >= island_total():
+	if treasure.tname == "The First Captain's Crown":
+		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! (You can keep exploring.)", 20.0)
+	elif island_found() >= island_total():
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!", 10.0)
 	else:
 		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(TREASURE_GOLD) + " gold", 4.0)

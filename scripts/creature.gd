@@ -11,6 +11,9 @@ var home: Vector3 = Vector3.ZERO
 
 var hp: int = 4
 var speed: float = 5.5
+var damage: int = 1
+var hit_range: float = 1.6
+var stop_range: float = 1.2
 var alive: bool = true
 var attack_timer: float = 0.0
 var wander_timer: float = 0.0
@@ -44,6 +47,14 @@ func _ready() -> void:
 		hp = 5
 		speed = 8.2
 		_build_ember()
+	elif kind == "boss":
+		hp = 28
+		speed = 5.0
+		damage = 2
+		hit_range = 3.4
+		stop_range = 2.6
+		_build_crab()
+		model.scale = Vector3(2.6, 2.6, 2.6)
 	else:
 		hp = 6
 		speed = 7.5
@@ -116,13 +127,15 @@ func display_name() -> String:
 		return "Thornback"
 	if kind == "ember":
 		return "Cinderling"
+	if kind == "boss":
+		return "Old Snapjaw"
 	return "Gloomspike"
 
 
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember":
+	if kind == "thorn" or kind == "ember" or kind == "boss":
 		return true
 	return main.is_night
 
@@ -150,7 +163,7 @@ func take_hit(amount: int) -> void:
 	if not alive:
 		return
 	hp -= amount
-	model.scale = Vector3.ONE * 1.3
+	model.scale = model.scale * 1.15
 	if hp <= 0:
 		alive = false
 		remove_from_group("targetable")
@@ -199,7 +212,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	model.scale = model.scale.lerp(Vector3.ONE, minf(1.0, 8.0 * delta))
+	var rest_scale: float = 1.0
+	if kind == "boss":
+		rest_scale = 2.6
+	model.scale = model.scale.lerp(Vector3.ONE * rest_scale, minf(1.0, 8.0 * delta))
 
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
@@ -209,10 +225,10 @@ func _physics_process(delta: float) -> void:
 		if main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
 			_go(main.decoy_pos, speed, 1.2, delta)
 		elif victim != null:
-			var d: float = _go(victim.global_position, speed, 1.2, delta)
-			if d < 1.6 and attack_timer <= 0.0:
+			var d: float = _go(victim.global_position, speed, stop_range, delta)
+			if d < hit_range and attack_timer <= 0.0:
 				attack_timer = 1.3
-				victim.take_hit(1, global_position)
+				victim.take_hit(damage, global_position)
 		else:
 			wander_timer -= delta
 			if wander_timer <= 0.0:

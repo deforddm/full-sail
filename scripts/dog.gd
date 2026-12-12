@@ -126,6 +126,8 @@ func status_text() -> String:
 		return "hauling treasure to the ship"
 	if state == "fight":
 		return "fighting"
+	if main.player.riding:
+		return "giving Max a ride"
 	if sniffing:
 		return "smells buried treasure!"
 	return "following"
