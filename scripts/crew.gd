@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 	# Don't draw over the control list in the top right corner
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var at: Vector2 = cam.unproject_position(sign_label.global_position)
-	var over_list: bool = main.hud.help_shown and at.x > size.x * 0.62 and at.y < size.y * 0.5
+	var over_list: bool = main.hud.help_shown and at.x > size.x * 0.42 and at.y < size.y * 0.55
 	sign_label.modulate.a = 0.0 if over_list else 1.0
 	sign_label.outline_modulate.a = sign_label.modulate.a
 
@@ -130,7 +130,7 @@ func _find_treasure():
 	for t in main.treasures:
 		if not is_instance_valid(t) or t.state != "ready" or not t.gem.visible:
 			continue
-		if main.dog.target == t:
+		if main.dog.target == t or t.weight > 0:
 			continue
 		var d: float = t.global_position.distance_to(main.player.global_position)
 		if d >= best_d:

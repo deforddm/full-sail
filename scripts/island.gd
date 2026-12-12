@@ -122,6 +122,8 @@ func _spawn_treasures() -> void:
 		t.cover = row[2]
 		t.night_only = row[3]
 		t.color = row[4]
+		if row.size() > 5:
+			t.weight = int(row[5])
 		t.position = row[1]
 		add_child(t)
 		treasures.append(t)

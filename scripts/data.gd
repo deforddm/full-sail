@@ -76,7 +76,7 @@ static func islands() -> Array:
 				["Pearl-Inlaid Drum", Vector3(4, 0, -8), "mound", false, Color(0.95, 0.9, 0.85)],
 				["Night Orchid Jewel", Vector3(-22, 0, -30), "none", true, Color(0.7, 0.3, 1.0)],
 				["Ancient Star Map", Vector3(34, 0, -36), "boulder", false, Color(0.3, 0.5, 1.0)],
-				["Tangle King's Scepter", Vector3(0, 0, -58), "mound", false, Color(1.0, 0.2, 0.3)],
+				["Tangle King's Scepter", Vector3(0, 0, -58), "mound", false, Color(1.0, 0.2, 0.3), 1],
 			],
 			"creatures": [
 				["crab", Vector3(-12, 0, 37)], ["thorn", Vector3(38, 0, 5)], ["crab", Vector3(43, 0, -1)],
@@ -97,7 +97,7 @@ static func islands() -> Array:
 			"treasures": [
 				["Coral Crown", Vector3(-12, 0, 24), "none", false, Color(1.0, 0.45, 0.5)],
 				["Mermaid's Comb", Vector3(20, 0, 16), "mound", false, Color(0.4, 0.9, 0.9)],
-				["Sunken Figurehead", Vector3(-28, 0, -4), "boulder", false, Color(0.7, 0.55, 0.3)],
+				["Sunken Figurehead", Vector3(-28, 0, -4), "boulder", false, Color(0.7, 0.55, 0.3), 1],
 				["Glowfish Lamp", Vector3(8, 0, -14), "none", true, Color(0.5, 1.0, 0.7)],
 				["Black Pearl", Vector3(30, 0, -22), "mound", false, Color(0.3, 0.25, 0.4)],
 				["Admiral's Sabre Hilt", Vector3(-6, 0, -38), "boulder", false, Color(0.9, 0.9, 1.0)],
@@ -129,7 +129,7 @@ static func islands() -> Array:
 				["Ashen Hourglass", Vector3(-30, 0, -22), "mound", false, Color(0.75, 0.75, 0.7)],
 				["Ember Rose", Vector3(28, 0, -18), "none", true, Color(1.0, 0.3, 0.4)],
 				["Lava King's Goblet", Vector3(8, 0, -40), "boulder", false, Color(1.0, 0.6, 0.0)],
-				["Heart of the Volcano", Vector3(-4, 0, -52), "mound", false, Color(1.0, 0.1, 0.05)],
+				["Heart of the Volcano", Vector3(-4, 0, -52), "mound", false, Color(1.0, 0.1, 0.05), 2],
 			],
 			"creatures": [
 				["ember", Vector3(-10, 0, 24)], ["ember", Vector3(-33, 0, 10)], ["thorn", Vector3(31, 0, 8)],
@@ -146,7 +146,7 @@ static func islands() -> Array:
 			"sand": Color(0.55, 0.6, 0.5), "grass": Color(0.2, 0.36, 0.38), "leaf": Color(0.3, 0.2, 0.5),
 			"treasures": [
 				["Firefly Jar", Vector3(-10, 0, 32), "none", true, Color(0.9, 1.0, 0.4)],
-				["Bog Witch's Kettle", Vector3(18, 0, 24), "mound", false, Color(0.3, 0.3, 0.35)],
+				["Bog Witch's Kettle", Vector3(18, 0, 24), "mound", false, Color(0.3, 0.3, 0.35), 2],
 				["Moonmoth Brooch", Vector3(-30, 0, 10), "none", true, Color(0.8, 0.7, 1.0)],
 				["Silver Frog Prince", Vector3(32, 0, 2), "boulder", false, Color(0.8, 0.85, 0.9)],
 				["Will-o'-Wisp Lantern", Vector3(6, 0, -12), "none", true, Color(0.4, 1.0, 0.9)],
@@ -174,7 +174,7 @@ static func islands() -> Array:
 				["Icicle Sword", Vector3(38, 0, 4), "none", false, Color(0.5, 0.8, 1.0)],
 				["Explorer's Lost Sled", Vector3(-10, 0, -10), "mound", false, Color(0.7, 0.4, 0.2)],
 				["Northern Light Gem", Vector3(20, 0, -24), "none", true, Color(0.4, 1.0, 0.6)],
-				["Mammoth's Golden Tusk", Vector3(-34, 0, -30), "boulder", false, Color(1.0, 0.85, 0.3)],
+				["Mammoth's Golden Tusk", Vector3(-34, 0, -30), "boulder", false, Color(1.0, 0.85, 0.3), 3],
 				["Heart of Winter", Vector3(2, 0, -54), "mound", false, Color(0.7, 0.95, 1.0)],
 			],
 			"creatures": [
@@ -202,7 +202,7 @@ static func islands() -> Array:
 				["Cloud-Catcher Net", Vector3(34, 0, -8), "none", false, Color(0.9, 0.95, 1.0)],
 				["Midnight Weathervane", Vector3(-18, 0, -26), "none", true, Color(0.5, 0.7, 1.0)],
 				["Sky Captain's Goggles", Vector3(12, 0, -38), "mound", false, Color(0.9, 0.6, 0.2)],
-				["The Tempest Trident", Vector3(0, 0, -48), "boulder", false, Color(0.3, 0.9, 1.0)],
+				["The Tempest Trident", Vector3(0, 0, -48), "boulder", false, Color(0.3, 0.9, 1.0), 4],
 			],
 			"creatures": [
 				["ember", Vector3(-20, 0, 8)], ["thorn", Vector3(26, 0, 15)], ["ember", Vector3(-29, 0, 4)],
@@ -228,7 +228,7 @@ static func final_island() -> Dictionary:
 			["Storm Bottle", Vector3(22, 0, 14), "mound", false, Color(0.4, 0.6, 1.0)],
 			["Ghost Captain's Lantern", Vector3(-30, 0, -2), "none", true, Color(0.6, 1.0, 0.9)],
 			["Siren's Harp", Vector3(30, 0, -16), "boulder", false, Color(1.0, 0.85, 0.4)],
-			["Chest of a Thousand Coins", Vector3(-18, 0, -30), "mound", false, Color(1.0, 0.8, 0.1)],
+			["Chest of a Thousand Coins", Vector3(-18, 0, -30), "mound", false, Color(1.0, 0.8, 0.1), 4],
 			["The First Captain's Crown", Vector3(0, 0, -44), "none", false, Color(1.0, 0.9, 0.3)],
 		],
 		"creatures": [

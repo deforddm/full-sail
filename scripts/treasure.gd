@@ -8,6 +8,7 @@ var main
 var tname: String = "Treasure"
 var cover: String = "none"
 var night_only: bool = false
+var weight: int = 0  # how many deckhands must help Biscuit lift it
 var color: Color = Color(1.0, 0.8, 0.2)
 
 var state: String = "ready"  # covered, ready, carried, delivered
@@ -52,6 +53,8 @@ func _ready() -> void:
 	light.omni_range = 5.0
 	light.position = Vector3(0, 1.0, 0)
 	gem.add_child(light)
+	if weight > 0:
+		gem.scale = Vector3(1.7, 1.7, 1.7)
 
 	if cover == "mound":
 		state = "covered"
@@ -119,6 +122,11 @@ func target_label() -> String:
 		if cover == "boulder":
 			return "Cracked boulder  -  left-click: Biscuit smashes it"
 		return "Dig spot  -  left-click: Biscuit digs"
+	if weight > 0:
+		var who: String = " deckhands"
+		if weight == 1:
+			who = " deckhand"
+		return tname + "  -  HEAVY! Bring " + str(weight) + who + " close, then left-click. Worth double!"
 	return tname + "  -  left-click: Biscuit carries it to the ship"
 
 

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.8"
+const VERSION = "1.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -311,6 +311,9 @@ func command_crew() -> void:
 		return
 	if current_target == null:
 		hud.message("Aim the + at something first, then press G.", 2.5)
+		return
+	if current_target.has_method("target_kind") and current_target.target_kind() == "carry" and current_target.weight > 0:
+		hud.message("Too heavy for deckhands alone. Keep them close and left-click to send Biscuit.", 4.0)
 		return
 	var sent: int = 0
 	for h in helpers:
@@ -1024,9 +1027,35 @@ func command_dog() -> void:
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
 		return
+	if not _can_lift(current_target):
+		return
 	player.riding = false
 	sfx.play("bark")
 	dog.command(current_target)
+	if current_target.has_method("target_kind") and current_target.target_kind() == "carry" and current_target.weight > 0:
+		hud.message("Heave ho! The deckhands lift it onto Biscuit's back!", 3.0)
+
+
+# Heavy treasure needs deckhands standing by to help Biscuit lift it.
+func hands_ready() -> int:
+	var count: int = 0
+	for h in helpers:
+		if is_instance_valid(h) and h.state == "follow":
+			if h.global_position.distance_to(player.global_position) < 16.0:
+				count += 1
+	return count
+
+
+func _can_lift(target) -> bool:
+	if not target.has_method("target_kind") or target.target_kind() != "carry":
+		return true
+	if target.weight <= 0 or hands_ready() >= target.weight:
+		return true
+	var text: String = "Too heavy! Biscuit needs " + str(target.weight) + " deckhands close by to lift it. You have " + str(hands_ready()) + " ready."
+	if crew_slots() < target.weight:
+		text += " A bigger ship carries more deckhands."
+	hud.message(text, 5.0)
+	return false
 
 
 func toggle_ride() -> void:
@@ -1164,7 +1193,10 @@ func on_delivered(treasure) -> void:
 	if not found.has(island_id):
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
-	gold += treasure_gold()
+	var worth: int = treasure_gold()
+	if treasure.weight > 0:
+		worth *= 2
+	gold += worth
 	sfx.play("fanfare")
 	U.sparkle(self, cargo_pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
 	U.sparkle(self, cargo_pos + Vector3(0, 1.6, 0), treasure.color)
@@ -1175,7 +1207,7 @@ func on_delivered(treasure) -> void:
 	elif island_found() >= island_total():
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!", 10.0)
 	else:
-		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(treasure_gold()) + " gold", 4.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold", 4.0)
 
 
 func on_creature_defeated(creature) -> void:
@@ -1242,6 +1274,16 @@ func _selftest() -> void:
 		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position, " creature near ", creature_near(player.global_position, 60.0))
 		_update_crew(6.0)
 		print("SELFTEST lava pools ", island.lava.size(), " in lava ", island.in_lava(Vector3(-14, 0, 22)))
+		for t in treasures:
+			if t.weight > 0:
+				var was: String = t.state
+				t.state = "ready"
+				var lone: Array = helpers
+				helpers = []
+				var no_help: bool = _can_lift(t)
+				helpers = lone
+				print("SELFTEST heavy ", t.tname, " weight ", t.weight, " alone ", no_help, " with ", hands_ready(), " hands ", _can_lift(t))
+				t.state = was
 		bark_cooldown = 0.0
 		dog.global_position = island.def["creatures"][0][1] + Vector3(2, 0.3, 0)
 		print("SELFTEST bark dizzied ", big_bark(), " cooldown ", bark_cooldown)
