@@ -15,6 +15,7 @@ var damage: int = 1
 var hit_range: float = 1.6
 var stop_range: float = 1.2
 var alive: bool = true
+var stun_timer: float = 0.0
 var attack_timer: float = 0.0
 var wander_timer: float = 0.0
 var wander_target: Vector3 = Vector3.ZERO
@@ -160,6 +161,14 @@ func reach() -> float:
 	return 1.6
 
 
+func stun(seconds: float) -> void:
+	if not alive or not is_awake():
+		return
+	if kind == "boss":
+		seconds *= 0.5
+	stun_timer = maxf(stun_timer, seconds)
+
+
 func take_hit(amount: int, attacker = null) -> void:
 	if not alive:
 		return
@@ -221,6 +230,17 @@ func _physics_process(delta: float) -> void:
 		rest_scale = 2.6
 	model.scale = model.scale.lerp(Vector3.ONE * rest_scale, minf(1.0, 8.0 * delta))
 
+	if stun_timer > 0.0:
+		# Dizzy from the big bark
+		stun_timer -= delta
+		zlabel.text = "@ @ @"
+		zlabel.visible = true
+		model.rotation.y += delta * 9.0
+		if stun_timer <= 0.0:
+			zlabel.text = "z z z"
+			model.rotation.y = 0.0
+		move_and_slide()
+		return
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
 	if awake:

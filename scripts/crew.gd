@@ -49,6 +49,12 @@ func _process(_delta: float) -> void:
 		return
 	var d: float = cam.global_position.distance_to(sign_label.global_position)
 	sign_label.pixel_size = 0.01 * clampf(d / 9.0, 0.15, 1.0)
+	# Don't draw over the control list in the top right corner
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var at: Vector2 = cam.unproject_position(sign_label.global_position)
+	var over_list: bool = main.hud.help_shown and at.x > size.x * 0.62 and at.y < size.y * 0.5
+	sign_label.modulate.a = 0.0 if over_list else 1.0
+	sign_label.outline_modulate.a = sign_label.modulate.a
 
 
 func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:

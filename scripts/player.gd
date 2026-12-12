@@ -111,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			main.toggle_ride()
 		elif event.physical_keycode == KEY_G:
 			main.command_crew()
+		elif event.physical_keycode == KEY_C:
+			main.big_bark()
 
 
 func _physics_process(delta: float) -> void:

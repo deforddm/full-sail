@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.7"
+const VERSION = "1.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -56,6 +56,7 @@ var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
 var heart_timer: float = 0.0
+var bark_cooldown: float = 0.0
 var deckhands: int = 0
 var helpers: Array = []
 var sea_mat: StandardMaterial3D
@@ -250,7 +251,7 @@ func _enter_island(new_id: String) -> void:
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	_apply_names(self)
 	if tutorial_step >= 9:
@@ -335,6 +336,7 @@ func island_found() -> int:
 
 func _process(delta: float) -> void:
 	water_time += delta
+	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
 	_update_time(delta)
 	if mode == "island" and island != null:
@@ -589,7 +591,7 @@ func _tutorial_text() -> String:
 	if tutorial_step == 5:
 		return "Snapper Crabs guard the next treasure, and Max has no weapon. Aim at a crab and left-click to send Biscuit. If he gets worn out, press F to toss a snack."
 	if tutorial_step == 6:
-		return "Try your captain's tricks: right-click throws a clacker that distracts creatures, and Q whistles Biscuit back."
+		return "Try your captain's tricks: right-click throws a clacker that distracts creatures, C makes Biscuit bark so creatures near him go dizzy, and Q whistles Biscuit back."
 	if tutorial_step == 7:
 		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all 10 to clear the cove.  (" + str(island_found()) + "/10)"
 	if tutorial_step == 8:
@@ -1048,6 +1050,33 @@ func toggle_ride() -> void:
 	hud.message("Giddy up, Biscuit!", 2.0)
 
 
+# Biscuit's big bark: creatures close to him spin dizzy for a few seconds.
+func big_bark() -> int:
+	if mode != "island" or menu_open:
+		return 0
+	if dog.state == "tired":
+		hud.message("Biscuit is too worn out to bark. Toss a snack with F!", 2.5)
+		return 0
+	if bark_cooldown > 0.0:
+		hud.message("Biscuit is catching his breath. " + str(int(ceil(bark_cooldown))) + " seconds.", 1.5)
+		return 0
+	bark_cooldown = 12.0
+	support_used = true
+	sfx.play("bark")
+	U.sparkle(self, dog.global_position + Vector3(0, 1.0, 0), Color(1.0, 1.0, 0.6))
+	var count: int = 0
+	for node in get_tree().get_nodes_in_group("targetable"):
+		if node.has_method("stun") and node.is_awake():
+			if node.global_position.distance_to(dog.global_position) < 10.0:
+				node.stun(4.0)
+				count += 1
+	if count > 0:
+		hud.message("WOOF! " + str(count) + " dizzy! Send the crew in!", 2.5)
+	else:
+		hud.message("WOOF! Nothing close enough to Biscuit to scare.", 2.0)
+	return count
+
+
 func whistle() -> void:
 	dog.recall()
 	for h in helpers:
@@ -1213,6 +1242,10 @@ func _selftest() -> void:
 		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position, " creature near ", creature_near(player.global_position, 60.0))
 		_update_crew(6.0)
 		print("SELFTEST lava pools ", island.lava.size(), " in lava ", island.in_lava(Vector3(-14, 0, 22)))
+		bark_cooldown = 0.0
+		dog.global_position = island.def["creatures"][0][1] + Vector3(2, 0.3, 0)
+		print("SELFTEST bark dizzied ", big_bark(), " cooldown ", bark_cooldown)
+		dog.global_position = player.global_position + Vector3(2, 0, 1)
 		command_dog()
 		current_target = get_tree().get_nodes_in_group("targetable")[0]
 		command_crew()
