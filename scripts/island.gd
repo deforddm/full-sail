@@ -212,7 +212,7 @@ func _process(_delta: float) -> void:
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	for l in sign_labels:
-		var shown: bool = cam.global_position.distance_to(l.global_position) > 7.0
+		var shown: bool = cam.global_position.distance_to(l.global_position) > 9.5
 		if shown and main.hud.help_shown and not cam.is_position_behind(l.global_position):
 			var at: Vector2 = cam.unproject_position(l.global_position)
 			if at.x > size.x * 0.66 and at.y < size.y * 0.5:
@@ -385,7 +385,12 @@ func _scatter_shells() -> void:
 		shell.position = spots[i] + Vector3(0, 0.35, 0)
 		shell.set_meta("index", i)
 		add_child(shell)
-		var m: MeshInstance3D = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO, Vector3.ZERO, 0.8)
+		var m: MeshInstance3D
+		if i % 11 == 10:
+			# A rare golden shell, worth ten
+			m = U.mesh(shell, U.sphere(0.4), Color(1.0, 0.82, 0.15), Vector3(0, 0.15, 0), Vector3.ZERO, 1.6)
+		else:
+			m = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO, Vector3.ZERO, 0.8)
 		m.scale = Vector3(1.0, 0.6, 0.8)
 		shell_nodes.append(shell)
 

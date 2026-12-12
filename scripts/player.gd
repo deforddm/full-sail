@@ -85,7 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if captured:
 			yaw -= event.relative.x * 0.003
-			pitch = clampf(pitch - event.relative.y * 0.003, -1.2, 0.3)
+			pitch = clampf(pitch - event.relative.y * 0.003, -1.2, 0.1)
 	elif event is InputEventMouseButton:
 		if not event.pressed:
 			return

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.2"
+const VERSION = "2.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -550,6 +550,10 @@ func _update_shells(delta: float) -> void:
 			shells_taken[island_id] = []
 		for index in got:
 			shells_taken[island_id].append(index)
+			if int(index) % 11 == 10:
+				gold += 9
+				hud.message("A golden shell!  +10 gold", 2.5)
+				U.sparkle(self, player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
 		shells += got.size()
 		gold += got.size()
 		sfx.play("shell")
