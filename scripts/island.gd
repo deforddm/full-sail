@@ -1,0 +1,209 @@
+extends Node3D
+# One island, built from a definition in data.gd. Freed when Max sets sail.
+
+const U = preload("res://scripts/util.gd")
+const TreasureScript = preload("res://scripts/treasure.gd")
+const CreatureScript = preload("res://scripts/creature.gd")
+
+var main
+var def: Dictionary = {}
+var radius: float = 57.0
+var cargo_pos: Vector3 = Vector3.ZERO
+var spawn_pos: Vector3 = Vector3.ZERO
+var treasures: Array = []
+var shell_nodes: Array = []
+var reserved: Array = []
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	radius = def["radius"]
+	rng.seed = def["seed"]
+	cargo_pos = Vector3(0, 0, radius - 5.0)
+	spawn_pos = Vector3(0, 0.3, radius - 16.0)
+	_build_ground()
+	_build_ship()
+	_spawn_treasures()
+	_spawn_creatures()
+	for s in def["signs"]:
+		_sign(s[0], s[1])
+	_scatter_scenery()
+	_scatter_shells()
+
+
+func _build_ground() -> void:
+	U.mesh(self, U.cyl(radius + 3.0, radius + 7.0, 4.0), def["sand"], Vector3(0, -2.0, 0))
+	var ground: CylinderShape3D = CylinderShape3D.new()
+	ground.radius = radius + 3.0
+	ground.height = 4.0
+	U.solid(self, ground, Vector3(0, -2.0, 0))
+	U.mesh(self, U.cyl(radius * 0.75, radius * 0.77, 0.1), def["grass"], Vector3(0, 0.0, -4.0))
+
+
+func _build_ship() -> void:
+	var wood: Color = Color(0.5, 0.32, 0.16)
+	var dark_wood: Color = Color(0.35, 0.2, 0.1)
+	U.mesh(self, U.box(Vector3(3.0, 0.25, 12.0)), wood, Vector3(0, 0.1, radius + 3.0))
+	for dz in [-2.0, 3.0, 8.0]:
+		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(-1.4, -0.3, radius + dz))
+		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(1.4, -0.3, radius + dz))
+	var ship: Node3D = U.ship(self)
+	ship.position = Vector3(0, 0, radius + 16.0)
+	# Cargo spot on the beach where Biscuit drops treasure
+	U.mesh(self, U.cyl(2.2, 2.2, 0.06), Color(0.95, 0.8, 0.2), Vector3(cargo_pos.x, 0.03, cargo_pos.z))
+	U.mesh(self, U.box(Vector3(1.0, 1.0, 1.0)), wood, cargo_pos + Vector3(-2.8, 0.5, 0.5))
+	U.mesh(self, U.box(Vector3(0.8, 0.8, 0.8)), dark_wood, cargo_pos + Vector3(-2.6, 1.4, 0.4), Vector3(0, 30, 0))
+	U.mesh(self, U.cyl(0.07, 0.07, 3.5), dark_wood, cargo_pos + Vector3(2.8, 1.75, 0))
+	U.mesh(self, U.box(Vector3(1.2, 0.7, 0.05)), Color(0.2, 0.4, 0.9), cargo_pos + Vector3(3.4, 3.1, 0))
+	var cargo_label: Label3D = U.label3d(self, "SHIP CARGO\nPress E here for the ship", cargo_pos + Vector3(0, 3.6, 2.5), 56, Color(1.0, 0.9, 0.5), false)
+	cargo_label.rotation_degrees = Vector3(0, 180, 0)
+	cargo_label.visibility_range_end = 40.0
+	reserved.append([cargo_pos, 9.0])
+	reserved.append([spawn_pos, 7.0])
+
+
+func _spawn_treasures() -> void:
+	var already: Array = main.found.get(def["id"], [])
+	for row in def["treasures"]:
+		reserved.append([row[1], 4.5])
+		if already.has(row[0]):
+			continue
+		var t = TreasureScript.new()
+		t.main = main
+		t.tname = row[0]
+		t.cover = row[2]
+		t.night_only = row[3]
+		t.color = row[4]
+		t.position = row[1]
+		add_child(t)
+		treasures.append(t)
+	for center in def["stone_rings"]:
+		for i in range(8):
+			var a: float = TAU * float(i) / 8.0
+			var p: Vector3 = center + Vector3(cos(a), 0, sin(a)) * 3.2
+			U.mesh(self, U.box(Vector3(0.5, 1.4, 0.5)), Color(0.6, 0.62, 0.7), p + Vector3(0, 0.7, 0))
+
+
+func _spawn_creatures() -> void:
+	for row in def["creatures"]:
+		var c = CreatureScript.new()
+		c.main = main
+		c.kind = row[0]
+		c.home = row[1]
+		c.position = row[1] + Vector3(0, 0.2, 0)
+		add_child(c)
+
+
+func _sign(pos: Vector3, text: String) -> void:
+	var wood: Color = Color(0.5, 0.32, 0.16)
+	U.mesh(self, U.cyl(0.08, 0.08, 1.6), wood, pos + Vector3(0, 0.8, 0))
+	U.mesh(self, U.box(Vector3(2.9, 1.4, 0.1)), wood, pos + Vector3(0, 1.9, 0))
+	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 40, Color.WHITE, false)
+	sign_label.visibility_range_end = 20.0
+	reserved.append([pos, 2.5])
+
+
+func _is_free(pos: Vector3, pad: float) -> bool:
+	for r in reserved:
+		var rp: Vector3 = r[0]
+		var rr: float = r[1]
+		if Vector2(pos.x - rp.x, pos.z - rp.z).length() < rr + pad:
+			return false
+	return true
+
+
+func _random_spot(max_radius: float) -> Vector3:
+	var angle: float = rng.randf_range(0.0, TAU)
+	var dist: float = sqrt(rng.randf()) * max_radius
+	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+
+
+func _scatter_scenery() -> void:
+	var placed: int = 0
+	var tries: int = 0
+	while placed < int(def["trees"]) and tries < 2000:
+		tries += 1
+		var pos: Vector3 = _random_spot(radius - 3.0)
+		if not _is_free(pos, 1.5):
+			continue
+		_palm(pos)
+		reserved.append([pos, 2.0])
+		placed += 1
+	placed = 0
+	tries = 0
+	while placed < int(def["rocks"]) and tries < 2000:
+		tries += 1
+		var pos2: Vector3 = _random_spot(radius - 5.0)
+		if not _is_free(pos2, 2.2):
+			continue
+		_rock(pos2, rng.randf_range(0.7, 1.6))
+		reserved.append([pos2, 2.5])
+		placed += 1
+	for i in range(int(def["bushes"])):
+		var pos3: Vector3 = _random_spot(radius * 0.74) + Vector3(0, 0, -4.0)
+		if _is_free(pos3, 0.5):
+			var bush: MeshInstance3D = U.mesh(self, U.sphere(0.6), def["leaf"].lightened(0.1), pos3 + Vector3(0, 0.2, 0))
+			bush.scale = Vector3(1.0, 0.6, 1.0)
+
+
+func _palm(pos: Vector3) -> void:
+	var trunk_h: float = rng.randf_range(4.0, 6.5)
+	U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
+	var shape: CylinderShape3D = CylinderShape3D.new()
+	shape.radius = 0.4
+	shape.height = trunk_h
+	U.solid(self, shape, pos + Vector3(0, trunk_h * 0.5, 0))
+	for i in range(6):
+		var holder: Node3D = Node3D.new()
+		holder.position = pos + Vector3(0, trunk_h, 0)
+		holder.rotation_degrees = Vector3(0, 60.0 * float(i), 0)
+		add_child(holder)
+		U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), def["leaf"], Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
+	U.mesh(self, U.sphere(0.22), Color(0.4, 0.26, 0.12), pos + Vector3(0.25, trunk_h - 0.3, 0.1))
+
+
+func _rock(pos: Vector3, size: float) -> void:
+	var rock: MeshInstance3D = U.mesh(self, U.sphere(size), Color(0.55, 0.55, 0.58), pos + Vector3(0, size * 0.35, 0))
+	rock.scale = Vector3(1.0, 0.75, 1.0)
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = size
+	U.solid(self, shape, pos + Vector3(0, size * 0.3, 0))
+
+
+func _scatter_shells() -> void:
+	var spots: Array = []
+	var z0: float = radius - 16.0
+	for off in [Vector3(-3, 0, -3), Vector3(3, 0, -4), Vector3(-6, 0, -6), Vector3(6, 0, -6),
+			Vector3(0, 0, -7), Vector3(-2, 0, -9), Vector3(9, 0, -3), Vector3(-9, 0, -2)]:
+		spots.append(Vector3(off.x, 0, z0 + off.z))
+	var tries: int = 0
+	while spots.size() < int(def["shells"]) and tries < 1000:
+		tries += 1
+		var pos: Vector3 = _random_spot(radius - 2.0)
+		if _is_free(pos, 0.3):
+			spots.append(pos)
+	var taken: Array = main.shells_taken.get(def["id"], [])
+	for i in range(spots.size()):
+		if taken.has(i):
+			continue
+		var shell: Node3D = Node3D.new()
+		shell.position = spots[i] + Vector3(0, 0.35, 0)
+		shell.set_meta("index", i)
+		add_child(shell)
+		var m: MeshInstance3D = U.mesh(shell, U.sphere(0.25), Color(1.0, 0.75, 0.85), Vector3.ZERO, Vector3.ZERO, 0.8)
+		m.scale = Vector3(1.0, 0.6, 0.8)
+		shell_nodes.append(shell)
+
+
+# Spins the shells and returns the indexes of any the player just walked over.
+func collect_shells(delta: float, ppos: Vector3) -> Array:
+	var got: Array = []
+	for i in range(shell_nodes.size() - 1, -1, -1):
+		var shell: Node3D = shell_nodes[i]
+		shell.rotation.y += delta * 2.0
+		var flat: Vector2 = Vector2(shell.position.x - ppos.x, shell.position.z - ppos.z)
+		if flat.length() < 1.3 and ppos.y < 1.5:
+			got.append(int(shell.get_meta("index")))
+			shell_nodes.remove_at(i)
+			shell.queue_free()
+	return got

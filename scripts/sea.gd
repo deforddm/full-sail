@@ -1,0 +1,151 @@
+extends Node3D
+# The open sea. Max steers the Marlin between islands.
+
+const U = preload("res://scripts/util.gd")
+const Data = preload("res://scripts/data.gd")
+
+var main
+var start_id: String = "cove"
+var boat: Node3D
+var boat_model: Node3D
+var camera: Camera3D
+var heading: float = PI
+var speed_now: float = 0.0
+var max_speed: float = 20.0
+var near = null  # the island definition the ship is next to, or null
+var crates: Array = []
+var bob: float = 0.0
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	rng.seed = 99
+	if main.upgrades.has("sails"):
+		max_speed = 30.0
+	for def in Data.islands():
+		_build_island_model(def)
+	boat = Node3D.new()
+	add_child(boat)
+	boat_model = U.ship(boat)
+	boat_model.rotation.y = -PI / 2.0
+	camera = Camera3D.new()
+	camera.fov = 70.0
+	camera.far = 2000.0
+	camera.position = Vector3(0, 17, 30)
+	camera.rotation_degrees = Vector3(-24, 0, 0)
+	boat.add_child(camera)
+	camera.current = true
+	var start: Dictionary = Data.island(start_id)
+	var sp: Vector2 = start["sea_pos"]
+	var r: float = start["radius"]
+	boat.position = Vector3(sp.x, 0, sp.y + r + 26.0)
+	heading = PI
+	boat.rotation.y = heading
+	for i in range(14):
+		var a: float = rng.randf_range(0.0, TAU)
+		var d: float = rng.randf_range(90.0, 420.0)
+		var pos: Vector3 = Vector3(cos(a) * d, 0, sin(a) * d)
+		if _clear_of_islands(pos, 25.0):
+			var crate: MeshInstance3D = U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), pos, Vector3(10, 30, 8))
+			crates.append(crate)
+
+
+func _clear_of_islands(pos: Vector3, pad: float) -> bool:
+	for def in Data.islands():
+		var sp: Vector2 = def["sea_pos"]
+		var r: float = def["radius"]
+		if Vector2(pos.x - sp.x, pos.z - sp.y).length() < r + pad:
+			return false
+	return true
+
+
+func _build_island_model(def: Dictionary) -> void:
+	var sp: Vector2 = def["sea_pos"]
+	var r: float = def["radius"]
+	var center: Vector3 = Vector3(sp.x, 0, sp.y)
+	U.mesh(self, U.cyl(r + 3.0, r + 7.0, 4.0), def["sand"], center + Vector3(0, -2.0, 0))
+	U.mesh(self, U.cyl(r * 0.75, r * 0.77, 0.4), def["grass"], center + Vector3(0, 0.1, -4.0))
+	var title: String = def["name"]
+	if def["locked"]:
+		# A dark cone for the volcano
+		U.mesh(self, U.cyl(6.0, r * 0.6, 34.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 17.0, 0))
+		U.mesh(self, U.cyl(5.5, 5.5, 1.0), Color(1.0, 0.4, 0.1), center + Vector3(0, 34.2, 0), Vector3.ZERO, 3.0)
+		title += "\n(uncharted for now)"
+	else:
+		var count: int = int(def["trees"]) / 3
+		var trng: RandomNumberGenerator = RandomNumberGenerator.new()
+		trng.seed = int(def["seed"]) + 1
+		for i in range(count):
+			var a: float = trng.randf_range(0.0, TAU)
+			var d: float = sqrt(trng.randf()) * r * 0.7
+			var p: Vector3 = center + Vector3(cos(a) * d, 0, sin(a) * d - 4.0)
+			U.mesh(self, U.cyl(0.25, 0.3, 5.0), Color(0.55, 0.4, 0.22), p + Vector3(0, 2.5, 0))
+			U.mesh(self, U.cyl(0.2, 2.6, 2.4), def["leaf"], p + Vector3(0, 5.6, 0))
+		var total: int = def["treasures"].size()
+		var got: int = main.found.get(def["id"], []).size()
+		if main.upgrades.has("spyglass"):
+			title += "\n" + str(total - got) + " treasures left"
+		elif got >= total:
+			title += "\n(all treasure found)"
+	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 32.0, 0), 128, Color(1.0, 0.95, 0.7))
+	title_label.pixel_size = 0.06
+
+
+func _physics_process(delta: float) -> void:
+	bob += delta
+	var turn: float = 0.0
+	var thrust: float = 0.0
+	if not main.menu_open:
+		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+			turn += 1.0
+		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+			turn -= 1.0
+		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+			thrust = 1.0
+		elif Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+			thrust = -0.35
+	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
+	heading += turn * 1.1 * delta
+	boat.rotation.y = heading
+	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
+	var pos: Vector3 = boat.position + fwd * speed_now * delta
+	pos.y = 0.0
+
+	# Keep out of islands and inside the charted sea
+	near = null
+	for def in Data.islands():
+		var sp: Vector2 = def["sea_pos"]
+		var r: float = def["radius"]
+		var flat: Vector2 = Vector2(pos.x - sp.x, pos.z - sp.y)
+		var d: float = flat.length()
+		if d < r + 12.0 and d > 0.01:
+			flat = flat / d * (r + 12.0)
+			pos.x = sp.x + flat.x
+			pos.z = sp.y + flat.y
+			speed_now *= 0.9
+		if d < r + 30.0:
+			near = def
+	var from_center: Vector2 = Vector2(pos.x, pos.z)
+	if from_center.length() > 560.0:
+		from_center = from_center.normalized() * 560.0
+		pos.x = from_center.x
+		pos.z = from_center.y
+	boat.position = pos
+	boat_model.position.y = sin(bob * 1.4) * 0.25
+	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed
+
+	for i in range(crates.size() - 1, -1, -1):
+		var crate: MeshInstance3D = crates[i]
+		crate.position.y = sin(bob * 1.7 + float(i)) * 0.3 - 0.4
+		if crate.position.distance_to(pos) < 9.0:
+			crates.remove_at(i)
+			crate.queue_free()
+			main.add_gold(8, "Fished a floating crate out of the sea: +8 gold!")
+
+
+func prompt() -> String:
+	if near == null:
+		return ""
+	if near["locked"]:
+		return near["name"] + "  -  too dangerous to land. A future voyage!"
+	return "Press E to land on " + near["name"]

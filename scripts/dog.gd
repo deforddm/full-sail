@@ -4,15 +4,16 @@ extends CharacterBody3D
 
 const U = preload("res://scripts/util.gd")
 const RUN_SPEED = 10.0
-const CARRY_SPEED = 4.5
-const MAX_HP = 5
+const BASE_HP = 5
 const GRAVITY = 22.0
 
 var main
 var state: String = "follow"
 var target = null
 var carrying = null
-var hp: int = MAX_HP
+var max_hp: int = BASE_HP
+var carry_speed: float = 4.5
+var hp: int = BASE_HP
 var work_timer: float = 0.0
 var attack_timer: float = 0.0
 var anim_time: float = 0.0
@@ -77,8 +78,18 @@ func recall() -> void:
 		state = "follow"
 
 
+func set_active(active: bool) -> void:
+	visible = active
+	set_physics_process(active)
+	carrying = null
+	target = null
+	velocity = Vector3.ZERO
+	if state != "tired":
+		state = "follow"
+
+
 func heal() -> void:
-	hp = MAX_HP
+	hp = max_hp
 	if state == "tired":
 		state = "follow"
 
@@ -252,7 +263,7 @@ func _do_carry(delta: float) -> void:
 		carrying = null
 		state = "follow"
 		return
-	var d: float = _go(main.cargo_pos, CARRY_SPEED, 1.8, delta)
+	var d: float = _go(main.cargo_pos, carry_speed, 1.8, delta)
 	if d <= 2.0:
 		var done = carrying
 		carrying = null

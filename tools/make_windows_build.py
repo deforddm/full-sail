@@ -17,9 +17,10 @@ for root, dirs, names in os.walk(proj):
     for n in sorted(names):
         full = os.path.join(root, n)
         rel = os.path.relpath(full, proj).replace(os.sep, '/')
-        if rel.startswith('.') or rel.endswith('.md') or rel.endswith('.zip'):
+        if rel.startswith('.') or rel.startswith('tools/') or rel.endswith('.md') or rel.endswith('.zip'):
             continue
         files.append((rel, open(full, 'rb').read()))
+files.append(('.godot/global_script_class_cache.cfg', b'list=Array[Dictionary]([])\n'))
 files.sort()
 blob = bytearray()
 entries = []

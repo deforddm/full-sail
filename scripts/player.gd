@@ -84,6 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not captured:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			return
+		if main.menu_open:
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			main.command_dog()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
@@ -97,8 +99,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			main.whistle()
 		elif event.physical_keycode == KEY_F:
 			main.toss_snack()
-		elif event.physical_keycode == KEY_TAB or event.physical_keycode == KEY_L:
-			main.hud.toggle_log()
 
 
 func _physics_process(delta: float) -> void:
@@ -111,6 +111,8 @@ func _physics_process(delta: float) -> void:
 		input.x -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		input.x += 1.0
+	if main.menu_open:
+		input = Vector2.ZERO
 	if input.length() > 1.0:
 		input = input.normalized()
 
@@ -123,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	knock = knock.lerp(Vector3.ZERO, minf(1.0, 6.0 * delta))
 
 	if is_on_floor():
-		if Input.is_physical_key_pressed(KEY_SPACE):
+		if Input.is_physical_key_pressed(KEY_SPACE) and not main.menu_open:
 			velocity.y = JUMP_SPEED
 	else:
 		velocity.y -= GRAVITY * delta
@@ -161,6 +163,16 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 		main.player_knocked_out()
 	else:
 		main.hud.message("Ouch! Back off and let Biscuit handle it.", 2.5)
+
+
+func set_active(active: bool) -> void:
+	visible = active
+	set_physics_process(active)
+	set_process_unhandled_input(active)
+	velocity = Vector3.ZERO
+	knock = Vector3.ZERO
+	if active:
+		camera.current = true
 
 
 func respawn() -> void:

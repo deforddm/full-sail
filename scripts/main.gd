@@ -1,66 +1,91 @@
 extends Node3D
-# Full Sail prototype: the tutorial island.
-# Builds the whole world from simple shapes, runs the day and night cycle,
-# and keeps score.
+# Full Sail. Runs the whole game: the current island or the open sea,
+# the day and night cycle, gold, upgrades, the ship menu, and saving.
 
 const U = preload("res://scripts/util.gd")
+const Data = preload("res://scripts/data.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const DogScript = preload("res://scripts/dog.gd")
-const TreasureScript = preload("res://scripts/treasure.gd")
-const CreatureScript = preload("res://scripts/creature.gd")
 const HudScript = preload("res://scripts/hud.gd")
+const IslandScript = preload("res://scripts/island.gd")
+const SeaScript = preload("res://scripts/sea.gd")
 
-const ISLAND_RADIUS = 57.0
+const VERSION = "0.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
-const TOTAL_TREASURES = 10
-const MAX_SNACKS = 5
-const VERSION = "0.2"
+const TREASURE_GOLD = 30
 
 var player
 var dog
 var hud
+var island = null
+var sea = null
+var mode: String = "island"  # "island" or "sea"
+var menu_open: bool = false
+var menu_items: Array = []
+var erase_armed: bool = false
+var save_path: String = "user://save.json"
+
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var marker: MeshInstance3D
 var decoy: Node3D
 
+# Set from the current island
+var island_id: String = "cove"
+var island_radius: float = 57.0
 var cargo_pos: Vector3 = Vector3(0, 0, 52)
 var spawn_pos: Vector3 = Vector3(0, 0.3, 41)
+var treasures: Array = []
 
 var time_of_day: float = 0.06
 var day_number: int = 1
 var daylight: float = 1.0
 var is_night: bool = false
 
+# Saved progress
+var gold: int = 0
+var upgrades: Dictionary = {}  # upgrade id -> true
+var found: Dictionary = {}  # island id -> names of treasure brought aboard
+var shells_taken: Dictionary = {}  # island id -> indexes of collected shells
+var tutorial_step: int = 0
+
 var shells: int = 0
-var snacks: int = MAX_SNACKS
-var delivered: int = 0
+var snacks: int = 5
+var max_snacks: int = 5
 var uncovered: int = 0
 var defeated: int = 0
 var support_used: bool = false
-var tutorial_step: int = 0
 var decoy_timer: float = 0.0
 var decoy_cooldown: float = 0.0
 var decoy_pos: Vector3 = Vector3.ZERO
 var current_target = null
-var shell_nodes: Array = []
-var treasures: Array = []
-var reserved: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	rng.seed = 2026
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var selftest: bool = args.has("--selftest")
+	var start_at: String = ""
+	for a in args:
+		if a.begins_with("--start="):
+			start_at = a.substr(8)
+	if selftest or start_at != "":
+		save_path = "user://test_save.json"
+		if FileAccess.file_exists(save_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+
 	_build_sky()
-	_build_island()
-	_build_ship()
-	_spawn_treasures()
-	_spawn_creatures()
-	_build_signs()
-	_scatter_scenery()
-	_scatter_shells()
+	# The sea is always there
+	var sea_mesh: PlaneMesh = PlaneMesh.new()
+	sea_mesh.size = Vector2(3000.0, 3000.0)
+	var water: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
+	var sea_mat: StandardMaterial3D = U.mat(Color(0.1, 0.45, 0.75, 0.85))
+	sea_mat.roughness = 0.15
+	sea_mat.metallic = 0.2
+	water.material_override = sea_mat
 
 	hud = HudScript.new()
 	add_child(hud)
@@ -68,13 +93,10 @@ func _ready() -> void:
 	player = PlayerScript.new()
 	player.main = self
 	add_child(player)
-	player.global_position = spawn_pos
-	player.yaw = 0.0
 
 	dog = DogScript.new()
 	dog.main = self
 	add_child(dog)
-	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 
 	marker = U.mesh(self, U.cyl(0.35, 0.0, 0.6), Color(1.0, 0.9, 0.2), Vector3.ZERO, Vector3.ZERO, 2.0)
 	marker.visible = false
@@ -85,11 +107,25 @@ func _ready() -> void:
 	U.label3d(decoy, "CLACK! CLACK!", Vector3(0, 1.4, 0), 72, Color(1.0, 0.6, 0.2))
 	decoy.visible = false
 
-	_update_log()
-	hud.message("Welcome to Pup's Cove, Captain Max!", 5.0)
+	load_game()
+	_apply_upgrades()
+	_enter_island(island_id)
+	if tutorial_step == 0:
+		hud.message("Welcome to Pup's Cove, Captain Max!", 5.0)
+	else:
+		hud.message("Welcome back, Captain Max!", 4.0)
+
+	if selftest:
+		_selftest()
+	elif start_at == "sea":
+		set_sail()
+	elif start_at != "":
+		tutorial_step = 9
+		gold = 500
+		_enter_island(start_at)
 
 
-# ---------------------------------------------------------------- world
+# ---------------------------------------------------------------- sky
 
 func _build_sky() -> void:
 	sky_mat = ProceduralSkyMaterial.new()
@@ -105,245 +141,9 @@ func _build_sky() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
 	_update_sky()
-
-
-func _build_island() -> void:
-	# Sand base. Its top surface is at height zero.
-	U.mesh(self, U.cyl(60.0, 64.0, 4.0), Color(0.93, 0.85, 0.6), Vector3(0, -2.0, 0))
-	var ground: CylinderShape3D = CylinderShape3D.new()
-	ground.radius = 60.0
-	ground.height = 4.0
-	U.solid(self, ground, Vector3(0, -2.0, 0))
-	# Grass in the middle (looks only)
-	U.mesh(self, U.cyl(43.0, 44.0, 0.1), Color(0.35, 0.7, 0.3), Vector3(0, 0.0, -4.0))
-	# Sea
-	var sea_mesh: PlaneMesh = PlaneMesh.new()
-	sea_mesh.size = Vector2(900.0, 900.0)
-	var sea: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
-	var sea_mat: StandardMaterial3D = U.mat(Color(0.1, 0.45, 0.75, 0.85))
-	sea_mat.roughness = 0.15
-	sea_mat.metallic = 0.2
-	sea.material_override = sea_mat
-
-
-func _build_ship() -> void:
-	var wood: Color = Color(0.5, 0.32, 0.16)
-	var dark_wood: Color = Color(0.35, 0.2, 0.1)
-	# Dock
-	U.mesh(self, U.box(Vector3(3.0, 0.25, 12.0)), wood, Vector3(0, 0.1, 60.0))
-	for z in [55.0, 60.0, 65.0]:
-		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(-1.4, -0.3, z))
-		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(1.4, -0.3, z))
-	# The Marlin
-	var ship: Node3D = Node3D.new()
-	ship.position = Vector3(0, 0, 73.0)
-	add_child(ship)
-	U.mesh(ship, U.box(Vector3(14.0, 2.4, 5.0)), wood, Vector3(0, 0.4, 0))
-	U.mesh(ship, U.box(Vector3(3.0, 2.0, 4.0)), wood, Vector3(-8.0, 0.9, 0), Vector3(0, 0, -25))
-	U.mesh(ship, U.box(Vector3(3.5, 3.2, 5.0)), dark_wood, Vector3(6.0, 1.6, 0))
-	U.mesh(ship, U.box(Vector3(14.2, 0.3, 5.2)), dark_wood, Vector3(0, 1.7, 0))
-	U.mesh(ship, U.cyl(0.25, 0.3, 12.0), dark_wood, Vector3(0, 7.5, 0))
-	U.mesh(ship, U.box(Vector3(7.0, 5.5, 0.15)), Color(0.97, 0.95, 0.88), Vector3(0, 8.5, -0.4), Vector3(0, 90, 0))
-	U.mesh(ship, U.box(Vector3(1.6, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.8, 14.0, 0))
-	var name_label: Label3D = U.label3d(ship, "THE MARLIN", Vector3(0, 4.2, -2.8), 160, Color(1.0, 0.9, 0.5), false)
-	name_label.rotation_degrees = Vector3(0, 180, 0)
-	# Cargo spot on the beach where Biscuit drops treasure
-	U.mesh(self, U.cyl(2.2, 2.2, 0.06), Color(0.95, 0.8, 0.2), Vector3(cargo_pos.x, 0.03, cargo_pos.z))
-	U.mesh(self, U.box(Vector3(1.0, 1.0, 1.0)), wood, cargo_pos + Vector3(-2.8, 0.5, 0.5))
-	U.mesh(self, U.box(Vector3(0.8, 0.8, 0.8)), dark_wood, cargo_pos + Vector3(-2.6, 1.4, 0.4), Vector3(0, 30, 0))
-	U.mesh(self, U.cyl(0.07, 0.07, 3.5), dark_wood, cargo_pos + Vector3(2.8, 1.75, 0))
-	U.mesh(self, U.box(Vector3(1.2, 0.7, 0.05)), Color(0.2, 0.4, 0.9), cargo_pos + Vector3(3.4, 3.1, 0))
-	var cargo_label: Label3D = U.label3d(self, "SHIP CARGO", cargo_pos + Vector3(0, 3.4, 2.5), 64, Color(1.0, 0.9, 0.5), false)
-	cargo_label.rotation_degrees = Vector3(0, 180, 0)
-	cargo_label.visibility_range_end = 40.0
-	reserved.append([cargo_pos, 9.0])
-	reserved.append([spawn_pos, 7.0])
-
-
-func _spawn_treasures() -> void:
-	# name, position, cover, night only, colour
-	var defs: Array = [
-		["Brass Ship Bell", Vector3(7, 0, 36), "none", false, Color(0.95, 0.75, 0.2)],
-		["Old Sea Chart", Vector3(-11, 0, 27), "mound", false, Color(0.9, 0.85, 0.6)],
-		["Jeweled Goblet", Vector3(15, 0, 15), "none", false, Color(0.9, 0.2, 0.7)],
-		["Captain's Spyglass", Vector3(-25, 0, 9), "boulder", false, Color(0.3, 0.8, 1.0)],
-		["Ruby Anchor Charm", Vector3(27, 0, -6), "mound", false, Color(1.0, 0.15, 0.2)],
-		["Emerald Parrot Statue", Vector3(-8, 0, -13), "none", false, Color(0.1, 0.9, 0.35)],
-		["Singing Conch", Vector3(-36, 0, -21), "mound", false, Color(1.0, 0.6, 0.75)],
-		["Moon Pearl", Vector3(2, 0, -31), "none", true, Color(0.8, 0.9, 1.0)],
-		["Golden Compass", Vector3(31, 0, -31), "none", false, Color(1.0, 0.85, 0.1)],
-		["Crown of the Cove", Vector3(-6, 0, -48), "mound", false, Color(1.0, 0.7, 0.0)],
-	]
-	for def in defs:
-		var t = TreasureScript.new()
-		t.main = self
-		t.tname = def[0]
-		t.cover = def[2]
-		t.night_only = def[3]
-		t.color = def[4]
-		t.position = def[1]
-		add_child(t)
-		treasures.append(t)
-		reserved.append([def[1], 4.5])
-	# Stone ring around the Moon Pearl so the spot is easy to find by day
-	for i in range(8):
-		var a: float = TAU * float(i) / 8.0
-		var p: Vector3 = Vector3(2, 0, -31) + Vector3(cos(a), 0, sin(a)) * 3.2
-		U.mesh(self, U.box(Vector3(0.5, 1.4, 0.5)), Color(0.6, 0.62, 0.7), p + Vector3(0, 0.7, 0))
-
-
-func _spawn_creatures() -> void:
-	var defs: Array = [
-		["crab", Vector3(17, 0, 13)],
-		["crab", Vector3(-10, 0, -15)],
-		["crab", Vector3(-5, 0, -11)],
-		["gloom", Vector3(33, 0, -29)],
-		["crab", Vector3(-9, 0, -46)],
-		["gloom", Vector3(-2, 0, -50)],
-	]
-	for def in defs:
-		var c = CreatureScript.new()
-		c.main = self
-		c.kind = def[0]
-		c.home = def[1]
-		c.position = def[1] + Vector3(0, 0.2, 0)
-		add_child(c)
-
-
-func _build_signs() -> void:
-	_sign(Vector3(-5, 0, 36), "Walk over shells\nto collect them")
-	_sign(Vector3(4, 0, 33), "Aim at treasure.\nLeft-click sends\nBiscuit to fetch it.")
-	_sign(Vector3(-6, 0, 31), "Biscuit barks ! when\nhe smells buried loot")
-	_sign(Vector3(10, 0, 21), "Snapper Crabs!\nSend Biscuit.\nThey sleep at night.")
-	_sign(Vector3(-20, 0, 12), "Cracked boulders\ncan be smashed")
-	_sign(Vector3(6, 0, -26), "Something here only\nglows at night")
-	_sign(Vector3(25, 0, -24), "Gloomspikes hunt\nat night.\nCome by day.")
-
-
-func _sign(pos: Vector3, text: String) -> void:
-	var wood: Color = Color(0.5, 0.32, 0.16)
-	U.mesh(self, U.cyl(0.08, 0.08, 1.6), wood, pos + Vector3(0, 0.8, 0))
-	U.mesh(self, U.box(Vector3(2.6, 1.3, 0.1)), wood, pos + Vector3(0, 1.9, 0))
-	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 40, Color.WHITE, false)
-	sign_label.visibility_range_end = 22.0
-	reserved.append([pos, 2.5])
-
-
-func _is_free(pos: Vector3, pad: float) -> bool:
-	for r in reserved:
-		var rp: Vector3 = r[0]
-		var rr: float = r[1]
-		if Vector2(pos.x - rp.x, pos.z - rp.z).length() < rr + pad:
-			return false
-	return true
-
-
-func _random_spot(max_radius: float) -> Vector3:
-	var angle: float = rng.randf_range(0.0, TAU)
-	var dist: float = sqrt(rng.randf()) * max_radius
-	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
-
-
-func _scatter_scenery() -> void:
-	var placed: int = 0
-	var tries: int = 0
-	while placed < 34 and tries < 600:
-		tries += 1
-		var pos: Vector3 = _random_spot(54.0)
-		if not _is_free(pos, 1.5):
-			continue
-		_palm(pos)
-		reserved.append([pos, 2.0])
-		placed += 1
-	placed = 0
-	tries = 0
-	while placed < 22 and tries < 600:
-		tries += 1
-		var pos2: Vector3 = _random_spot(52.0)
-		if not _is_free(pos2, 2.2):
-			continue
-		_rock(pos2, rng.randf_range(0.7, 1.6))
-		reserved.append([pos2, 2.5])
-		placed += 1
-	# Bushes are just for looks
-	for i in range(40):
-		var pos3: Vector3 = _random_spot(42.0) + Vector3(0, 0, -4.0)
-		if _is_free(pos3, 0.5):
-			var bush: MeshInstance3D = U.mesh(self, U.sphere(0.6), Color(0.2, 0.55, 0.2), pos3 + Vector3(0, 0.2, 0))
-			bush.scale = Vector3(1.0, 0.6, 1.0)
-
-
-func _palm(pos: Vector3) -> void:
-	var trunk_h: float = rng.randf_range(4.0, 6.5)
-	U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
-	var shape: CylinderShape3D = CylinderShape3D.new()
-	shape.radius = 0.4
-	shape.height = trunk_h
-	U.solid(self, shape, pos + Vector3(0, trunk_h * 0.5, 0))
-	for i in range(6):
-		var holder: Node3D = Node3D.new()
-		holder.position = pos + Vector3(0, trunk_h, 0)
-		holder.rotation_degrees = Vector3(0, 60.0 * float(i), 0)
-		add_child(holder)
-		U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), Color(0.15, 0.6, 0.2), Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
-	U.mesh(self, U.sphere(0.22), Color(0.4, 0.26, 0.12), pos + Vector3(0.25, trunk_h - 0.3, 0.1))
-
-
-func _rock(pos: Vector3, size: float) -> void:
-	var rock: MeshInstance3D = U.mesh(self, U.sphere(size), Color(0.55, 0.55, 0.58), pos + Vector3(0, size * 0.35, 0))
-	rock.scale = Vector3(1.0, 0.75, 1.0)
-	var shape: SphereShape3D = SphereShape3D.new()
-	shape.radius = size
-	U.solid(self, shape, pos + Vector3(0, size * 0.3, 0))
-
-
-func _scatter_shells() -> void:
-	var spots: Array = [
-		Vector3(-3, 0, 43), Vector3(3, 0, 42), Vector3(-6, 0, 40), Vector3(6, 0, 40),
-		Vector3(0, 0, 39), Vector3(-2, 0, 37), Vector3(9, 0, 43), Vector3(-9, 0, 44),
-	]
-	var tries: int = 0
-	while spots.size() < 40 and tries < 500:
-		tries += 1
-		var pos: Vector3 = _random_spot(55.0)
-		if _is_free(pos, 0.3):
-			spots.append(pos)
-	for pos in spots:
-		var shell: Node3D = Node3D.new()
-		shell.position = pos + Vector3(0, 0.35, 0)
-		add_child(shell)
-		var m: MeshInstance3D = U.mesh(shell, U.sphere(0.25), Color(1.0, 0.75, 0.85), Vector3.ZERO, Vector3.ZERO, 0.8)
-		m.scale = Vector3(1.0, 0.6, 0.8)
-		shell_nodes.append(shell)
-
-
-# ---------------------------------------------------------------- game loop
-
-func _process(delta: float) -> void:
-	_update_time(delta)
-	_update_shells(delta)
-	_update_target()
-	_update_decoy(delta)
-	_update_restock()
-	_update_tutorial()
-	_update_hud()
-
-
-func _update_time(delta: float) -> void:
-	time_of_day += delta / CYCLE_SECONDS
-	if time_of_day >= 1.0:
-		time_of_day -= 1.0
-		day_number += 1
-	_update_sky()
-	var was_night: bool = is_night
-	is_night = daylight < 0.35
-	if hud != null and was_night != is_night:
-		if is_night:
-			hud.message("Night falls. Crabs doze off and Gloomspikes wake up.", 5.0)
-		else:
-			hud.message("Morning! The crabs are awake again.", 5.0)
 
 
 func _daylight_at(t: float) -> float:
@@ -381,26 +181,160 @@ func _update_sky() -> void:
 	sky_mat.ground_bottom_color = top.darkened(0.5)
 
 
+# ---------------------------------------------------------------- islands and sea
+
+func _enter_island(new_id: String) -> void:
+	_close_menu()
+	if sea != null:
+		sea.queue_free()
+		sea = null
+	if island != null:
+		island.queue_free()
+		island = null
+	var def: Dictionary = Data.island(new_id)
+	island_id = def["id"]
+	island = IslandScript.new()
+	island.main = self
+	island.def = def
+	add_child(island)
+	island_radius = island.radius
+	cargo_pos = island.cargo_pos
+	spawn_pos = island.spawn_pos
+	treasures = island.treasures
+	current_target = null
+	uncovered = 0
+	defeated = 0
+	mode = "island"
+	player.set_active(true)
+	player.global_position = spawn_pos
+	player.yaw = 0.0
+	player.hearts = player.MAX_HEARTS
+	dog.set_active(true)
+	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
+	snacks = max_snacks
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nE  use the ship (at Ship Cargo)\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	_update_log()
+	if tutorial_step >= 9:
+		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
+
+
+func set_sail() -> void:
+	_close_menu()
+	if tutorial_step == 8:
+		tutorial_step = 9
+	save_game()
+	if island != null:
+		island.queue_free()
+		island = null
+	treasures = []
+	current_target = null
+	marker.visible = false
+	decoy.visible = false
+	decoy_timer = 0.0
+	player.set_active(false)
+	dog.set_active(false)
+	mode = "sea"
+	sea = SeaScript.new()
+	sea.main = self
+	sea.start_id = island_id
+	add_child(sea)
+	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nTab  treasure log\n\nFull Sail " + VERSION)
+	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold.")
+	_update_log()
+	hud.message("Anchors aweigh!", 3.0)
+
+
+func island_total() -> int:
+	return Data.island(island_id)["treasures"].size()
+
+
+func island_found() -> int:
+	return found.get(island_id, []).size()
+
+
+# ---------------------------------------------------------------- game loop
+
+func _process(delta: float) -> void:
+	_update_time(delta)
+	if mode == "island" and island != null:
+		_update_shells(delta)
+		_update_target()
+		_update_decoy(delta)
+		_update_restock()
+		_update_tutorial()
+	elif mode == "sea" and sea != null:
+		hud.set_target(sea.prompt())
+	_update_hud()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	if not event.pressed or event.echo:
+		return
+	var key: int = event.physical_keycode
+	if key == KEY_TAB or key == KEY_L:
+		if not menu_open:
+			_update_log()
+			hud.toggle_log()
+	elif key == KEY_E:
+		_use()
+	elif menu_open and key >= KEY_1 and key <= KEY_9:
+		_menu_choice(key - KEY_1)
+
+
+func _use() -> void:
+	if mode == "sea":
+		if sea == null or sea.near == null:
+			hud.message("Sail closer to an island first.", 2.0)
+		elif sea.near["locked"]:
+			hud.message(str(sea.near["name"]) + " is too dangerous for now.", 3.0)
+		else:
+			_enter_island(sea.near["id"])
+			save_game()
+		return
+	if menu_open:
+		_close_menu()
+	elif player.global_position.distance_to(cargo_pos) < 7.0:
+		_open_menu()
+	else:
+		hud.message("Go to the SHIP CARGO spot to use the ship.", 2.5)
+
+
+func _update_time(delta: float) -> void:
+	time_of_day += delta / CYCLE_SECONDS
+	if time_of_day >= 1.0:
+		time_of_day -= 1.0
+		day_number += 1
+	_update_sky()
+	var was_night: bool = is_night
+	is_night = daylight < 0.35
+	if was_night != is_night and mode == "island":
+		if is_night:
+			hud.message("Night falls. Crabs doze off and Gloomspikes wake up.", 5.0)
+		else:
+			hud.message("Morning! The crabs are awake again.", 5.0)
+
+
 func _update_shells(delta: float) -> void:
-	var ppos: Vector3 = player.global_position
-	for i in range(shell_nodes.size() - 1, -1, -1):
-		var shell: Node3D = shell_nodes[i]
-		shell.rotation.y += delta * 2.0
-		var flat: Vector2 = Vector2(shell.position.x - ppos.x, shell.position.z - ppos.z)
-		if flat.length() < 1.3 and ppos.y < 1.5:
-			shell_nodes.remove_at(i)
-			shell.queue_free()
-			shells += 1
+	var got: Array = island.collect_shells(delta, player.global_position)
+	if got.size() > 0:
+		if not shells_taken.has(island_id):
+			shells_taken[island_id] = []
+		for index in got:
+			shells_taken[island_id].append(index)
+		shells += got.size()
+		gold += got.size()
 
 
 func _update_target() -> void:
 	var cam: Camera3D = player.camera
 	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	var best = null
-	var best_d: float = 170.0
+	var best_d: float = 110.0
 	var nodes: Array = get_tree().get_nodes_in_group("targetable")
 	for n in nodes:
-		if not n.is_targetable():
+		if n.is_queued_for_deletion() or not n.is_targetable():
 			continue
 		var p: Vector3 = n.global_position + Vector3(0, 0.7, 0)
 		if p.distance_to(player.global_position) > 32.0:
@@ -418,7 +352,10 @@ func _update_target() -> void:
 		hud.set_target(best.target_label())
 	else:
 		marker.visible = false
-		hud.set_target("")
+		if player.global_position.distance_to(cargo_pos) < 7.0 and not menu_open:
+			hud.set_target("Press E to use the ship")
+		else:
+			hud.set_target("")
 
 
 func _update_decoy(delta: float) -> void:
@@ -432,8 +369,8 @@ func _update_decoy(delta: float) -> void:
 
 func _update_restock() -> void:
 	if player.global_position.distance_to(cargo_pos) < 5.0:
-		if snacks < MAX_SNACKS or player.hearts < player.MAX_HEARTS:
-			snacks = MAX_SNACKS
+		if snacks < max_snacks or player.hearts < player.MAX_HEARTS:
+			snacks = max_snacks
 			player.hearts = player.MAX_HEARTS
 			hud.message("Restocked snacks and hearts at the ship.", 3.0)
 
@@ -442,7 +379,7 @@ func _tutorial_text() -> String:
 	if tutorial_step == 0:
 		return "Move with W A S D and look around with the mouse. Space jumps and Shift sprints."
 	if tutorial_step == 1:
-		return "Walk over the pink shells to collect them. Grab 5.  (" + str(shells) + "/5)"
+		return "Walk over the pink shells to collect them. Each one is worth 1 gold. Grab 5.  (" + str(shells) + "/5)"
 	if tutorial_step == 2:
 		return "Biscuit carries the big treasure. Aim at the Brass Ship Bell up ahead and left-click."
 	if tutorial_step == 3:
@@ -454,8 +391,13 @@ func _tutorial_text() -> String:
 	if tutorial_step == 6:
 		return "Try your captain's tricks: right-click throws a clacker that distracts creatures, and Q whistles Biscuit back."
 	if tutorial_step == 7:
-		return "Explore! Night changes the island. Find all 10 treasures. Press Tab for the treasure log.  (" + str(delivered) + "/10)"
-	return "You found every treasure on Pup's Cove! Captain Max is ready to set sail."
+		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all 10 to clear the cove.  (" + str(island_found()) + "/10)"
+	if tutorial_step == 8:
+		return "You're ready to sail, Captain! Go to SHIP CARGO and press E to buy upgrades or set sail for a new island."
+	var left: int = island_total() - island_found()
+	if left <= 0:
+		return "Every treasure on this island is aboard! Press E at SHIP CARGO to set sail."
+	return str(left) + " treasures left on " + str(Data.island(island_id)["name"]) + "."
 
 
 func _update_tutorial() -> void:
@@ -465,17 +407,17 @@ func _update_tutorial() -> void:
 	elif tutorial_step == 1:
 		done = shells >= 5
 	elif tutorial_step == 2:
-		done = delivered >= 1
+		done = island_found() >= 1
 	elif tutorial_step == 3:
-		done = uncovered >= 1
+		done = uncovered >= 1 or island_found() >= 3
 	elif tutorial_step == 4:
-		done = delivered >= 2
+		done = island_found() >= 2
 	elif tutorial_step == 5:
-		done = defeated >= 1
+		done = defeated >= 1 or island_found() >= 5
 	elif tutorial_step == 6:
 		done = support_used
 	elif tutorial_step == 7:
-		done = delivered >= TOTAL_TREASURES
+		done = island_found() >= 5
 	if done:
 		tutorial_step += 1
 		support_used = false
@@ -483,17 +425,22 @@ func _update_tutorial() -> void:
 
 
 func _update_hud() -> void:
-	var hearts_text: String = ""
-	for i in range(player.MAX_HEARTS):
-		if i < player.hearts:
-			hearts_text += "<3 "
-		else:
-			hearts_text += "--  "
-	var text: String = "Treasure: " + str(delivered) + " / " + str(TOTAL_TREASURES)
-	text += "\nShells: " + str(shells)
-	text += "\nHearts: " + hearts_text
-	text += "\nSnacks: " + str(snacks)
-	text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.MAX_HP) + ")"
+	var text: String = ""
+	if mode == "island":
+		var hearts_text: String = ""
+		for i in range(player.MAX_HEARTS):
+			if i < player.hearts:
+				hearts_text += "<3 "
+			else:
+				hearts_text += "--  "
+		text = str(Data.island(island_id)["name"])
+		text += "\nTreasure: " + str(island_found()) + " / " + str(island_total())
+		text += "\nGold: " + str(gold)
+		text += "\nHearts: " + hearts_text
+		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
+		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
+	else:
+		text = "The open sea\nGold: " + str(gold)
 	hud.set_stats(text)
 	var part: String = "Night"
 	if time_of_day < 0.2:
@@ -510,17 +457,197 @@ func _update_hud() -> void:
 
 
 func _update_log() -> void:
+	if menu_open:
+		return
 	var text: String = "TREASURE LOG\n"
-	for t in treasures:
-		if t.state == "delivered":
-			text += "\n[X]  " + t.tname
-		else:
-			text += "\n[  ]  ? ? ?"
-	text += "\n\nTab closes the log"
+	for def in Data.islands():
+		if def["locked"]:
+			continue
+		var got: Array = found.get(def["id"], [])
+		text += "\n" + str(def["name"]) + "  (" + str(got.size()) + "/" + str(def["treasures"].size()) + ")"
+		if def["id"] == island_id or got.size() > 0:
+			for row in def["treasures"]:
+				if got.has(row[0]):
+					text += "\n[X]  " + str(row[0])
+				else:
+					text += "\n[  ]  ? ? ?"
+		text += "\n"
+	text += "\nTab closes the log"
 	hud.set_log(text)
 
 
+# ---------------------------------------------------------------- ship menu
+
+func _open_menu() -> void:
+	menu_open = true
+	erase_armed = false
+	_refresh_menu()
+
+
+func _close_menu() -> void:
+	if menu_open:
+		menu_open = false
+		hud.hide_menu()
+
+
+func _refresh_menu() -> void:
+	menu_items = []
+	var text: String = "THE MARLIN\nGold: " + str(gold) + "\n"
+	if tutorial_step >= 8:
+		menu_items.append("sail")
+		text += "\n[1]  Set sail"
+	else:
+		menu_items.append("locked")
+		text += "\n[1]  Set sail  (bring 5 treasures aboard first)"
+	for up in Data.upgrades():
+		if upgrades.has(up[0]):
+			continue
+		menu_items.append(up[0])
+		text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  " + str(up[2]) + " gold\n        " + str(up[3])
+	var owned: String = ""
+	for up in Data.upgrades():
+		if upgrades.has(up[0]):
+			owned += "\n   " + str(up[1])
+	if owned != "":
+		text += "\n\nAlready aboard:" + owned
+	menu_items.append("erase")
+	text += "\n\n[" + str(menu_items.size()) + "]  Start a brand new game"
+	if erase_armed:
+		text += "  (press again to erase everything!)"
+	text += "\n\nPress a number to choose. E closes this menu."
+	hud.show_menu(text)
+
+
+func _menu_choice(index: int) -> void:
+	if index < 0 or index >= menu_items.size():
+		return
+	var item: String = menu_items[index]
+	if item == "sail":
+		set_sail()
+		return
+	if item == "locked":
+		hud.message("Bring 5 treasures aboard first.", 2.5)
+		return
+	if item == "erase":
+		if erase_armed:
+			_erase_game()
+		else:
+			erase_armed = true
+			_refresh_menu()
+		return
+	erase_armed = false
+	_buy(item)
+	_refresh_menu()
+
+
+func _buy(upgrade_id: String) -> void:
+	for up in Data.upgrades():
+		if up[0] == upgrade_id:
+			if gold < int(up[2]):
+				hud.message("Not enough gold for that yet.", 2.5)
+				return
+			gold -= int(up[2])
+			upgrades[upgrade_id] = true
+			_apply_upgrades()
+			save_game()
+			hud.message("Bought: " + str(up[1]) + "!", 3.0)
+			return
+
+
+func _apply_upgrades() -> void:
+	max_snacks = 5
+	if upgrades.has("pouch"):
+		max_snacks = 8
+	dog.max_hp = dog.BASE_HP
+	if upgrades.has("train1"):
+		dog.max_hp = 8
+	dog.carry_speed = 4.5
+	if upgrades.has("train2"):
+		dog.carry_speed = 7.5
+	dog.hp = dog.max_hp
+	snacks = max_snacks
+
+
+func _erase_game() -> void:
+	gold = 0
+	shells = 0
+	upgrades = {}
+	found = {}
+	shells_taken = {}
+	tutorial_step = 0
+	day_number = 1
+	time_of_day = 0.06
+	player.walked = 0.0
+	_apply_upgrades()
+	_enter_island("cove")
+	save_game()
+	hud.message("A brand new adventure begins!", 4.0)
+
+
+# ---------------------------------------------------------------- saving
+
+func save_game() -> void:
+	var data: Dictionary = {
+		"version": 1,
+		"gold": gold,
+		"upgrades": upgrades.keys(),
+		"found": found,
+		"shells_taken": shells_taken,
+		"island": island_id,
+		"tutorial_step": tutorial_step,
+		"day": day_number,
+		"time": time_of_day,
+	}
+	var f: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data))
+		f.close()
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(save_path):
+		return
+	var f: FileAccess = FileAccess.open(save_path, FileAccess.READ)
+	if f == null:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	gold = int(parsed.get("gold", 0))
+	tutorial_step = int(parsed.get("tutorial_step", 0))
+	day_number = int(parsed.get("day", 1))
+	time_of_day = float(parsed.get("time", 0.06))
+	island_id = str(parsed.get("island", "cove"))
+	upgrades = {}
+	for up in parsed.get("upgrades", []):
+		upgrades[str(up)] = true
+	found = {}
+	var saved_found = parsed.get("found", {})
+	if typeof(saved_found) == TYPE_DICTIONARY:
+		for key in saved_found:
+			var names: Array = []
+			for n in saved_found[key]:
+				names.append(str(n))
+			found[str(key)] = names
+	shells_taken = {}
+	var saved_shells = parsed.get("shells_taken", {})
+	if typeof(saved_shells) == TYPE_DICTIONARY:
+		for key in saved_shells:
+			var indexes: Array = []
+			for n in saved_shells[key]:
+				indexes.append(int(n))
+			shells_taken[str(key)] = indexes
+	if tutorial_step >= 1:
+		shells = 5
+
+
 # ---------------------------------------------------------------- actions
+
+func add_gold(amount: int, text: String) -> void:
+	gold += amount
+	hud.message(text, 3.0)
+
 
 func command_dog() -> void:
 	if current_target == null:
@@ -542,7 +669,7 @@ func toss_snack() -> void:
 	if dog.global_position.distance_to(player.global_position) > 16.0:
 		hud.message("Biscuit is too far away. Whistle with Q first.", 3.0)
 		return
-	if dog.hp >= dog.MAX_HP:
+	if dog.hp >= dog.max_hp:
 		hud.message("Biscuit is already full of energy.", 2.0)
 		return
 	snacks -= 1
@@ -582,8 +709,8 @@ func player_knocked_out() -> void:
 func clamp_to_island(body: Node3D) -> void:
 	var p: Vector3 = body.global_position
 	var flat: Vector2 = Vector2(p.x, p.z)
-	if flat.length() > ISLAND_RADIUS:
-		flat = flat.normalized() * ISLAND_RADIUS
+	if flat.length() > island_radius:
+		flat = flat.normalized() * island_radius
 		body.global_position = Vector3(flat.x, p.y, flat.y)
 
 
@@ -591,7 +718,7 @@ func nearest_buried(from_pos: Vector3, max_dist: float):
 	var best = null
 	var best_d: float = max_dist
 	for t in treasures:
-		if t.is_buried():
+		if is_instance_valid(t) and t.is_buried():
 			var d: float = from_pos.distance_to(t.global_position)
 			if d < best_d:
 				best_d = d
@@ -607,14 +734,67 @@ func on_uncovered(_treasure) -> void:
 
 
 func on_delivered(treasure) -> void:
-	delivered += 1
+	if not found.has(island_id):
+		found[island_id] = []
+	found[island_id].append(treasure.tname)
+	gold += TREASURE_GOLD
 	_update_log()
-	if delivered >= TOTAL_TREASURES:
-		hud.message("ALL TREASURE FOUND! Three cheers for Captain Max and Biscuit!", 12.0)
+	save_game()
+	if island_found() >= island_total():
+		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!", 10.0)
 	else:
-		hud.message("Treasure aboard: " + treasure.tname + "!", 4.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(TREASURE_GOLD) + " gold", 4.0)
 
 
 func on_creature_defeated(creature) -> void:
 	defeated += 1
-	hud.message("Biscuit chased off the " + creature.display_name() + "!", 3.0)
+	gold += 3
+	hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold", 3.0)
+
+
+# ---------------------------------------------------------------- self test
+
+# Run with:  FullSail.exe -- --selftest
+# Walks through every mode and prints markers to the log, then quits.
+func _selftest() -> void:
+	print("SELFTEST start version ", VERSION)
+	await get_tree().create_timer(1.0).timeout
+	print("SELFTEST island ", island_id, " treasures ", treasures.size(), " shells ", island.shell_nodes.size())
+	gold = 999
+	tutorial_step = 8
+	_open_menu()
+	print("SELFTEST menu items ", menu_items)
+	for up in Data.upgrades():
+		_buy(up[0])
+	_refresh_menu()
+	print("SELFTEST upgrades ", upgrades.keys(), " gold ", gold, " snacks ", max_snacks, " dog hp ", dog.max_hp)
+	await get_tree().create_timer(0.5).timeout
+	# Deliver one treasure directly
+	if treasures.size() > 0:
+		treasures[0].deliver()
+	print("SELFTEST found ", found)
+	_menu_choice(0)
+	await get_tree().create_timer(1.5).timeout
+	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")
+	for def in Data.islands():
+		if def["locked"]:
+			continue
+		_enter_island(def["id"])
+		await get_tree().create_timer(1.5).timeout
+		var live: int = get_tree().get_nodes_in_group("targetable").size()
+		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position)
+		command_dog()
+		whistle()
+		throw_decoy()
+		toss_snack()
+		hud.toggle_log()
+		await get_tree().create_timer(1.0).timeout
+		hud.toggle_log()
+		set_sail()
+		await get_tree().create_timer(1.0).timeout
+	save_game()
+	gold = 0
+	load_game()
+	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
+	print("SELFTEST OK")
+	get_tree().quit()

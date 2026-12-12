@@ -74,3 +74,21 @@ static func solid(parent: Node, shape: Shape3D, pos: Vector3) -> StaticBody3D:
 	body.position = pos
 	parent.add_child(body)
 	return body
+
+
+# The Marlin. Its bow points toward -X.
+static func ship(parent: Node) -> Node3D:
+	var wood: Color = Color(0.5, 0.32, 0.16)
+	var dark_wood: Color = Color(0.35, 0.2, 0.1)
+	var root: Node3D = Node3D.new()
+	parent.add_child(root)
+	mesh(root, box(Vector3(14.0, 2.4, 5.0)), wood, Vector3(0, 0.4, 0))
+	mesh(root, box(Vector3(3.0, 2.0, 4.0)), wood, Vector3(-8.0, 0.9, 0), Vector3(0, 0, -25))
+	mesh(root, box(Vector3(3.5, 3.2, 5.0)), dark_wood, Vector3(6.0, 1.6, 0))
+	mesh(root, box(Vector3(14.2, 0.3, 5.2)), dark_wood, Vector3(0, 1.7, 0))
+	mesh(root, cyl(0.25, 0.3, 12.0), dark_wood, Vector3(0, 7.5, 0))
+	mesh(root, box(Vector3(7.0, 5.5, 0.15)), Color(0.97, 0.95, 0.88), Vector3(0, 8.5, -0.4), Vector3(0, 90, 0))
+	mesh(root, box(Vector3(1.6, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.8, 14.0, 0))
+	var name_label: Label3D = label3d(root, "THE MARLIN", Vector3(0, 0.9, -2.56), 96, Color(1.0, 0.9, 0.5), false)
+	name_label.rotation_degrees = Vector3(0, 180, 0)
+	return root
