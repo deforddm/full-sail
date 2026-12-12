@@ -15,6 +15,7 @@ const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TOTAL_TREASURES = 10
 const MAX_SNACKS = 5
+const VERSION = "0.2"
 
 var player
 var dog
@@ -26,7 +27,7 @@ var marker: MeshInstance3D
 var decoy: Node3D
 
 var cargo_pos: Vector3 = Vector3(0, 0, 52)
-var spawn_pos: Vector3 = Vector3(0, 0.3, 46)
+var spawn_pos: Vector3 = Vector3(0, 0.3, 41)
 
 var time_of_day: float = 0.06
 var day_number: int = 1
@@ -154,7 +155,9 @@ func _build_ship() -> void:
 	U.mesh(self, U.box(Vector3(0.8, 0.8, 0.8)), dark_wood, cargo_pos + Vector3(-2.6, 1.4, 0.4), Vector3(0, 30, 0))
 	U.mesh(self, U.cyl(0.07, 0.07, 3.5), dark_wood, cargo_pos + Vector3(2.8, 1.75, 0))
 	U.mesh(self, U.box(Vector3(1.2, 0.7, 0.05)), Color(0.2, 0.4, 0.9), cargo_pos + Vector3(3.4, 3.1, 0))
-	U.label3d(self, "SHIP CARGO", cargo_pos + Vector3(0, 2.6, 0), 96, Color(1.0, 0.9, 0.5))
+	var cargo_label: Label3D = U.label3d(self, "SHIP CARGO", cargo_pos + Vector3(0, 3.4, 2.5), 64, Color(1.0, 0.9, 0.5), false)
+	cargo_label.rotation_degrees = Vector3(0, 180, 0)
+	cargo_label.visibility_range_end = 40.0
 	reserved.append([cargo_pos, 9.0])
 	reserved.append([spawn_pos, 7.0])
 
@@ -210,7 +213,7 @@ func _spawn_creatures() -> void:
 
 
 func _build_signs() -> void:
-	_sign(Vector3(-4, 0, 41), "Walk over shells\nto collect them")
+	_sign(Vector3(-5, 0, 36), "Walk over shells\nto collect them")
 	_sign(Vector3(4, 0, 33), "Aim at treasure.\nLeft-click sends\nBiscuit to fetch it.")
 	_sign(Vector3(-6, 0, 31), "Biscuit barks ! when\nhe smells buried loot")
 	_sign(Vector3(10, 0, 21), "Snapper Crabs!\nSend Biscuit.\nThey sleep at night.")
@@ -223,7 +226,8 @@ func _sign(pos: Vector3, text: String) -> void:
 	var wood: Color = Color(0.5, 0.32, 0.16)
 	U.mesh(self, U.cyl(0.08, 0.08, 1.6), wood, pos + Vector3(0, 0.8, 0))
 	U.mesh(self, U.box(Vector3(2.6, 1.3, 0.1)), wood, pos + Vector3(0, 1.9, 0))
-	U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 40, Color.WHITE, false)
+	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 40, Color.WHITE, false)
+	sign_label.visibility_range_end = 22.0
 	reserved.append([pos, 2.5])
 
 

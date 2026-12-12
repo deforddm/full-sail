@@ -28,7 +28,7 @@ func _ready() -> void:
 
 	keys_label = _label(16, HORIZONTAL_ALIGNMENT_RIGHT)
 	_place(keys_label, 0.5, 0.0, 1.0, 0.0, 0.0, 60.0, -20.0, 260.0)
-	keys_label.text = "W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nTab  treasure log\nEsc  free the mouse"
+	keys_label.text = "W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nTab  treasure log\nEsc  free the mouse\n\nFull Sail prototype 0.2"
 
 	cross_label = _label(28, HORIZONTAL_ALIGNMENT_CENTER)
 	_place(cross_label, 0.0, 0.5, 1.0, 0.5, 0.0, -22.0, 0.0, 22.0)
