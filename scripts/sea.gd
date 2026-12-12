@@ -67,10 +67,10 @@ func _add_sea_life() -> void:
 	for i in range(3):
 		var d: Node3D = Node3D.new()
 		add_child(d)
-		var body: MeshInstance3D = U.mesh(d, U.sphere(0.9), Color(0.45, 0.6, 0.8), Vector3.ZERO)
+		var body: MeshInstance3D = U.mesh(d, U.sphere(0.9), Color(0.2, 0.35, 0.6), Vector3.ZERO)
 		body.scale = Vector3(0.55, 0.6, 1.8)
-		U.mesh(d, U.cyl(0.0, 0.35, 0.8), Color(0.4, 0.55, 0.75), Vector3(0, 0.65, 0.1), Vector3(-25, 0, 0))
-		U.mesh(d, U.box(Vector3(1.3, 0.08, 0.5)), Color(0.4, 0.55, 0.75), Vector3(0, 0, 1.6))
+		U.mesh(d, U.cyl(0.0, 0.35, 0.8), Color(0.18, 0.3, 0.55), Vector3(0, 0.65, 0.1), Vector3(-25, 0, 0))
+		U.mesh(d, U.box(Vector3(1.3, 0.08, 0.5)), Color(0.18, 0.3, 0.55), Vector3(0, 0, 1.6))
 		dolphins.append(d)
 	# Grumpy sea serpents circling the open water. Steer around them!
 	var tries: int = 0
