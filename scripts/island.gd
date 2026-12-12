@@ -281,6 +281,9 @@ func _scatter_shells() -> void:
 		if _is_free(pos, 0.3):
 			spots.append(pos)
 	var taken: Array = main.shells_taken.get(def["id"], [])
+	var shell_color: Color = Color(1.0, 0.75, 0.85)
+	if def["grass"].get_luminance() > 0.8:
+		shell_color = Color(0.95, 0.3, 0.55)  # shows up on snow
 	for i in range(spots.size()):
 		if taken.has(i):
 			continue
@@ -288,7 +291,7 @@ func _scatter_shells() -> void:
 		shell.position = spots[i] + Vector3(0, 0.35, 0)
 		shell.set_meta("index", i)
 		add_child(shell)
-		var m: MeshInstance3D = U.mesh(shell, U.sphere(0.25), Color(1.0, 0.75, 0.85), Vector3.ZERO, Vector3.ZERO, 0.8)
+		var m: MeshInstance3D = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO, Vector3.ZERO, 0.8)
 		m.scale = Vector3(1.0, 0.6, 0.8)
 		shell_nodes.append(shell)
 

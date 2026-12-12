@@ -40,6 +40,7 @@ func _ready() -> void:
 		sign_label = U.label3d(self, crew_name + "\n" + pitch_line + "\nPress E: hire for " + str(cost) + " gold",
 			Vector3(0, 2.9, 0), 32, Color(1.0, 0.95, 0.6))
 	sign_label.visibility_range_end = 12.0
+	sign_label.visibility_range_begin = 4.0
 
 
 func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
