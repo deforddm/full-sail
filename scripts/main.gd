@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.3"
+const VERSION = "1.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -716,7 +716,7 @@ func _start_naming(what: String) -> void:
 	if what == "ship":
 		text = "What is your ship called?"
 		current = hud.ship_name
-	hud.log_label.text = text + "\n\nType a name and press Enter.\n\n\n\n\n\nEsc goes back."
+	hud.log_label.text = text + "\n\nType a name and press Enter.\nEsc goes back.\n\n\n\n\n\n\n\n"
 	hud.ask_name(current)
 
 
