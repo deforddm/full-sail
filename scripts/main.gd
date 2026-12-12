@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.5"
+const VERSION = "2.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -58,6 +58,7 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
+var bottles: Dictionary = {}  # island id -> true once its message bottle is found
 var helpers: Array = []
 var sea_mat: StandardMaterial3D
 var water_time: float = 0.0
@@ -280,7 +281,7 @@ func set_sail() -> void:
 	sea.start_id = island_id
 	add_child(sea)
 	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
-	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold. Keep clear of sea serpents!")
+	hud.set_hint("Steer the Marlin toward an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
 	_update_log()
 	_apply_names(self)
 	hud.message("Anchors aweigh!", 3.0)
@@ -458,15 +459,15 @@ func total_found() -> int:
 
 
 func rank_name(count: int) -> String:
-	if count >= 61:
+	if count >= 69:
 		return "Legend of the Sea"
-	if count >= 52:
+	if count >= 58:
 		return "Commodore"
-	if count >= 40:
+	if count >= 44:
 		return "Captain"
-	if count >= 27:
+	if count >= 30:
 		return "First Mate"
-	if count >= 15:
+	if count >= 16:
 		return "Bosun"
 	if count >= 5:
 		return "Sailor"
@@ -722,6 +723,8 @@ func _update_log() -> void:
 			for row in def["treasures"]:
 				if got.has(row[0]):
 					text += "\n[X]  " + str(row[0])
+				elif row.size() > 6 and not bottles.has(def["id"]):
+					text += "\n[  ]  A secret! Find this island's bottle at sea."
 				else:
 					text += "\n[  ]  ? ? ?"
 		text += "\n"
@@ -956,6 +959,7 @@ func _erase_game() -> void:
 	upgrades = {}
 	crew = {}
 	deckhands = 0
+	bottles = {}
 	hud.dog_name = "Biscuit"
 	hud.ship_name = "Marlin"
 	found = {}
@@ -980,6 +984,7 @@ func save_game() -> void:
 		"upgrades": upgrades.keys(),
 		"crew": crew.keys(),
 		"deckhands": deckhands,
+		"bottles": bottles.keys(),
 		"dog_name": hud.dog_name,
 		"ship_name": hud.ship_name,
 		"found": found,
@@ -1014,6 +1019,9 @@ func load_game() -> void:
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
 	deckhands = int(parsed.get("deckhands", 0))
+	bottles = {}
+	for b in parsed.get("bottles", []):
+		bottles[str(b)] = true
 	hud.dog_name = str(parsed.get("dog_name", "Biscuit")).left(14)
 	hud.ship_name = str(parsed.get("ship_name", "Marlin")).left(14)
 	if hud.dog_name == "":
@@ -1291,6 +1299,11 @@ func _selftest() -> void:
 	_menu_choice(0)
 	await get_tree().create_timer(1.5).timeout
 	if sea != null:
+		print("SELFTEST bottles afloat ", sea.bottle_nodes.size())
+		while sea.bottle_nodes.size() > 0:
+			sea.take_bottle(0)
+		print("SELFTEST bottles found ", bottles.size(), " afloat ", sea.bottle_nodes.size())
+	if sea != null:
 		print("SELFTEST sea life dolphins ", sea.dolphins.size(), " serpents ", sea.serpents.size())
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")
 	for row in Data.crew():
@@ -1352,6 +1365,6 @@ func _selftest() -> void:
 	load_game()
 	print("SELFTEST reload names ", hud.dog_name, " / ", hud.ship_name)
 	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
-	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(61), " now ", rank_name(total_found()))
+	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()

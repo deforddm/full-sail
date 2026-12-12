@@ -118,6 +118,8 @@ func _spawn_treasures() -> void:
 		reserved.append([row[1], 4.5])
 		if already.has(row[0]):
 			continue
+		if row.size() > 6 and not main.bottles.has(def["id"]):
+			continue  # a secret: Max has to find its bottle at sea first
 		var t = TreasureScript.new()
 		t.main = main
 		t.tname = row[0]

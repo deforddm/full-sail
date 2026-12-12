@@ -47,6 +47,7 @@ static func islands() -> Array:
 				["Moon Pearl", Vector3(2, 0, -31), "none", true, Color(0.8, 0.9, 1.0)],
 				["Golden Compass", Vector3(31, 0, -31), "none", false, Color(1.0, 0.85, 0.1)],
 				["Crown of the Cove", Vector3(-6, 0, -48), "mound", false, Color(1.0, 0.7, 0.0)],
+				["Smuggler's Lockbox", Vector3(-30, 0, 30), "mound", false, Color(0.8, 0.6, 0.3), 0, "bottle"],
 			],
 			"creatures": [
 				["crab", Vector3(17, 0, 13)], ["crab", Vector3(-10, 0, -15)], ["crab", Vector3(-5, 0, -11)],
@@ -77,6 +78,7 @@ static func islands() -> Array:
 				["Night Orchid Jewel", Vector3(-22, 0, -30), "none", true, Color(0.7, 0.3, 1.0)],
 				["Ancient Star Map", Vector3(34, 0, -36), "boulder", false, Color(0.3, 0.5, 1.0)],
 				["Tangle King's Scepter", Vector3(0, 0, -58), "mound", false, Color(1.0, 0.2, 0.3), 1],
+				["Lost Explorer's Diary", Vector3(-44, 0, -20), "mound", false, Color(0.7, 0.5, 0.9), 0, "bottle"],
 			],
 			"creatures": [
 				["crab", Vector3(-12, 0, 37)], ["thorn", Vector3(38, 0, 5)], ["crab", Vector3(43, 0, -1)],
@@ -101,6 +103,7 @@ static func islands() -> Array:
 				["Glowfish Lamp", Vector3(8, 0, -14), "none", true, Color(0.5, 1.0, 0.7)],
 				["Black Pearl", Vector3(30, 0, -22), "mound", false, Color(0.3, 0.25, 0.4)],
 				["Admiral's Sabre Hilt", Vector3(-6, 0, -38), "boulder", false, Color(0.9, 0.9, 1.0)],
+				["Pirate Queen's Earring", Vector3(-30, 0, 18), "mound", false, Color(1.0, 0.8, 0.3), 0, "bottle"],
 			],
 			"creatures": [
 				["crab", Vector3(-10, 0, 21)], ["crab", Vector3(-14, 0, 27)], ["gloom", Vector3(10, 0, -11)],
@@ -130,6 +133,7 @@ static func islands() -> Array:
 				["Ember Rose", Vector3(28, 0, -18), "none", true, Color(1.0, 0.3, 0.4)],
 				["Lava King's Goblet", Vector3(8, 0, -40), "boulder", false, Color(1.0, 0.6, 0.0)],
 				["Heart of the Volcano", Vector3(-4, 0, -52), "mound", false, Color(1.0, 0.1, 0.05), 2],
+				["Phoenix Feather", Vector3(40, 0, 24), "mound", false, Color(1.0, 0.5, 0.2), 0, "bottle"],
 			],
 			"creatures": [
 				["ember", Vector3(-10, 0, 24)], ["ember", Vector3(-33, 0, 10)], ["thorn", Vector3(31, 0, 8)],
@@ -153,6 +157,7 @@ static func islands() -> Array:
 				["Sleeping Owl Clock", Vector3(-24, 0, -28), "mound", false, Color(0.75, 0.55, 0.3)],
 				["Star-Fall Stone", Vector3(26, 0, -32), "none", true, Color(1.0, 0.95, 0.7)],
 				["Queen of the Marsh's Tiara", Vector3(0, 0, -50), "mound", false, Color(0.7, 1.0, 0.8)],
+				["Glowworm Crown", Vector3(-38, 0, -14), "mound", false, Color(0.6, 1.0, 0.5), 0, "bottle"],
 			],
 			"creatures": [
 				["gloom", Vector3(-12, 0, 29)], ["crab", Vector3(20, 0, 21)], ["gloom", Vector3(-28, 0, 7)],
@@ -176,6 +181,7 @@ static func islands() -> Array:
 				["Northern Light Gem", Vector3(20, 0, -24), "none", true, Color(0.4, 1.0, 0.6)],
 				["Mammoth's Golden Tusk", Vector3(-34, 0, -30), "boulder", false, Color(1.0, 0.85, 0.3), 3],
 				["Heart of Winter", Vector3(2, 0, -54), "mound", false, Color(0.7, 0.95, 1.0)],
+				["Yeti's Snow Globe", Vector3(40, 0, -28), "mound", false, Color(0.8, 0.95, 1.0), 0, "bottle"],
 			],
 			"creatures": [
 				["thorn", Vector3(-10, 0, 31)], ["crab", Vector3(24, 0, 23)], ["thorn", Vector3(-33, 0, 10)],
@@ -203,6 +209,7 @@ static func islands() -> Array:
 				["Midnight Weathervane", Vector3(-18, 0, -26), "none", true, Color(0.5, 0.7, 1.0)],
 				["Sky Captain's Goggles", Vector3(12, 0, -38), "mound", false, Color(0.9, 0.6, 0.2)],
 				["The Tempest Trident", Vector3(0, 0, -48), "boulder", false, Color(0.3, 0.9, 1.0), 4],
+				["Stormcaller's Flute", Vector3(-36, 0, -22), "mound", false, Color(0.6, 0.7, 1.0), 0, "bottle"],
 			],
 			"creatures": [
 				["ember", Vector3(-20, 0, 8)], ["thorn", Vector3(26, 0, 15)], ["ember", Vector3(-29, 0, 4)],
@@ -230,6 +237,7 @@ static func final_island() -> Dictionary:
 			["Siren's Harp", Vector3(30, 0, -16), "boulder", false, Color(1.0, 0.85, 0.4)],
 			["Chest of a Thousand Coins", Vector3(-18, 0, -30), "mound", false, Color(1.0, 0.8, 0.1), 4],
 			["The First Captain's Crown", Vector3(0, 0, -44), "none", false, Color(1.0, 0.9, 0.3)],
+			["Kraken's Golden Egg", Vector3(34, 0, 10), "mound", false, Color(1.0, 0.85, 0.2), 0, "bottle"],
 		],
 		"creatures": [
 			["thorn", Vector3(-12, 0, 23)], ["ember", Vector3(24, 0, 11)], ["gloom", Vector3(-28, 0, -4)],

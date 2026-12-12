@@ -15,6 +15,7 @@ var max_speed: float = 20.0
 var near = null  # the island definition the ship is next to, or null
 var crates: Array = []
 var dolphins: Array = []
+var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
 var bite_cooldown: float = 0.0
 var bob: float = 0.0
@@ -60,6 +61,46 @@ func _ready() -> void:
 			var crate: MeshInstance3D = U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), pos, Vector3(10, 30, 8))
 			crates.append(crate)
 	_add_sea_life()
+	_add_bottles()
+
+
+# One message in a bottle per island. Each tells Max where a secret treasure is buried.
+func _add_bottles() -> void:
+	var brng: RandomNumberGenerator = RandomNumberGenerator.new()
+	for def in Data.islands():
+		if main.bottles.has(def["id"]):
+			continue
+		brng.seed = int(def["seed"]) + 900
+		var sp: Vector2 = def["sea_pos"]
+		var pos: Vector3 = Vector3.ZERO
+		for attempt in range(40):
+			var a: float = brng.randf_range(0.0, TAU)
+			var dist: float = float(def["radius"]) + brng.randf_range(60.0, 110.0)
+			pos = Vector3(sp.x + cos(a) * dist, 0, sp.y + sin(a) * dist)
+			if _clear_of_islands(pos, 40.0) and Vector2(pos.x, pos.z).length() < 540.0:
+				break
+		var node: Node3D = Node3D.new()
+		node.position = pos
+		add_child(node)
+		U.mesh(node, U.cyl(0.5, 0.9, 2.6), Color(0.3, 0.9, 0.6), Vector3(0, 0.6, 0), Vector3(25, 0, 15), 1.2)
+		U.mesh(node, U.cyl(0.35, 0.35, 0.5), Color(0.6, 0.4, 0.2), Vector3(0.35, 2.0, -0.6), Vector3(25, 0, 15))
+		U.mesh(node, U.sphere(0.5), Color(1.0, 1.0, 0.7), Vector3(0, 5.0, 0), Vector3.ZERO, 3.0)
+		bottle_nodes.append([node, def])
+
+
+func take_bottle(index: int) -> void:
+	var row: Array = bottle_nodes[index]
+	var def: Dictionary = row[1]
+	bottle_nodes.remove_at(index)
+	row[0].queue_free()
+	main.bottles[def["id"]] = true
+	main.save_game()
+	var secret: String = "a treasure"
+	for t in def["treasures"]:
+		if t.size() > 6:
+			secret = "the " + str(t[0])
+	main.sfx.play("fanfare")
+	main.hud.message("A message in a bottle!  \"I buried " + secret + " on " + str(def["name"]) + ". Biscuit's nose will find it.\"", 9.0)
 
 
 func _add_sea_life() -> void:
@@ -209,6 +250,12 @@ func _physics_process(delta: float) -> void:
 	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed
 
 	_update_sea_life(delta, pos, fwd)
+	for i in range(bottle_nodes.size() - 1, -1, -1):
+		var b: Node3D = bottle_nodes[i][0]
+		b.position.y = sin(bob * 1.5 + float(i)) * 0.4
+		b.rotation.y = bob * 0.8
+		if b.position.distance_to(pos) < 10.0:
+			take_bottle(i)
 	for i in range(crates.size() - 1, -1, -1):
 		var crate: MeshInstance3D = crates[i]
 		crate.position.y = sin(bob * 1.7 + float(i)) * 0.3 - 0.4
