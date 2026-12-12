@@ -54,7 +54,7 @@ func _ready() -> void:
 	light.position = Vector3(0, 1.0, 0)
 	gem.add_child(light)
 	if weight > 0:
-		gem.scale = Vector3(1.7, 1.7, 1.7)
+		gem.scale = Vector3(2.3, 2.3, 2.3)
 
 	if cover == "mound":
 		state = "covered"
@@ -126,7 +126,7 @@ func target_label() -> String:
 		var who: String = " deckhands"
 		if weight == 1:
 			who = " deckhand"
-		return tname + "  -  HEAVY! Bring " + str(weight) + who + " close, then left-click. Worth double!"
+		return tname + "  -  HEAVY! Needs " + str(weight) + who + " close by"
 	return tname + "  -  left-click: Biscuit carries it to the ship"
 
 

@@ -244,10 +244,73 @@ func _scatter_scenery() -> void:
 		if _is_free(pos3, 0.5):
 			var bush: MeshInstance3D = U.mesh(self, U.sphere(0.6), def["leaf"].lightened(0.1), pos3 + Vector3(0, 0.2, 0))
 			bush.scale = Vector3(1.0, 0.6, 1.0)
+	_scatter_decor()
+
+
+# Small things that give each island its own look. Nothing here blocks walking.
+func _scatter_decor() -> void:
+	var drng: RandomNumberGenerator = RandomNumberGenerator.new()
+	drng.seed = int(def["seed"]) + 500
+	var id: String = def["id"]
+	for i in range(70):
+		var angle: float = drng.randf_range(0.0, TAU)
+		var dist: float = sqrt(drng.randf()) * radius * 0.72
+		var pos: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist - 4.0)
+		var size: float = drng.randf_range(0.7, 1.3)
+		var pick: float = drng.randf()
+		if not _is_free(pos, 0.6):
+			continue
+		if id == "shoals":
+			_coral(pos, size, pick)
+		elif id == "ember" or id == "thunder":
+			_crystal(pos, size, Color(1.0, 0.5, 0.1) if id == "ember" else Color(1.0, 0.95, 0.3), 1.5)
+		elif id == "marsh":
+			_mushroom(pos, size, Color(0.4, 1.0, 0.9) if pick < 0.5 else Color(0.8, 0.5, 1.0), 1.4)
+		elif id == "frost":
+			_crystal(pos, size * 1.3, Color(0.6, 0.9, 1.0), 0.6)
+		elif id == "kraken":
+			_crystal(pos, size, Color(0.6, 0.4, 0.9), 0.8)
+		elif id == "jungle" and pick < 0.3:
+			_mushroom(pos, size, Color(0.9, 0.25, 0.2), 0.0)
+		else:
+			_flower(pos, size, Color.from_hsv(pick, 0.75, 1.0))
+
+
+func _flower(pos: Vector3, size: float, petal: Color) -> void:
+	U.mesh(self, U.cyl(0.03, 0.03, 0.5 * size), Color(0.2, 0.6, 0.2), pos + Vector3(0, 0.25 * size, 0))
+	U.mesh(self, U.sphere(0.16 * size), petal, pos + Vector3(0, 0.55 * size, 0))
+	U.mesh(self, U.sphere(0.08 * size), Color(1.0, 0.9, 0.3), pos + Vector3(0, 0.66 * size, 0))
+
+
+func _mushroom(pos: Vector3, size: float, cap: Color, glow: float) -> void:
+	U.mesh(self, U.cyl(0.08 * size, 0.11 * size, 0.5 * size), Color(0.92, 0.9, 0.8), pos + Vector3(0, 0.25 * size, 0))
+	var top: MeshInstance3D = U.mesh(self, U.sphere(0.34 * size), cap, pos + Vector3(0, 0.52 * size, 0), Vector3.ZERO, glow)
+	top.scale = Vector3(1.0, 0.55, 1.0)
+
+
+func _crystal(pos: Vector3, size: float, color: Color, glow: float) -> void:
+	U.mesh(self, U.cyl(0.0, 0.2 * size, 1.1 * size), color, pos + Vector3(0, 0.5 * size, 0), Vector3(8, 0, -6), glow)
+	U.mesh(self, U.cyl(0.0, 0.13 * size, 0.6 * size), color, pos + Vector3(0.22 * size, 0.28 * size, 0.05), Vector3(0, 0, -24), glow)
+	U.mesh(self, U.cyl(0.0, 0.11 * size, 0.5 * size), color, pos + Vector3(-0.18 * size, 0.22 * size, 0.1), Vector3(10, 0, 26), glow)
+
+
+func _coral(pos: Vector3, size: float, pick: float) -> void:
+	var color: Color = Color(1.0, 0.45, 0.55)
+	if pick < 0.33:
+		color = Color(1.0, 0.65, 0.2)
+	elif pick < 0.66:
+		color = Color(0.5, 0.85, 0.9)
+	U.mesh(self, U.cyl(0.07 * size, 0.1 * size, 0.7 * size), color, pos + Vector3(0, 0.35 * size, 0))
+	U.mesh(self, U.cyl(0.05 * size, 0.07 * size, 0.5 * size), color, pos + Vector3(0.2 * size, 0.6 * size, 0), Vector3(0, 0, -40))
+	U.mesh(self, U.cyl(0.05 * size, 0.07 * size, 0.45 * size), color, pos + Vector3(-0.18 * size, 0.55 * size, 0.05), Vector3(0, 0, 40))
+	U.mesh(self, U.sphere(0.09 * size), color.lightened(0.3), pos + Vector3(0, 0.75 * size, 0))
 
 
 func _palm(pos: Vector3) -> void:
 	var trunk_h: float = rng.randf_range(4.0, 6.5)
+	if def["id"] == "frost":
+		_pine(pos, trunk_h)
+		return
 	U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = 0.4
@@ -260,6 +323,18 @@ func _palm(pos: Vector3) -> void:
 		add_child(holder)
 		U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), def["leaf"], Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
 	U.mesh(self, U.sphere(0.22), Color(0.4, 0.26, 0.12), pos + Vector3(0.25, trunk_h - 0.3, 0.1))
+
+
+func _pine(pos: Vector3, h: float) -> void:
+	U.mesh(self, U.cyl(0.25, 0.3, 1.4), Color(0.4, 0.27, 0.15), pos + Vector3(0, 0.7, 0))
+	var shape: CylinderShape3D = CylinderShape3D.new()
+	shape.radius = 0.5
+	shape.height = h
+	U.solid(self, shape, pos + Vector3(0, h * 0.5, 0))
+	for i in range(3):
+		var f: float = float(i)
+		U.mesh(self, U.cyl(0.0, 2.0 - f * 0.5, h * 0.42), Color(0.12, 0.4, 0.3), pos + Vector3(0, 1.2 + h * 0.2 + f * h * 0.24, 0))
+		U.mesh(self, U.cyl(0.0, 1.1 - f * 0.3, h * 0.16), Color(0.97, 0.98, 1.0), pos + Vector3(0, 1.2 + h * 0.34 + f * h * 0.24, 0))
 
 
 func _rock(pos: Vector3, size: float) -> void:

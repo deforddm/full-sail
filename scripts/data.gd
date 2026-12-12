@@ -159,7 +159,7 @@ static func islands() -> Array:
 				["thorn", Vector3(30, 0, -1)], ["gloom", Vector3(8, 0, -9)], ["crab", Vector3(-22, 0, -25)],
 				["gloom", Vector3(24, 0, -29)], ["thorn", Vector3(3, 0, -47)], ["gloom", Vector3(-4, 0, -52)],
 			],
-			"signs": [[Vector3(6, 0, 41), "MOONLIT MARSH\nHalf the treasure here\nonly glows at night.\nSo do the Gloomspikes.\nRest aboard to wait."]],
+			"signs": [[Vector3(6, 0, 41), "MOONLIT MARSH\nSome treasure only\nglows at night.\nRest aboard to wait."]],
 			"stone_rings": [Vector3(-10, 0, 32), Vector3(-30, 0, 10), Vector3(6, 0, -12), Vector3(26, 0, -32)],
 			"recruits": [["lookout", Vector3(-13, 0, 48)]],
 		},
