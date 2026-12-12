@@ -40,7 +40,15 @@ func _ready() -> void:
 		sign_label = U.label3d(self, crew_name + "\n" + pitch_line + "\nPress E: hire for " + str(cost) + " gold",
 			Vector3(0, 2.9, 0), 32, Color(1.0, 0.95, 0.6))
 	sign_label.visibility_range_end = 12.0
-	sign_label.visibility_range_begin = 4.0
+
+
+# Keep the label the same size on screen when the camera is close.
+func _process(_delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or sign_label == null:
+		return
+	var d: float = cam.global_position.distance_to(sign_label.global_position)
+	sign_label.pixel_size = 0.01 * clampf(d / 9.0, 0.15, 1.0)
 
 
 func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
