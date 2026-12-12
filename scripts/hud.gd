@@ -12,6 +12,8 @@ var keys_label: Label
 var log_panel: PanelContainer
 var log_label: Label
 var message_timer: float = 0.0
+var help_shown: bool = true
+var full_keys: String = ""
 
 
 func _ready() -> void:
@@ -144,7 +146,20 @@ func _set_world_text_visible(shown: bool) -> void:
 
 
 func set_keys(text: String) -> void:
-	keys_label.text = text
+	full_keys = text
+	_refresh_keys()
+
+
+func set_help(shown: bool) -> void:
+	help_shown = shown
+	_refresh_keys()
+
+
+func _refresh_keys() -> void:
+	if help_shown:
+		keys_label.text = full_keys + "\nH  hide this list"
+	else:
+		keys_label.text = "H  show the controls"
 
 
 func toggle_log() -> void:

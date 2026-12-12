@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.0"
+const VERSION = "1.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -90,7 +90,7 @@ func _ready() -> void:
 	sea_mesh.size = Vector2(3000.0, 3000.0)
 	var water: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
 	sea_mat = U.mat(Color(0.1, 0.45, 0.75, 0.85))
-	sea_mat.roughness = 0.4
+	sea_mat.roughness = 0.55
 	sea_mat.metallic = 0.0
 	var wave_noise: FastNoiseLite = FastNoiseLite.new()
 	wave_noise.frequency = 0.02
@@ -133,6 +133,8 @@ func _ready() -> void:
 	load_game()
 	_apply_upgrades()
 	_enter_island(island_id)
+	if tutorial_step >= 8:
+		hud.set_help(false)
 	if tutorial_step == 0:
 		hud.message("Welcome to Pup's Cove, Captain Max!", 5.0)
 	else:
@@ -312,6 +314,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_log()
 	elif key == KEY_E or (title_open and (key == KEY_ENTER or key == KEY_SPACE)):
 		_use()
+	elif key == KEY_H:
+		hud.set_help(not hud.help_shown)
+	elif menu_open and not title_open and key == KEY_0:
+		if erase_armed:
+			_erase_game()
+		else:
+			erase_armed = true
+			_refresh_menu()
 	elif key == KEY_M:
 		if sfx.toggle_music():
 			hud.message("Music on", 1.5)
@@ -528,6 +538,9 @@ func _update_tutorial() -> void:
 	if done:
 		tutorial_step += 1
 		support_used = false
+		if tutorial_step == 8:
+			hud.set_help(false)
+			hud.message("Sailing papers earned! Press H any time to see the controls again.", 6.0)
 	hud.set_hint(_tutorial_text())
 
 
@@ -606,7 +619,12 @@ func _show_title() -> void:
 	menu_items = []
 	var text: String = "F U L L   S A I L\n\nCaptain Max and Biscuit's Treasure Voyage\n\n\n"
 	if tutorial_step > 0:
-		text += "Welcome back, Captain! Your voyage was saved.\n\n"
+		var have: int = 0
+		var all_count: int = 0
+		for def in Data.islands():
+			all_count += def["treasures"].size()
+			have += found.get(def["id"], []).size()
+		text += "Welcome back, Captain! Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
 	text += "Press  E  to play\n\n\n"
 	text += "Explore islands, send Biscuit after treasure,\nhire a crew, and sail to new lands.\n\n"
 	text += "M turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
@@ -635,6 +653,11 @@ func _refresh_menu() -> void:
 	else:
 		menu_items.append("locked")
 		text += "\n[1]  Set sail  (bring 5 treasures aboard first)"
+	menu_items.append("rest")
+	if is_night:
+		text += "\n[2]  Rest aboard until morning"
+	else:
+		text += "\n[2]  Rest aboard until nightfall  (some things only happen at night)"
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
 			continue
@@ -655,10 +678,9 @@ func _refresh_menu() -> void:
 			owned += str(row[1])
 	if owned != "":
 		text += "\n\nAlready aboard:  " + owned
-	menu_items.append("erase")
-	text += "\n\n[" + str(menu_items.size()) + "]  Start a brand new game"
+	text += "\n\n[0]  Start a brand new game"
 	if erase_armed:
-		text += "  (press again to erase everything!)"
+		text += "  (press 0 again to erase everything!)"
 	text += "\n\nPress a number to choose. E closes this menu."
 	hud.show_menu(text)
 
@@ -673,12 +695,18 @@ func _menu_choice(index: int) -> void:
 	if item == "locked":
 		hud.message("Bring 5 treasures aboard first.", 2.5)
 		return
-	if item == "erase":
-		if erase_armed:
-			_erase_game()
+	if item == "rest":
+		if is_night:
+			time_of_day = 0.03
+			day_number += 1
+			hud.message("Max and Biscuit sleep until morning.", 4.0)
 		else:
-			erase_armed = true
-			_refresh_menu()
+			time_of_day = NIGHT_START + 0.05
+			hud.message("Max and Biscuit nap until nightfall.", 4.0)
+		_update_sky()
+		is_night = daylight < 0.35
+		sfx.play("night")
+		_close_menu()
 		return
 	erase_armed = false
 	_buy(item)
@@ -722,6 +750,7 @@ func _erase_game() -> void:
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
+	hud.set_help(true)
 	day_number = 1
 	time_of_day = 0.06
 	player.walked = 0.0
@@ -959,6 +988,14 @@ func _selftest() -> void:
 		treasures[0].deliver()
 	on_uncovered(treasures[1])
 	print("SELFTEST found ", found, " water ", sea_mat.normal_texture != null)
+	_menu_choice(1)
+	print("SELFTEST rested, night ", is_night, " time ", time_of_day)
+	_open_menu()
+	_menu_choice(1)
+	print("SELFTEST rested again, night ", is_night, " day ", day_number)
+	hud.set_help(false)
+	hud.set_help(true)
+	_open_menu()
 	_menu_choice(0)
 	await get_tree().create_timer(1.5).timeout
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")
