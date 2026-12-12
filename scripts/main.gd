@@ -11,10 +11,11 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.1"
+const VERSION = "1.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
+const DECKHAND_COST = 50
 
 var player
 var dog
@@ -52,6 +53,8 @@ var gold: int = 0
 var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
+var deckhands: int = 0
+var helpers: Array = []
 var sea_mat: StandardMaterial3D
 var water_time: float = 0.0
 var found: Dictionary = {}  # island id -> names of treasure brought aboard
@@ -239,8 +242,11 @@ func _enter_island(new_id: String) -> void:
 	player.hearts = player.MAX_HEARTS
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
+	helpers = []
+	for i in range(mini(deckhands, crew_slots())):
+		_spawn_helper(i)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nE  use the ship, hire crew\nM  music on or off\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
@@ -255,6 +261,7 @@ func set_sail() -> void:
 		island.queue_free()
 		island = null
 	treasures = []
+	helpers = []
 	current_target = null
 	marker.visible = false
 	decoy.visible = false
@@ -271,6 +278,43 @@ func set_sail() -> void:
 	_update_log()
 	hud.message("Anchors aweigh!", 3.0)
 	sfx.play("sail")
+
+
+func crew_slots() -> int:
+	if upgrades.has("galleon"):
+		return 6
+	if upgrades.has("brigantine"):
+		return 4
+	return 2
+
+
+func _spawn_helper(index: int) -> void:
+	var h = DogScript.new()
+	h.main = self
+	h.is_helper = true
+	h.helper_index = index
+	h.position = spawn_pos + Vector3(-2.0 - float(index), 0.0, 2.5)
+	island.add_child(h)
+	helpers.append(h)
+
+
+func command_crew() -> void:
+	if helpers.size() == 0:
+		hud.message("No deckhands yet. Hire some at the ship.", 2.5)
+		return
+	if current_target == null:
+		hud.message("Aim the + at something first, then press G.", 2.5)
+		return
+	var sent: int = 0
+	for h in helpers:
+		if is_instance_valid(h) and h.state == "follow":
+			h.command(current_target)
+			sent += 1
+	if sent > 0:
+		sfx.play("whistle")
+		hud.message("Go, crew!", 1.5)
+	else:
+		hud.message("The deckhands are all busy or resting.", 2.0)
 
 
 func island_total() -> int:
@@ -314,6 +358,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_log()
 	elif key == KEY_E or (title_open and (key == KEY_ENTER or key == KEY_SPACE)):
 		_use()
+	elif menu_open and not title_open and key == KEY_R:
+		_rest()
 	elif key == KEY_H:
 		hud.set_help(not hud.help_shown)
 	elif menu_open and not title_open and key == KEY_0:
@@ -560,6 +606,8 @@ func _update_hud() -> void:
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
 		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 		text += _crew_line()
+		if deckhands > 0:
+			text += "\nDeckhands: " + str(helpers.size()) + "  (G sends them)"
 	else:
 		text = "The open sea\nGold: " + str(gold) + "\n"
 		if sea != null:
@@ -653,11 +701,15 @@ func _refresh_menu() -> void:
 	else:
 		menu_items.append("locked")
 		text += "\n[1]  Set sail  (bring 5 treasures aboard first)"
-	menu_items.append("rest")
 	if is_night:
-		text += "\n[2]  Rest aboard until morning"
+		text += "\n[R]  Rest aboard until morning"
 	else:
-		text += "\n[2]  Rest aboard until nightfall  (some things only happen at night)"
+		text += "\n[R]  Rest aboard until nightfall  (some things only happen at night)"
+	if deckhands < crew_slots():
+		menu_items.append("deckhand")
+		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Aim and press G to send them. Have " + str(deckhands) + " of " + str(crew_slots())
+	else:
+		text += "\n       Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  (a bigger ship carries more)"
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
 			continue
@@ -695,22 +747,35 @@ func _menu_choice(index: int) -> void:
 	if item == "locked":
 		hud.message("Bring 5 treasures aboard first.", 2.5)
 		return
-	if item == "rest":
-		if is_night:
-			time_of_day = 0.03
-			day_number += 1
-			hud.message("Max and Biscuit sleep until morning.", 4.0)
-		else:
-			time_of_day = NIGHT_START + 0.05
-			hud.message("Max and Biscuit nap until nightfall.", 4.0)
-		_update_sky()
-		is_night = daylight < 0.35
-		sfx.play("night")
-		_close_menu()
+	if item == "deckhand":
+		if gold < DECKHAND_COST:
+			hud.message("Not enough gold for that yet.", 2.5)
+			return
+		gold -= DECKHAND_COST
+		deckhands += 1
+		_spawn_helper(deckhands - 1)
+		sfx.play("coin")
+		save_game()
+		hud.message("A deckhand joins! Aim at something and press G to send the deckhands.", 5.0)
+		_refresh_menu()
 		return
 	erase_armed = false
 	_buy(item)
 	_refresh_menu()
+
+
+func _rest() -> void:
+	if is_night:
+		time_of_day = 0.03
+		day_number += 1
+		hud.message("Max and Biscuit sleep until morning.", 4.0)
+	else:
+		time_of_day = NIGHT_START + 0.05
+		hud.message("Max and Biscuit nap until nightfall.", 4.0)
+	_update_sky()
+	is_night = daylight < 0.35
+	sfx.play("night")
+	_close_menu()
 
 
 func _buy(upgrade_id: String) -> void:
@@ -747,6 +812,7 @@ func _erase_game() -> void:
 	shells = 0
 	upgrades = {}
 	crew = {}
+	deckhands = 0
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
@@ -768,6 +834,7 @@ func save_game() -> void:
 		"gold": gold,
 		"upgrades": upgrades.keys(),
 		"crew": crew.keys(),
+		"deckhands": deckhands,
 		"found": found,
 		"shells_taken": shells_taken,
 		"island": island_id,
@@ -799,6 +866,7 @@ func load_game() -> void:
 	upgrades = {}
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
+	deckhands = int(parsed.get("deckhands", 0))
 	crew = {}
 	for member in parsed.get("crew", []):
 		crew[str(member)] = true
@@ -862,6 +930,9 @@ func toggle_ride() -> void:
 
 func whistle() -> void:
 	dog.recall()
+	for h in helpers:
+		if is_instance_valid(h):
+			h.recall()
 	support_used = true
 	sfx.play("whistle")
 	hud.message("Fweeet! Biscuit, come!", 1.5)
@@ -988,11 +1059,17 @@ func _selftest() -> void:
 		treasures[0].deliver()
 	on_uncovered(treasures[1])
 	print("SELFTEST found ", found, " water ", sea_mat.normal_texture != null)
-	_menu_choice(1)
+	_rest()
 	print("SELFTEST rested, night ", is_night, " time ", time_of_day)
-	_open_menu()
-	_menu_choice(1)
+	_rest()
 	print("SELFTEST rested again, night ", is_night, " day ", day_number)
+	gold += 400
+	_open_menu()
+	print("SELFTEST menu now ", menu_items)
+	_menu_choice(1)
+	_menu_choice(1)
+	_menu_choice(1)
+	print("SELFTEST deckhands ", deckhands, " slots ", crew_slots(), " helpers ", helpers.size())
 	hud.set_help(false)
 	hud.set_help(true)
 	_open_menu()
@@ -1013,6 +1090,9 @@ func _selftest() -> void:
 		_update_crew(6.0)
 		print("SELFTEST lava pools ", island.lava.size(), " in lava ", island.in_lava(Vector3(-14, 0, 22)))
 		command_dog()
+		current_target = get_tree().get_nodes_in_group("targetable")[0]
+		command_crew()
+		print("SELFTEST helpers ", helpers.size(), " first state ", helpers[0].state)
 		toggle_ride()
 		print("SELFTEST riding ", player.riding)
 		whistle()

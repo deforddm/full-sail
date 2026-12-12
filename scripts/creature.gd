@@ -19,6 +19,7 @@ var attack_timer: float = 0.0
 var wander_timer: float = 0.0
 var wander_target: Vector3 = Vector3.ZERO
 var anim_time: float = 0.0
+var last_attacker = null
 var model: Node3D
 var zlabel: Label3D
 
@@ -159,9 +160,11 @@ func reach() -> float:
 	return 1.6
 
 
-func take_hit(amount: int) -> void:
+func take_hit(amount: int, attacker = null) -> void:
 	if not alive:
 		return
+	if attacker != null:
+		last_attacker = attacker
 	hp -= amount
 	model.scale = model.scale * 1.15
 	if hp <= 0:
@@ -189,9 +192,10 @@ func _pick_victim():
 	var best_d: float = 10.0
 	var dog = main.dog
 	var player = main.player
+	if last_attacker != null and is_instance_valid(last_attacker) and last_attacker.can_be_hit():
+		if last_attacker.state == "fight" and last_attacker.target == self:
+			return last_attacker
 	if dog != null and dog.can_be_hit():
-		if dog.state == "fight" and dog.target == self:
-			return dog
 		var dd: float = global_position.distance_to(dog.global_position)
 		if dd < best_d and dog.global_position.distance_to(home) < 18.0:
 			best = dog

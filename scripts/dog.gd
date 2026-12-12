@@ -22,6 +22,11 @@ var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
 
+# Deckhands reuse this script: they follow Max in rows and take the same orders.
+var is_helper: bool = false
+var helper_index: int = 0
+var rest_timer: float = 0.0
+
 
 func _ready() -> void:
 	collision_layer = 4
@@ -32,9 +37,18 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position.y = 0.45
 	add_child(cs)
-	model = Node3D.new()
-	add_child(model)
-	_build_model()
+	if is_helper:
+		max_hp = 3
+		hp = 3
+		carry_speed = 4.0
+		var coats: Array = [Color(0.2, 0.6, 0.65), Color(0.6, 0.3, 0.6), Color(0.3, 0.6, 0.3),
+			Color(0.75, 0.6, 0.2), Color(0.7, 0.3, 0.3), Color(0.35, 0.4, 0.75)]
+		model = U.person(self, coats[helper_index % coats.size()])
+		model.scale = Vector3(0.85, 0.85, 0.85)
+	else:
+		model = Node3D.new()
+		add_child(model)
+		_build_model()
 	bark = U.label3d(self, "!", Vector3(0, 1.9, 0), 120, Color(1.0, 0.9, 0.2))
 	bark.visible = false
 
@@ -66,7 +80,8 @@ func can_carry_rider() -> bool:
 
 func command(new_target) -> void:
 	if state == "tired":
-		main.hud.message("Biscuit is worn out. Toss a snack with F!", 3.0)
+		if not is_helper:
+			main.hud.message("Biscuit is worn out. Toss a snack with F!", 3.0)
 		return
 	if carrying != null:
 		_drop()
@@ -112,7 +127,11 @@ func take_hit(amount: int, _from_pos: Vector3) -> void:
 			_drop()
 		target = null
 		state = "tired"
-		main.hud.message("Biscuit is worn out! Toss a snack with F.", 4.0)
+		if is_helper:
+			rest_timer = 15.0
+			main.hud.message("A deckhand is worn out and sits down for a rest.", 3.0)
+		else:
+			main.hud.message("Biscuit is worn out! Toss a snack with F.", 4.0)
 
 
 func status_text() -> String:
@@ -165,7 +184,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	sniffing = false
 
-	if main.player.riding:
+	if main.player.riding and not is_helper:
 		# Max is on Biscuit's back: go exactly where he goes.
 		global_position = main.player.global_position
 		rotation.y = main.player.model.rotation.y
@@ -197,6 +216,17 @@ func _physics_process(delta: float) -> void:
 
 	bark.visible = sniffing
 	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
+	if is_helper:
+		if state == "tired":
+			model.position.y = -0.35
+			U.swing(model.get_meta("limbs"), 0.0, 0.0)
+		elif moving or state == "work":
+			model.position.y = 0.0
+			U.swing(model.get_meta("limbs"), anim_time, 0.6)
+		else:
+			model.position.y = 0.0
+			U.swing(model.get_meta("limbs"), 0.0, 0.0)
+		return
 	if state == "work":
 		model.position.y = absf(sin(anim_time * 18.0)) * 0.12
 		model.rotation.x = -0.35
@@ -215,8 +245,28 @@ func _physics_process(delta: float) -> void:
 func _do_follow(delta: float) -> void:
 	var player_pos: Vector3 = main.player.global_position
 	var dist: float = global_position.distance_to(player_pos)
+	if is_helper and state == "tired":
+		rest_timer -= delta
+		if rest_timer <= 0.0:
+			heal()
+		return
 	if dist > 45.0:
 		global_position = player_pos + Vector3(1.5, 0.5, 1.5)
+		return
+	if is_helper:
+		# Line up in rows of two behind Max
+		var facing: float = main.player.model.rotation.y
+		var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, facing)
+		var side: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, facing)
+		var row: float = float(helper_index / 2) + 1.0
+		var col: float = -1.0
+		if helper_index % 2 == 1:
+			col = 1.0
+		var slot: Vector3 = player_pos + back * (2.3 * row) + side * (1.3 * col)
+		var pace: float = RUN_SPEED
+		if dist > 12.0:
+			pace = RUN_SPEED * 1.5
+		_go(slot, pace, 0.6, delta)
 		return
 	var speed: float = RUN_SPEED
 	if state == "tired":
@@ -296,5 +346,7 @@ func _do_fight(delta: float) -> void:
 	var d: float = _go(target.global_position, RUN_SPEED, 1.4, delta)
 	if d <= 1.8 and attack_timer <= 0.0:
 		attack_timer = 0.7
+		if is_helper:
+			attack_timer = 1.0
 		model.position.y = 0.25
-		target.take_hit(1)
+		target.take_hit(1, self)

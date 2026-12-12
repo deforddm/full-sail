@@ -107,6 +107,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			main.toss_snack()
 		elif event.physical_keycode == KEY_R:
 			main.toggle_ride()
+		elif event.physical_keycode == KEY_G:
+			main.command_crew()
 
 
 func _physics_process(delta: float) -> void:
