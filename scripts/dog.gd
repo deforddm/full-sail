@@ -129,6 +129,8 @@ func take_hit(amount: int, _from_pos: Vector3) -> void:
 		state = "tired"
 		if is_helper:
 			rest_timer = 15.0
+			if main.crew.has("shipwright"):
+				rest_timer = 7.0
 			main.hud.message("A deckhand is worn out and sits down for a rest.", 3.0)
 		else:
 			main.hud.message("Biscuit is worn out! Toss a snack with F.", 4.0)

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.4"
+const VERSION = "1.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -55,6 +55,7 @@ var gold: int = 0
 var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
+var heart_timer: float = 0.0
 var deckhands: int = 0
 var helpers: Array = []
 var sea_mat: StandardMaterial3D
@@ -444,7 +445,19 @@ func _hire(recruit) -> void:
 		hud.message(hired_name + " joined the crew!", 5.0)
 
 
+func treasure_gold() -> int:
+	if crew.has("lookout"):
+		return TREASURE_GOLD + 15
+	return TREASURE_GOLD
+
+
 func _update_crew(delta: float) -> void:
+	if crew.has("medic") and player.hearts < player.MAX_HEARTS and player.hearts > 0:
+		heart_timer += delta
+		if heart_timer >= 12.0:
+			heart_timer = 0.0
+			player.hearts += 1
+			hud.message("Doc Juniper patched Max up. One heart back!", 2.5)
 	if not crew.has("cook"):
 		return
 	regen_timer += delta
@@ -1122,7 +1135,7 @@ func on_delivered(treasure) -> void:
 	if not found.has(island_id):
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
-	gold += TREASURE_GOLD
+	gold += treasure_gold()
 	sfx.play("fanfare")
 	U.sparkle(self, cargo_pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
 	U.sparkle(self, cargo_pos + Vector3(0, 1.6, 0), treasure.color)
@@ -1133,7 +1146,7 @@ func on_delivered(treasure) -> void:
 	elif island_found() >= island_total():
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!", 10.0)
 	else:
-		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(TREASURE_GOLD) + " gold", 4.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(treasure_gold()) + " gold", 4.0)
 
 
 func on_creature_defeated(creature) -> void:
@@ -1186,6 +1199,10 @@ func _selftest() -> void:
 	for row in Data.crew():
 		crew[row[0]] = true
 	print("SELFTEST crew ", crew.keys(), " open islands ", open_islands().size(), " recruits here ", island.recruits.size())
+	print("SELFTEST crew count ", crew.size(), " treasure gold ", treasure_gold())
+	player.hearts = 1
+	_update_crew(13.0)
+	print("SELFTEST medic hearts ", player.hearts)
 	print("SELFTEST can land ember ", can_land(Data.island("ember")), " lava test ", island != null)
 	for def in open_islands():
 		if not can_land(def):

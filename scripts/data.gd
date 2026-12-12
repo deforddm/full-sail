@@ -24,6 +24,9 @@ static func crew() -> Array:
 		["cook", "Pepper the Cook", "Biscuit slowly gets his energy back on his own", 40, Color(0.95, 0.95, 0.9), "My stew keeps a dog going all day."],
 		["navigator", "Nell the Navigator", "Charts the hidden Coral Shoals", 80, Color(0.2, 0.45, 0.85), "I know waters no chart shows."],
 		["otto", "Big Otto", "Comes ashore and hauls loose treasure to the ship", 100, Color(0.85, 0.5, 0.15), "I can carry anything. Anything!"],
+		["medic", "Doc Juniper", "Max slowly gets his hearts back", 90, Color(0.9, 0.3, 0.35), "A captain should never run out of hearts."],
+		["lookout", "Finn the Lookout", "Spots the best loot: every treasure is worth 15 more gold", 120, Color(0.3, 0.7, 0.4), "I can tell gold from brass a mile away."],
+		["shipwright", "Tully the Shipwright", "Worn-out deckhands get back up twice as fast", 110, Color(0.6, 0.4, 0.75), "Give me a hammer and the crew never quits."],
 	]
 
 
@@ -106,7 +109,7 @@ static func islands() -> Array:
 			],
 			"signs": [[Vector3(5, 0, 31), "CORAL SHOALS\nCrabs by day,\nGloomspikes by night,\nThornbacks always."]],
 			"stone_rings": [Vector3(8, 0, -14)],
-			"recruits": [],
+			"recruits": [["medic", Vector3(13, 0, 38)]],
 		},
 		{
 			"id": "ember", "name": "Ember Isle", "sea_pos": Vector2(-260, -240), "radius": 62.0,
@@ -158,7 +161,7 @@ static func islands() -> Array:
 			],
 			"signs": [[Vector3(6, 0, 41), "MOONLIT MARSH\nHalf the treasure here\nonly glows at night.\nSo do the Gloomspikes.\nRest aboard to wait."]],
 			"stone_rings": [Vector3(-10, 0, 32), Vector3(-30, 0, 10), Vector3(6, 0, -12), Vector3(26, 0, -32)],
-			"recruits": [],
+			"recruits": [["lookout", Vector3(-13, 0, 48)]],
 		},
 		{
 			"id": "frost", "name": "Frostfang Isle", "sea_pos": Vector2(360, 120), "radius": 64.0,
@@ -182,7 +185,7 @@ static func islands() -> Array:
 			],
 			"signs": [[Vector3(6, 0, 45), "FROSTFANG ISLE\nThornbacks love the cold.\nA big crew helps here."]],
 			"stone_rings": [Vector3(20, 0, -24)],
-			"recruits": [],
+			"recruits": [["shipwright", Vector3(13, 0, 52)]],
 		},
 		{
 			"id": "thunder", "name": "Thunder Reef", "sea_pos": Vector2(20, -430), "radius": 58.0,
@@ -202,7 +205,7 @@ static func islands() -> Array:
 				["The Tempest Trident", Vector3(0, 0, -48), "boulder", false, Color(0.3, 0.9, 1.0)],
 			],
 			"creatures": [
-				["ember", Vector3(-8, 0, 27)], ["thorn", Vector3(26, 0, 15)], ["ember", Vector3(-29, 0, 4)],
+				["ember", Vector3(-20, 0, 8)], ["thorn", Vector3(26, 0, 15)], ["ember", Vector3(-29, 0, 4)],
 				["ember", Vector3(32, 0, -5)], ["thorn", Vector3(36, 0, -11)], ["gloom", Vector3(-16, 0, -23)],
 				["thorn", Vector3(14, 0, -35)], ["ember", Vector3(-3, 0, -45)], ["thorn", Vector3(4, 0, -50)],
 			],
