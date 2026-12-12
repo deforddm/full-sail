@@ -199,7 +199,7 @@ func _sign(pos: Vector3, text: String) -> void:
 	U.mesh(self, U.box(Vector3(2.9, 1.4, 0.1)), wood, pos + Vector3(0, 1.9, 0))
 	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 34, Color.WHITE, false)
 	sign_label.visibility_range_end = 20.0
-	sign_label.visibility_range_begin = 3.5
+	sign_label.visibility_range_begin = 7.0
 	reserved.append([pos, 2.5])
 
 
@@ -263,7 +263,7 @@ func _scatter_decor() -> void:
 		if id == "shoals":
 			_coral(pos, size, pick)
 		elif id == "ember" or id == "thunder":
-			_crystal(pos, size, Color(1.0, 0.5, 0.1) if id == "ember" else Color(1.0, 0.95, 0.3), 1.5)
+			_crystal(pos, size, Color(0.85, 0.12, 0.05) if id == "ember" else Color(0.75, 0.6, 1.0), 0.7)
 		elif id == "marsh":
 			_mushroom(pos, size, Color(0.4, 1.0, 0.9) if pick < 0.5 else Color(0.8, 0.5, 1.0), 1.4)
 		elif id == "frost":

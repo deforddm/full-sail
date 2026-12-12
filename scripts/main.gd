@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.0"
+const VERSION = "2.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1205,7 +1205,9 @@ func on_delivered(treasure) -> void:
 	if treasure.tname == "The First Captain's Crown":
 		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! (You can keep exploring.)", 20.0)
 	elif island_found() >= island_total():
-		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!", 10.0)
+		gold += 50
+		save_game()
+		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!  +50 gold bonus", 10.0)
 	else:
 		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold", 4.0)
 
