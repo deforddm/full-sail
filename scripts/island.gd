@@ -50,8 +50,8 @@ func _build_hazards() -> void:
 	if def.has("volcano"):
 		var center: Vector3 = def["volcano"][0]
 		var vr: float = def["volcano"][1]
-		U.mesh(self, U.cyl(4.0, vr, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, 0))
-		U.mesh(self, U.cyl(3.8, 3.8, 0.6), Color(1.0, 0.4, 0.1), center + Vector3(0, 30.0, 0), Vector3.ZERO, 3.0)
+		U.mesh(self, U.cyl(4.0, vr, 20.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 10.0, 0))
+		U.mesh(self, U.cyl(3.8, 3.8, 0.6), Color(1.0, 0.25, 0.0), center + Vector3(0, 20.0, 0), Vector3.ZERO, 1.5)
 		var shape: CylinderShape3D = CylinderShape3D.new()
 		shape.radius = vr * 0.9
 		shape.height = 12.0
@@ -61,10 +61,10 @@ func _build_hazards() -> void:
 		for pool in def["lava"]:
 			var pos: Vector3 = pool[0]
 			var pr: float = pool[1]
-			U.mesh(self, U.cyl(pr, pr, 0.12), Color(1.0, 0.35, 0.05), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 2.5)
+			U.mesh(self, U.cyl(pr, pr, 0.12), Color(0.95, 0.16, 0.0), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 0.9)
 			U.mesh(self, U.cyl(pr + 0.5, pr + 0.5, 0.08), Color(0.12, 0.1, 0.1), pos + Vector3(0, 0.0, 0))
 			var glow: OmniLight3D = OmniLight3D.new()
-			glow.light_color = Color(1.0, 0.4, 0.1)
+			glow.light_color = Color(1.0, 0.25, 0.05)
 			glow.light_energy = 1.5
 			glow.omni_range = pr * 3.0
 			glow.position = pos + Vector3(0, 1.0, 0)

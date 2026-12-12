@@ -12,6 +12,7 @@ static func upgrades() -> Array:
 		["train2", "Biscuit: hauling harness", 60, "Biscuit carries treasure much faster"],
 		["sails", "Racing sails", 50, "The ship sails half again as fast"],
 		["spyglass", "Brass spyglass", 30, "See how much treasure is left on each island from the sea"],
+		["saddle", "Biscuit: riding saddle", 90, "Press R next to Biscuit to ride him. Much faster than walking!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 	]
 
@@ -48,7 +49,7 @@ static func islands() -> Array:
 				["gloom", Vector3(33, 0, -29)], ["crab", Vector3(-9, 0, -46)], ["gloom", Vector3(-2, 0, -50)],
 			],
 			"signs": [
-				[Vector3(-13, 0, 33), "Walk over shells\nto collect them"],
+				[Vector3(-6, 0, 36), "Walk over shells\nto collect them"],
 				[Vector3(4, 0, 33), "Aim at treasure.\nLeft-click sends\nBiscuit to fetch it."],
 				[Vector3(-7, 0, 29), "Biscuit barks ! when\nhe smells buried loot"],
 				[Vector3(10, 0, 21), "Snapper Crabs!\nSend Biscuit.\nThey sleep at night."],
@@ -57,7 +58,7 @@ static func islands() -> Array:
 				[Vector3(25, 0, -24), "Gloomspikes hunt\nat night.\nCome by day."],
 			],
 			"stone_rings": [Vector3(2, 0, -31)],
-			"recruits": [["cook", Vector3(-9, 0, 37)]],
+			"recruits": [["cook", Vector3(-19, 0, 34)]],
 		},
 		{
 			"id": "jungle", "name": "Tangle Jungle", "sea_pos": Vector2(240, -200), "radius": 70.0,
@@ -114,7 +115,7 @@ static func islands() -> Array:
 			"lava": [
 				[Vector3(-14, 0, 22), 3.5], [Vector3(12, 0, 12), 3.0], [Vector3(26, 0, -4), 4.0],
 				[Vector3(-28, 0, -6), 3.5], [Vector3(-16, 0, -34), 4.0], [Vector3(18, 0, -36), 3.5],
-				[Vector3(0, 0, 30), 2.5], [Vector3(38, 0, -24), 3.0],
+				[Vector3(38, 0, -24), 3.0], [Vector3(-40, 0, -14), 3.0],
 			],
 			"treasures": [
 				["Obsidian Dagger", Vector3(-8, 0, 30), "none", false, Color(0.2, 0.15, 0.3)],
@@ -127,7 +128,7 @@ static func islands() -> Array:
 				["Heart of the Volcano", Vector3(-4, 0, -52), "mound", false, Color(1.0, 0.1, 0.05)],
 			],
 			"creatures": [
-				["ember", Vector3(-6, 0, 27)], ["ember", Vector3(-33, 0, 10)], ["thorn", Vector3(31, 0, 8)],
+				["ember", Vector3(-10, 0, 24)], ["ember", Vector3(-33, 0, 10)], ["thorn", Vector3(31, 0, 8)],
 				["gloom", Vector3(30, 0, -15)], ["ember", Vector3(10, 0, -37)], ["thorn", Vector3(-2, 0, -49)],
 				["ember", Vector3(-7, 0, -54)], ["gloom", Vector3(-27, 0, -25)],
 			],

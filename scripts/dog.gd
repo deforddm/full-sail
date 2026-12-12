@@ -60,6 +60,10 @@ func _build_model() -> void:
 	tail = U.mesh(model, U.box(Vector3(0.1, 0.1, 0.45)), dark, Vector3(0, 0.85, 0.65), Vector3(40, 0, 0))
 
 
+func can_carry_rider() -> bool:
+	return state == "follow" and carrying == null
+
+
 func command(new_target) -> void:
 	if state == "tired":
 		main.hud.message("Biscuit is worn out. Toss a snack with F!", 3.0)
@@ -158,6 +162,17 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	sniffing = false
+
+	if main.player.riding:
+		# Max is on Biscuit's back: go exactly where he goes.
+		global_position = main.player.global_position
+		rotation.y = main.player.model.rotation.y
+		velocity = main.player.velocity
+		model.rotation.x = 0.0
+		model.position.y = absf(sin(anim_time * 14.0)) * 0.1
+		bark.visible = false
+		tail.rotation.y = sin(anim_time * 14.0) * 0.6
+		return
 
 	if state == "follow" or state == "tired":
 		_do_follow(delta)

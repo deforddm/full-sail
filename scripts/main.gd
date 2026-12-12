@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "0.6"
+const VERSION = "0.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -218,7 +218,7 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nE  use the ship (at Ship Cargo)\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nE  use the ship, hire crew\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
@@ -755,8 +755,30 @@ func command_dog() -> void:
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
 		return
+	player.riding = false
 	sfx.play("bark")
 	dog.command(current_target)
+
+
+func toggle_ride() -> void:
+	if mode != "island" or menu_open:
+		return
+	if player.riding:
+		player.riding = false
+		hud.message("Max hops off.", 1.5)
+		return
+	if not upgrades.has("saddle"):
+		hud.message("Biscuit needs a riding saddle first. The ship sells one.", 3.0)
+		return
+	if not dog.can_carry_rider():
+		hud.message("Biscuit is busy right now.", 2.0)
+		return
+	if dog.global_position.distance_to(player.global_position) > 6.0:
+		hud.message("Get closer to Biscuit, or whistle with Q.", 2.5)
+		return
+	player.riding = true
+	sfx.play("bark")
+	hud.message("Giddy up, Biscuit!", 2.0)
 
 
 func whistle() -> void:
@@ -897,6 +919,8 @@ func _selftest() -> void:
 		_update_crew(6.0)
 		print("SELFTEST lava pools ", island.lava.size(), " in lava ", island.in_lava(Vector3(-14, 0, 22)))
 		command_dog()
+		toggle_ride()
+		print("SELFTEST riding ", player.riding)
 		whistle()
 		throw_decoy()
 		toss_snack()

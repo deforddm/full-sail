@@ -4,6 +4,7 @@ extends CharacterBody3D
 const U = preload("res://scripts/util.gd")
 const WALK_SPEED = 7.0
 const SPRINT_SPEED = 11.0
+const RIDE_SPEED = 15.0
 const JUMP_SPEED = 8.5
 const GRAVITY = 22.0
 const MAX_HEARTS = 3
@@ -19,6 +20,7 @@ var hearts: int = MAX_HEARTS
 var invuln: float = 0.0
 var knock: Vector3 = Vector3.ZERO
 var walked: float = 0.0
+var riding: bool = false
 
 
 func _ready() -> void:
@@ -99,6 +101,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			main.whistle()
 		elif event.physical_keycode == KEY_F:
 			main.toss_snack()
+		elif event.physical_keycode == KEY_R:
+			main.toggle_ride()
 
 
 func _physics_process(delta: float) -> void:
@@ -120,6 +124,8 @@ func _physics_process(delta: float) -> void:
 	var speed: float = WALK_SPEED
 	if Input.is_physical_key_pressed(KEY_SHIFT):
 		speed = SPRINT_SPEED
+	if riding:
+		speed = RIDE_SPEED
 	velocity.x = dir.x * speed + knock.x
 	velocity.z = dir.z * speed + knock.z
 	knock = knock.lerp(Vector3.ZERO, minf(1.0, 6.0 * delta))
@@ -139,6 +145,10 @@ func _physics_process(delta: float) -> void:
 	walked += dir.length() * speed * delta
 	if dir.length() > 0.1:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 12.0 * delta))
+	if riding:
+		model.position.y = 0.75
+	else:
+		model.position.y = 0.0
 
 	if invuln > 0.0:
 		invuln -= delta
@@ -154,7 +164,8 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 	if invuln > 0.0:
 		return
 	hearts -= amount
-	invuln = 1.5
+	invuln = 2.4
+	riding = false
 	main.sfx.play("hit")
 	var away: Vector3 = global_position - from_pos
 	away.y = 0.0
@@ -168,6 +179,7 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 
 func set_active(active: bool) -> void:
 	visible = active
+	riding = false
 	set_physics_process(active)
 	set_process_unhandled_input(active)
 	velocity = Vector3.ZERO
