@@ -12,6 +12,7 @@ static func upgrades() -> Array:
 		["train2", "Biscuit: hauling harness", 60, "Biscuit carries treasure much faster"],
 		["sails", "Racing sails", 50, "The ship sails half again as fast"],
 		["spyglass", "Brass spyglass", 30, "See how much treasure is left on each island from the sea"],
+		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 	]
 
 
@@ -47,7 +48,7 @@ static func islands() -> Array:
 				["gloom", Vector3(33, 0, -29)], ["crab", Vector3(-9, 0, -46)], ["gloom", Vector3(-2, 0, -50)],
 			],
 			"signs": [
-				[Vector3(-9, 0, 37), "Walk over shells\nto collect them"],
+				[Vector3(-13, 0, 33), "Walk over shells\nto collect them"],
 				[Vector3(4, 0, 33), "Aim at treasure.\nLeft-click sends\nBiscuit to fetch it."],
 				[Vector3(-7, 0, 29), "Biscuit barks ! when\nhe smells buried loot"],
 				[Vector3(10, 0, 21), "Snapper Crabs!\nSend Biscuit.\nThey sleep at night."],
@@ -56,7 +57,7 @@ static func islands() -> Array:
 				[Vector3(25, 0, -24), "Gloomspikes hunt\nat night.\nCome by day."],
 			],
 			"stone_rings": [Vector3(2, 0, -31)],
-			"recruits": [["cook", Vector3(-17, 0, 42)]],
+			"recruits": [["cook", Vector3(-9, 0, 37)]],
 		},
 		{
 			"id": "jungle", "name": "Tangle Jungle", "sea_pos": Vector2(240, -200), "radius": 70.0,
@@ -106,10 +107,33 @@ static func islands() -> Array:
 			"recruits": [],
 		},
 		{
-			"id": "ember", "name": "Ember Isle", "sea_pos": Vector2(-260, -240), "radius": 65.0,
-			"locked": true, "seed": 5, "trees": 0, "rocks": 0, "bushes": 0, "shells": 0,
-			"sand": Color(0.25, 0.22, 0.22), "grass": Color(0.35, 0.15, 0.1), "leaf": Color(0.2, 0.2, 0.2),
-			"treasures": [], "creatures": [], "signs": [], "stone_rings": [], "recruits": [],
+			"id": "ember", "name": "Ember Isle", "sea_pos": Vector2(-260, -240), "radius": 62.0,
+			"locked": false, "ship": 2, "seed": 5, "trees": 9, "rocks": 44, "bushes": 0, "shells": 60,
+			"sand": Color(0.27, 0.24, 0.24), "grass": Color(0.36, 0.2, 0.16), "leaf": Color(0.3, 0.26, 0.2),
+			"volcano": [Vector3(0, 0, -12), 13.0],
+			"lava": [
+				[Vector3(-14, 0, 22), 3.5], [Vector3(12, 0, 12), 3.0], [Vector3(26, 0, -4), 4.0],
+				[Vector3(-28, 0, -6), 3.5], [Vector3(-16, 0, -34), 4.0], [Vector3(18, 0, -36), 3.5],
+				[Vector3(0, 0, 30), 2.5], [Vector3(38, 0, -24), 3.0],
+			],
+			"treasures": [
+				["Obsidian Dagger", Vector3(-8, 0, 30), "none", false, Color(0.2, 0.15, 0.3)],
+				["Fire Opal", Vector3(20, 0, 22), "mound", false, Color(1.0, 0.4, 0.1)],
+				["Smith's Golden Anvil", Vector3(34, 0, 6), "boulder", false, Color(1.0, 0.8, 0.2)],
+				["Dragon-Scale Shield", Vector3(-36, 0, 8), "none", false, Color(0.8, 0.15, 0.15)],
+				["Ashen Hourglass", Vector3(-30, 0, -22), "mound", false, Color(0.75, 0.75, 0.7)],
+				["Ember Rose", Vector3(28, 0, -18), "none", true, Color(1.0, 0.3, 0.4)],
+				["Lava King's Goblet", Vector3(8, 0, -40), "boulder", false, Color(1.0, 0.6, 0.0)],
+				["Heart of the Volcano", Vector3(-4, 0, -52), "mound", false, Color(1.0, 0.1, 0.05)],
+			],
+			"creatures": [
+				["ember", Vector3(-6, 0, 27)], ["ember", Vector3(-33, 0, 10)], ["thorn", Vector3(31, 0, 8)],
+				["gloom", Vector3(30, 0, -15)], ["ember", Vector3(10, 0, -37)], ["thorn", Vector3(-2, 0, -49)],
+				["ember", Vector3(-7, 0, -54)], ["gloom", Vector3(-27, 0, -25)],
+			],
+			"signs": [[Vector3(6, 0, 44), "EMBER ISLE\nKeep out of the lava!\nCinderlings are fast\nand never sleep."]],
+			"stone_rings": [Vector3(28, 0, -18)],
+			"recruits": [],
 		},
 	]
 

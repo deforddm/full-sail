@@ -9,8 +9,9 @@ const DogScript = preload("res://scripts/dog.gd")
 const HudScript = preload("res://scripts/hud.gd")
 const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
+const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "0.5"
+const VERSION = "0.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -18,6 +19,7 @@ const TREASURE_GOLD = 30
 var player
 var dog
 var hud
+var sfx
 var island = null
 var sea = null
 var mode: String = "island"  # "island" or "sea"
@@ -91,6 +93,8 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	sfx = SfxScript.new()
+	add_child(sfx)
 
 	player = PlayerScript.new()
 	player.main = self
@@ -244,6 +248,7 @@ func set_sail() -> void:
 	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold.")
 	_update_log()
 	hud.message("Anchors aweigh!", 3.0)
+	sfx.play("sail")
 
 
 func island_total() -> int:
@@ -264,6 +269,9 @@ func _process(delta: float) -> void:
 		_update_decoy(delta)
 		_update_restock()
 		_update_crew(delta)
+		var burn = island.in_lava(player.global_position)
+		if burn != null:
+			player.take_hit(1, burn)
 		_update_tutorial()
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
@@ -290,8 +298,8 @@ func _use() -> void:
 	if mode == "sea":
 		if sea == null or sea.near == null:
 			hud.message("Sail closer to an island first.", 2.0)
-		elif sea.near["locked"]:
-			hud.message(str(sea.near["name"]) + " is too dangerous for now.", 3.0)
+		elif not can_land(sea.near):
+			hud.message("The sea around " + str(sea.near["name"]) + " is too rough for this ship.", 3.5)
 		else:
 			_enter_island(sea.near["id"])
 			save_game()
@@ -313,6 +321,7 @@ func _hire(recruit) -> void:
 		hud.message(recruit.crew_name + " wants " + str(recruit.cost) + " gold. You have " + str(gold) + ".", 3.5)
 		return
 	gold -= recruit.cost
+	sfx.play("coin")
 	crew[recruit.crew_id] = true
 	island.recruits.erase(recruit)
 	var pos: Vector3 = recruit.global_position
@@ -339,6 +348,14 @@ func _update_crew(delta: float) -> void:
 			if dog.state == "tired" and dog.hp >= 3:
 				dog.state = "follow"
 				hud.message("Pepper's stew has Biscuit back on his paws!", 3.0)
+
+
+func can_land(def: Dictionary) -> bool:
+	if def["locked"]:
+		return false
+	if int(def.get("ship", 1)) >= 2 and not upgrades.has("brigantine"):
+		return false
+	return true
 
 
 func open_islands() -> Array:
@@ -368,6 +385,7 @@ func _update_time(delta: float) -> void:
 	var was_night: bool = is_night
 	is_night = daylight < 0.35
 	if was_night != is_night and mode == "island":
+		sfx.play("night")
 		if is_night:
 			hud.message("Night falls. Crabs doze off and Gloomspikes wake up.", 5.0)
 		else:
@@ -383,6 +401,7 @@ func _update_shells(delta: float) -> void:
 			shells_taken[island_id].append(index)
 		shells += got.size()
 		gold += got.size()
+		sfx.play("shell")
 
 
 func _update_target() -> void:
@@ -627,6 +646,7 @@ func _buy(upgrade_id: String) -> void:
 			_apply_upgrades()
 			save_game()
 			hud.message("Bought: " + str(up[1]) + "!", 3.0)
+			sfx.play("coin")
 			return
 
 
@@ -727,6 +747,7 @@ func load_game() -> void:
 
 func add_gold(amount: int, text: String) -> void:
 	gold += amount
+	sfx.play("coin")
 	hud.message(text, 3.0)
 
 
@@ -734,12 +755,14 @@ func command_dog() -> void:
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
 		return
+	sfx.play("bark")
 	dog.command(current_target)
 
 
 func whistle() -> void:
 	dog.recall()
 	support_used = true
+	sfx.play("whistle")
 	hud.message("Fweeet! Biscuit, come!", 1.5)
 
 
@@ -811,6 +834,7 @@ func nearest_buried(from_pos: Vector3, max_dist: float):
 
 func on_uncovered(_treasure) -> void:
 	uncovered += 1
+	sfx.play("dig")
 	hud.message("Biscuit uncovered treasure!", 3.0)
 
 
@@ -819,6 +843,7 @@ func on_delivered(treasure) -> void:
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
 	gold += TREASURE_GOLD
+	sfx.play("fanfare")
 	_update_log()
 	save_game()
 	if island_found() >= island_total():
@@ -830,6 +855,7 @@ func on_delivered(treasure) -> void:
 func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
+	sfx.play("defeat")
 	hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold", 3.0)
 
 
@@ -860,14 +886,16 @@ func _selftest() -> void:
 	for row in Data.crew():
 		crew[row[0]] = true
 	print("SELFTEST crew ", crew.keys(), " open islands ", open_islands().size(), " recruits here ", island.recruits.size())
+	print("SELFTEST can land ember ", can_land(Data.island("ember")), " lava test ", island != null)
 	for def in open_islands():
-		if def["locked"]:
+		if not can_land(def):
 			continue
 		_enter_island(def["id"])
 		await get_tree().create_timer(1.5).timeout
 		var live: int = get_tree().get_nodes_in_group("targetable").size()
 		print("SELFTEST landed ", island_id, " treasures ", treasures.size(), " targetable ", live, " player ", player.global_position, " creature near ", creature_near(player.global_position, 60.0))
 		_update_crew(6.0)
+		print("SELFTEST lava pools ", island.lava.size(), " in lava ", island.in_lava(Vector3(-14, 0, 22)))
 		command_dog()
 		whistle()
 		throw_decoy()

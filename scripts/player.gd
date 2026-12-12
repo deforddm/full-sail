@@ -155,6 +155,7 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 		return
 	hearts -= amount
 	invuln = 1.5
+	main.sfx.play("hit")
 	var away: Vector3 = global_position - from_pos
 	away.y = 0.0
 	if away.length() > 0.01:
@@ -162,7 +163,7 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 	if hearts <= 0:
 		main.player_knocked_out()
 	else:
-		main.hud.message("Ouch! Back off and let Biscuit handle it.", 2.5)
+		main.hud.message("Ouch! Careful, Captain!", 2.0)
 
 
 func set_active(active: bool) -> void:

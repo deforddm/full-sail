@@ -15,6 +15,7 @@ var spawn_pos: Vector3 = Vector3.ZERO
 var treasures: Array = []
 var shell_nodes: Array = []
 var recruits: Array = []
+var lava: Array = []
 var reserved: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -25,6 +26,7 @@ func _ready() -> void:
 	cargo_pos = Vector3(0, 0, radius - 5.0)
 	spawn_pos = Vector3(0, 0.3, radius - 16.0)
 	_build_ground()
+	_build_hazards()
 	_build_ship()
 	_spawn_treasures()
 	_spawn_creatures()
@@ -44,6 +46,42 @@ func _build_ground() -> void:
 	U.mesh(self, U.cyl(radius * 0.75, radius * 0.77, 0.1), def["grass"], Vector3(0, 0.0, -4.0))
 
 
+func _build_hazards() -> void:
+	if def.has("volcano"):
+		var center: Vector3 = def["volcano"][0]
+		var vr: float = def["volcano"][1]
+		U.mesh(self, U.cyl(4.0, vr, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, 0))
+		U.mesh(self, U.cyl(3.8, 3.8, 0.6), Color(1.0, 0.4, 0.1), center + Vector3(0, 30.0, 0), Vector3.ZERO, 3.0)
+		var shape: CylinderShape3D = CylinderShape3D.new()
+		shape.radius = vr * 0.9
+		shape.height = 12.0
+		U.solid(self, shape, center + Vector3(0, 6.0, 0))
+		reserved.append([center, vr + 3.0])
+	if def.has("lava"):
+		for pool in def["lava"]:
+			var pos: Vector3 = pool[0]
+			var pr: float = pool[1]
+			U.mesh(self, U.cyl(pr, pr, 0.12), Color(1.0, 0.35, 0.05), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 2.5)
+			U.mesh(self, U.cyl(pr + 0.5, pr + 0.5, 0.08), Color(0.12, 0.1, 0.1), pos + Vector3(0, 0.0, 0))
+			var glow: OmniLight3D = OmniLight3D.new()
+			glow.light_color = Color(1.0, 0.4, 0.1)
+			glow.light_energy = 1.5
+			glow.omni_range = pr * 3.0
+			glow.position = pos + Vector3(0, 1.0, 0)
+			add_child(glow)
+			lava.append([pos, pr])
+			reserved.append([pos, pr + 1.5])
+
+
+# True when a position is standing in lava.
+func in_lava(pos: Vector3):
+	for pool in lava:
+		var center: Vector3 = pool[0]
+		if Vector2(pos.x - center.x, pos.z - center.z).length() < float(pool[1]) and pos.y < 0.6:
+			return center
+	return null
+
+
 func _build_ship() -> void:
 	var wood: Color = Color(0.5, 0.32, 0.16)
 	var dark_wood: Color = Color(0.35, 0.2, 0.1)
@@ -53,6 +91,9 @@ func _build_ship() -> void:
 		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(1.4, -0.3, radius + dz))
 	var ship: Node3D = U.ship(self)
 	ship.position = Vector3(0, 0, radius + 16.0)
+	if main.upgrades.has("brigantine"):
+		ship.scale = Vector3(1.35, 1.35, 1.35)
+		ship.position = Vector3(0, 0, radius + 18.0)
 	# Cargo spot on the beach where Biscuit drops treasure
 	U.mesh(self, U.cyl(2.2, 2.2, 0.06), Color(0.95, 0.8, 0.2), Vector3(cargo_pos.x, 0.03, cargo_pos.z))
 	U.mesh(self, U.box(Vector3(1.0, 1.0, 1.0)), wood, cargo_pos + Vector3(-2.8, 0.5, 0.5))

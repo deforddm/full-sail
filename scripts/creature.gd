@@ -40,6 +40,10 @@ func _ready() -> void:
 		hp = 9
 		speed = 4.2
 		_build_thorn()
+	elif kind == "ember":
+		hp = 5
+		speed = 8.2
+		_build_ember()
 	else:
 		hp = 6
 		speed = 7.5
@@ -81,6 +85,16 @@ func _build_gloom() -> void:
 	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(0.2, 0.75, -0.52), Vector3.ZERO, 2.0)
 
 
+func _build_ember() -> void:
+	var orange: Color = Color(1.0, 0.45, 0.05)
+	U.mesh(model, U.sphere(0.5), orange, Vector3(0, 0.6, 0), Vector3.ZERO, 1.5)
+	U.mesh(model, U.cyl(0.0, 0.3, 0.8), Color(1.0, 0.8, 0.1), Vector3(0, 1.3, 0), Vector3.ZERO, 2.0)
+	U.mesh(model, U.cyl(0.0, 0.18, 0.5), Color(1.0, 0.8, 0.1), Vector3(-0.3, 1.1, 0.1), Vector3(0, 0, 25), 2.0)
+	U.mesh(model, U.cyl(0.0, 0.18, 0.5), Color(1.0, 0.8, 0.1), Vector3(0.3, 1.1, 0.1), Vector3(0, 0, -25), 2.0)
+	U.mesh(model, U.sphere(0.09), Color.BLACK, Vector3(-0.18, 0.7, -0.44))
+	U.mesh(model, U.sphere(0.09), Color.BLACK, Vector3(0.18, 0.7, -0.44))
+
+
 func _build_thorn() -> void:
 	var green: Color = Color(0.25, 0.45, 0.15)
 	U.mesh(model, U.box(Vector3(1.3, 0.8, 1.7)), green, Vector3(0, 0.6, 0))
@@ -100,13 +114,15 @@ func display_name() -> String:
 		return "Snapper Crab"
 	if kind == "thorn":
 		return "Thornback"
+	if kind == "ember":
+		return "Cinderling"
 	return "Gloomspike"
 
 
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn":
+	if kind == "thorn" or kind == "ember":
 		return true
 	return main.is_night
 

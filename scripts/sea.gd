@@ -22,12 +22,16 @@ func _ready() -> void:
 	rng.seed = 99
 	if main.upgrades.has("sails"):
 		max_speed = 30.0
+	if main.upgrades.has("brigantine"):
+		max_speed *= 1.25
 	for def in main.open_islands():
 		_build_island_model(def)
 	boat = Node3D.new()
 	add_child(boat)
 	boat_model = U.ship(boat)
 	boat_model.rotation.y = -PI / 2.0
+	if main.upgrades.has("brigantine"):
+		boat_model.scale = Vector3(1.35, 1.35, 1.35)
 	camera = Camera3D.new()
 	camera.fov = 70.0
 	camera.far = 2000.0
@@ -66,12 +70,12 @@ func _build_island_model(def: Dictionary) -> void:
 	U.mesh(self, U.cyl(r + 3.0, r + 7.0, 4.0), def["sand"], center + Vector3(0, -2.0, 0))
 	U.mesh(self, U.cyl(r * 0.75, r * 0.77, 0.4), def["grass"], center + Vector3(0, 0.1, -4.0))
 	var title: String = def["name"]
-	if def["locked"]:
-		# A dark cone for the volcano
-		U.mesh(self, U.cyl(6.0, r * 0.6, 34.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 17.0, 0))
-		U.mesh(self, U.cyl(5.5, 5.5, 1.0), Color(1.0, 0.4, 0.1), center + Vector3(0, 34.2, 0), Vector3.ZERO, 3.0)
-		title += "\n(uncharted for now)"
-	else:
+	if def.has("volcano"):
+		U.mesh(self, U.cyl(4.0, 13.0, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, -12.0))
+		U.mesh(self, U.cyl(3.8, 3.8, 0.6), Color(1.0, 0.4, 0.1), center + Vector3(0, 30.0, -12.0), Vector3.ZERO, 3.0)
+	if not main.can_land(def):
+		title += "\n(needs a bigger ship)"
+	if true:
 		var count: int = int(def["trees"]) / 3
 		var trng: RandomNumberGenerator = RandomNumberGenerator.new()
 		trng.seed = int(def["seed"]) + 1
@@ -87,7 +91,7 @@ func _build_island_model(def: Dictionary) -> void:
 			title += "\n" + str(total - got) + " treasures left"
 		elif got >= total:
 			title += "\n(all treasure found)"
-	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 32.0, 0), 128, Color(1.0, 0.95, 0.7))
+	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 52.0, 0), 128, Color(1.0, 0.95, 0.7))
 	title_label.pixel_size = 0.06
 	title_label.visibility_range_begin = 130.0
 
@@ -170,6 +174,6 @@ func chart_text() -> String:
 func prompt() -> String:
 	if near == null:
 		return ""
-	if near["locked"]:
-		return near["name"] + "  -  too dangerous to land. A future voyage!"
+	if not main.can_land(near):
+		return near["name"] + "  -  the sea is too rough here for this ship. Buy the Brigantine!"
 	return "Press E to land on " + near["name"]
