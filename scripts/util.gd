@@ -60,6 +60,8 @@ static func label3d(parent: Node, text: String, pos: Vector3, font_size: int = 6
 	l.position = pos
 	if billboard:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	else:
+		l.double_sided = false
 	parent.add_child(l)
 	return l
 

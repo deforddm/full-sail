@@ -10,7 +10,7 @@ const HudScript = preload("res://scripts/hud.gd")
 const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 
-const VERSION = "0.3"
+const VERSION = "0.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -83,8 +83,8 @@ func _ready() -> void:
 	sea_mesh.size = Vector2(3000.0, 3000.0)
 	var water: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
 	var sea_mat: StandardMaterial3D = U.mat(Color(0.1, 0.45, 0.75, 0.85))
-	sea_mat.roughness = 0.15
-	sea_mat.metallic = 0.2
+	sea_mat.roughness = 0.55
+	sea_mat.metallic = 0.0
 	water.material_override = sea_mat
 
 	hud = HudScript.new()
@@ -440,7 +440,9 @@ func _update_hud() -> void:
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
 		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 	else:
-		text = "The open sea\nGold: " + str(gold)
+		text = "The open sea\nGold: " + str(gold) + "\n"
+		if sea != null:
+			text += sea.chart_text()
 	hud.set_stats(text)
 	var part: String = "Night"
 	if time_of_day < 0.2:

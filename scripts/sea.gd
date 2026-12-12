@@ -38,8 +38,8 @@ func _ready() -> void:
 	var start: Dictionary = Data.island(start_id)
 	var sp: Vector2 = start["sea_pos"]
 	var r: float = start["radius"]
-	boat.position = Vector3(sp.x, 0, sp.y + r + 26.0)
-	heading = PI
+	boat.position = Vector3(sp.x - 30.0, 0, sp.y + r + 30.0)
+	heading = -PI / 2.0
 	boat.rotation.y = heading
 	for i in range(14):
 		var a: float = rng.randf_range(0.0, TAU)
@@ -141,6 +141,29 @@ func _physics_process(delta: float) -> void:
 			crates.remove_at(i)
 			crate.queue_free()
 			main.add_gold(8, "Fished a floating crate out of the sea: +8 gold!")
+
+
+# A simple spoken chart: where each island is from the ship.
+func chart_text() -> String:
+	var text: String = ""
+	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
+	for def in Data.islands():
+		var sp: Vector2 = def["sea_pos"]
+		var to: Vector2 = Vector2(sp.x - boat.position.x, sp.y - boat.position.z)
+		var dist: float = maxf(0.0, to.length() - float(def["radius"]))
+		var cross: float = fwd.x * to.y - fwd.z * to.x
+		var dot: float = fwd.x * to.x + fwd.z * to.y
+		var angle: float = rad_to_deg(atan2(cross, dot))
+		var where: String = "behind you"
+		if absf(angle) < 25.0:
+			where = "straight ahead"
+		elif absf(angle) < 150.0:
+			if angle > 0.0:
+				where = "to the right"
+			else:
+				where = "to the left"
+		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
+	return text
 
 
 func prompt() -> String:

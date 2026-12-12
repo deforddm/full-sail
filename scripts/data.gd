@@ -51,7 +51,7 @@ static func islands() -> Array:
 		{
 			"id": "jungle", "name": "Tangle Jungle", "sea_pos": Vector2(240, -200), "radius": 70.0,
 			"locked": false, "seed": 77, "trees": 95, "rocks": 30, "bushes": 110, "shells": 55,
-			"sand": Color(0.86, 0.78, 0.55), "grass": Color(0.16, 0.5, 0.2), "leaf": Color(0.08, 0.42, 0.14),
+			"sand": Color(0.86, 0.78, 0.55), "grass": Color(0.1, 0.34, 0.14), "leaf": Color(0.05, 0.3, 0.1),
 			"treasures": [
 				["Jade Monkey Idol", Vector3(-14, 0, 40), "none", false, Color(0.2, 0.85, 0.5)],
 				["Vine-Wrapped Lantern", Vector3(22, 0, 30), "mound", false, Color(1.0, 0.8, 0.3)],

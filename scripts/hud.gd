@@ -48,10 +48,18 @@ func _ready() -> void:
 
 	log_panel = PanelContainer.new()
 	log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(log_panel, 0.3, 0.2, 0.7, 0.8, 0.0, 0.0, 0.0, 0.0)
+	_place(log_panel, 0.22, 0.06, 0.78, 0.94, 0.0, 0.0, 0.0, 0.0)
+	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.1, 0.07, 0.04, 0.97)
+	panel_style.border_color = Color(0.95, 0.8, 0.3)
+	panel_style.set_border_width_all(4)
+	panel_style.set_corner_radius_all(12)
+	panel_style.set_content_margin_all(18.0)
+	log_panel.add_theme_stylebox_override("panel", panel_style)
 	root.add_child(log_panel)
 	log_label = Label.new()
-	log_label.add_theme_font_size_override("font_size", 22)
+	log_label.add_theme_font_size_override("font_size", 19)
+	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	log_panel.add_child(log_label)
@@ -116,10 +124,19 @@ func set_log(text: String) -> void:
 func show_menu(text: String) -> void:
 	log_label.text = text
 	log_panel.visible = true
+	_set_world_text_visible(false)
 
 
 func hide_menu() -> void:
 	log_panel.visible = false
+	_set_world_text_visible(true)
+
+
+func _set_world_text_visible(shown: bool) -> void:
+	hint_label.visible = shown
+	target_label.visible = shown
+	cross_label.visible = shown
+	message_label.visible = shown
 
 
 func set_keys(text: String) -> void:
@@ -128,3 +145,4 @@ func set_keys(text: String) -> void:
 
 func toggle_log() -> void:
 	log_panel.visible = not log_panel.visible
+	_set_world_text_visible(not log_panel.visible)
