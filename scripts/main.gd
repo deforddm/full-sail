@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.3"
+const VERSION = "2.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -280,7 +280,7 @@ func set_sail() -> void:
 	sea.start_id = island_id
 	add_child(sea)
 	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
-	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold.")
+	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold. Keep clear of sea serpents!")
 	_update_log()
 	_apply_names(self)
 	hud.message("Anchors aweigh!", 3.0)
@@ -1290,6 +1290,8 @@ func _selftest() -> void:
 	_open_menu()
 	_menu_choice(0)
 	await get_tree().create_timer(1.5).timeout
+	if sea != null:
+		print("SELFTEST sea life dolphins ", sea.dolphins.size(), " serpents ", sea.serpents.size())
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")
 	for row in Data.crew():
 		crew[row[0]] = true

@@ -14,6 +14,9 @@ var speed_now: float = 0.0
 var max_speed: float = 20.0
 var near = null  # the island definition the ship is next to, or null
 var crates: Array = []
+var dolphins: Array = []
+var serpents: Array = []  # each: [node, centre, circle radius, phase]
+var bite_cooldown: float = 0.0
 var bob: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -56,6 +59,68 @@ func _ready() -> void:
 		if _clear_of_islands(pos, 25.0):
 			var crate: MeshInstance3D = U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), pos, Vector3(10, 30, 8))
 			crates.append(crate)
+	_add_sea_life()
+
+
+func _add_sea_life() -> void:
+	# Friendly dolphins that leap alongside the ship
+	for i in range(3):
+		var d: Node3D = Node3D.new()
+		add_child(d)
+		var body: MeshInstance3D = U.mesh(d, U.sphere(0.9), Color(0.45, 0.6, 0.8), Vector3.ZERO)
+		body.scale = Vector3(0.55, 0.6, 1.8)
+		U.mesh(d, U.cyl(0.0, 0.35, 0.8), Color(0.4, 0.55, 0.75), Vector3(0, 0.65, 0.1), Vector3(-25, 0, 0))
+		U.mesh(d, U.box(Vector3(1.3, 0.08, 0.5)), Color(0.4, 0.55, 0.75), Vector3(0, 0, 1.6))
+		dolphins.append(d)
+	# Grumpy sea serpents circling the open water. Steer around them!
+	var tries: int = 0
+	while serpents.size() < 3 and tries < 200:
+		tries += 1
+		var a: float = rng.randf_range(0.0, TAU)
+		var dist: float = rng.randf_range(140.0, 400.0)
+		var centre: Vector3 = Vector3(cos(a) * dist, 0, sin(a) * dist)
+		if not _clear_of_islands(centre, 75.0):
+			continue
+		var node: Node3D = Node3D.new()
+		add_child(node)
+		for j in range(6):
+			var seg: MeshInstance3D = U.mesh(node, U.sphere(2.2 - float(j) * 0.25), Color(0.15, 0.55, 0.35), Vector3(0, 0, float(j) * 3.2))
+			seg.set_meta("j", j)
+		U.mesh(node, U.sphere(0.45), Color(1.0, 0.9, 0.2), Vector3(-0.9, 1.3, -1.5), Vector3.ZERO, 2.0)
+		U.mesh(node, U.sphere(0.45), Color(1.0, 0.9, 0.2), Vector3(0.9, 1.3, -1.5), Vector3.ZERO, 2.0)
+		U.mesh(node, U.cyl(0.0, 0.5, 1.6), Color(0.9, 0.3, 0.2), Vector3(0, 2.6, 0))
+		serpents.append([node, centre, rng.randf_range(22.0, 34.0), rng.randf_range(0.0, TAU)])
+
+
+func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
+	var side: Vector3 = fwd.cross(Vector3.UP)
+	for i in range(dolphins.size()):
+		var d: Node3D = dolphins[i]
+		var t: float = bob * 1.3 + float(i) * 2.1
+		var lane: float = -16.0 if i == 1 else 15.0 + float(i) * 3.0
+		var ahead: float = 6.0 + sin(t * 0.3) * 8.0 - float(i) * 5.0
+		d.position = ship_pos + side * lane + fwd * ahead
+		d.position.y = sin(t) * 2.4 - 1.0
+		d.rotation.y = heading
+		d.rotation.x = cos(t) * 0.7
+	bite_cooldown = maxf(0.0, bite_cooldown - delta)
+	for row in serpents:
+		var node: Node3D = row[0]
+		var centre: Vector3 = row[1]
+		var ang: float = bob * 0.35 + float(row[3])
+		node.position = centre + Vector3(cos(ang), 0, sin(ang)) * float(row[2])
+		node.position.y = -0.3
+		node.rotation.y = -ang + PI
+		for seg in node.get_children():
+			if seg.has_meta("j"):
+				seg.position.y = sin(bob * 3.0 + float(seg.get_meta("j")) * 0.9) * 0.8
+		if bite_cooldown <= 0.0 and node.position.distance_to(ship_pos) < 11.0:
+			bite_cooldown = 5.0
+			speed_now = -max_speed * 0.6
+			var lost: int = mini(10, main.gold)
+			main.gold -= lost
+			main.sfx.play("hit")
+			main.hud.message("A sea serpent snapped at the hull!  -" + str(lost) + " gold. Steer around it!", 4.0)
 
 
 func _clear_of_islands(pos: Vector3, pad: float) -> bool:
@@ -143,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	boat_model.position.y = sin(bob * 1.4) * 0.25
 	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed
 
+	_update_sea_life(delta, pos, fwd)
 	for i in range(crates.size() - 1, -1, -1):
 		var crate: MeshInstance3D = crates[i]
 		crate.position.y = sin(bob * 1.7 + float(i)) * 0.3 - 0.4
