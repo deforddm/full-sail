@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.6"
+const VERSION = "2.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -451,6 +451,35 @@ func _hire(recruit) -> void:
 		hud.message(hired_name + " joined the crew!", 5.0)
 
 
+# Treasure compass: where the nearest treasure still on this island is.
+func compass_text() -> String:
+	var best = null
+	var best_d: float = 9999.0
+	for t in treasures:
+		if not is_instance_valid(t) or t.state == "delivered" or t.state == "carried":
+			continue
+		var d: float = t.global_position.distance_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = t
+	if best == null:
+		return "no treasure left here"
+	var to: Vector3 = best.global_position - player.global_position
+	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, player.yaw)
+	var right: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, player.yaw)
+	var f: float = to.dot(fwd)
+	var r: float = to.dot(right)
+	var where: String = "ahead"
+	if absf(r) > absf(f):
+		where = "to the right" if r > 0.0 else "to the left"
+	elif f < 0.0:
+		where = "behind you"
+	var note: String = ""
+	if best.night_only and not is_night:
+		note = "  (it only shows at night)"
+	return str(int(best_d)) + " m " + where + note
+
+
 func total_found() -> int:
 	var count: int = 0
 	for key in found:
@@ -674,6 +703,8 @@ func _update_hud() -> void:
 		text += "\nGold: " + str(gold)
 		text += "\nHearts: " + hearts_text
 		text += "\nRank: " + rank_name(total_found())
+		if upgrades.has("compass"):
+			text += "\nCompass: " + compass_text()
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
 		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 		text += _crew_line()
@@ -852,13 +883,19 @@ func _refresh_menu() -> void:
 		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Aim and press G to send them. Have " + str(deckhands) + " of " + str(crew_slots())
 	else:
 		text += "\n       Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  (a bigger ship carries more)"
+	var more_later: int = 0
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
 			continue
 		if up[0] == "galleon" and not upgrades.has("brigantine"):
 			continue
+		if menu_items.size() >= 9:
+			more_later += 1
+			continue
 		menu_items.append(up[0])
 		text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  " + str(up[2]) + " gold.  " + str(up[3])
+	if more_later > 0:
+		text += "\n       (" + str(more_later) + " more for sale once you buy some of these)"
 	var owned: String = ""
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
@@ -951,6 +988,10 @@ func _apply_upgrades() -> void:
 		dog.carry_speed = 7.5
 	dog.hp = dog.max_hp
 	snacks = max_snacks
+	player.MAX_HEARTS = 3
+	if upgrades.has("coat"):
+		player.MAX_HEARTS = 5
+	player.hearts = player.MAX_HEARTS
 
 
 func _erase_game() -> void:
@@ -1127,13 +1168,18 @@ func big_bark() -> int:
 		return 0
 	bark_cooldown = 12.0
 	support_used = true
+	var bark_reach: float = 10.0
+	var bark_time: float = 4.0
+	if upgrades.has("bark2"):
+		bark_reach = 18.0
+		bark_time = 6.5
 	sfx.play("bark")
 	U.sparkle(self, dog.global_position + Vector3(0, 1.0, 0), Color(1.0, 1.0, 0.6))
 	var count: int = 0
 	for node in get_tree().get_nodes_in_group("targetable"):
 		if node.has_method("stun") and node.is_awake():
-			if node.global_position.distance_to(dog.global_position) < 10.0:
-				node.stun(4.0)
+			if node.global_position.distance_to(dog.global_position) < bark_reach:
+				node.stun(bark_time)
 				count += 1
 	if count > 0:
 		hud.message("WOOF! " + str(count) + " dizzy! Send the crew in!", 2.5)
@@ -1268,7 +1314,7 @@ func _selftest() -> void:
 	print("SELFTEST start version ", VERSION)
 	await get_tree().create_timer(1.0).timeout
 	print("SELFTEST island ", island_id, " treasures ", treasures.size(), " shells ", island.shell_nodes.size())
-	gold = 999
+	gold = 1999
 	tutorial_step = 8
 	_open_menu()
 	print("SELFTEST menu items ", menu_items)
@@ -1313,6 +1359,7 @@ func _selftest() -> void:
 	player.hearts = 1
 	_update_crew(13.0)
 	print("SELFTEST medic hearts ", player.hearts)
+	print("SELFTEST hearts max ", player.MAX_HEARTS, " menu items ", menu_items.size())
 	print("SELFTEST can land ember ", can_land(Data.island("ember")), " lava test ", island != null)
 	for def in open_islands():
 		if not can_land(def):
@@ -1333,6 +1380,7 @@ func _selftest() -> void:
 				helpers = lone
 				print("SELFTEST heavy ", t.tname, " weight ", t.weight, " alone ", no_help, " with ", hands_ready(), " hands ", _can_lift(t))
 				t.state = was
+		print("SELFTEST compass ", compass_text())
 		bark_cooldown = 0.0
 		dog.global_position = island.def["creatures"][0][1] + Vector3(2, 0.3, 0)
 		print("SELFTEST bark dizzied ", big_bark(), " cooldown ", bark_cooldown)

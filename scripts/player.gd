@@ -7,7 +7,7 @@ const SPRINT_SPEED = 11.0
 const RIDE_SPEED = 15.0
 const JUMP_SPEED = 8.5
 const GRAVITY = 22.0
-const MAX_HEARTS = 3
+var MAX_HEARTS: int = 3  # the Captain's coat upgrade raises this
 
 var main
 var pivot: Node3D
@@ -16,7 +16,7 @@ var camera: Camera3D
 var model: Node3D
 var yaw: float = 0.0
 var pitch: float = -0.35
-var hearts: int = MAX_HEARTS
+var hearts: int = 3
 var invuln: float = 0.0
 var knock: Vector3 = Vector3.ZERO
 var walked: float = 0.0
