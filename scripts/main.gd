@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "1.2"
+const VERSION = "1.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -28,6 +28,8 @@ var menu_open: bool = false
 var title_open: bool = false
 var menu_items: Array = []
 var erase_armed: bool = false
+var paused: bool = false
+var naming: String = ""  # "dog" or "ship" while Max types a name
 var save_path: String = "user://save.json"
 
 var sun: DirectionalLight3D
@@ -112,6 +114,7 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	hud.name_edit.text_submitted.connect(_on_name_entered)
 	sfx = SfxScript.new()
 	add_child(sfx)
 	sfx.start_music()
@@ -246,8 +249,9 @@ func _enter_island(new_id: String) -> void:
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
+	_apply_names(self)
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
 
@@ -273,9 +277,10 @@ func set_sail() -> void:
 	sea.main = self
 	sea.start_id = island_id
 	add_child(sea)
-	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nTab  treasure log\n\nFull Sail " + VERSION)
+	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
 	hud.set_hint("Steer the Marlin toward an island and press E to land. Floating crates hold gold.")
 	_update_log()
+	_apply_names(self)
 	hud.message("Anchors aweigh!", 3.0)
 	sfx.play("sail")
 
@@ -352,6 +357,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode
+	if naming != "":
+		if key == KEY_ESCAPE:
+			naming = ""
+			hud.stop_asking()
+			_show_pause()
+		return
+	if key == KEY_P and not title_open and (paused or not menu_open):
+		_set_paused(not paused)
+		return
+	if paused:
+		if key == KEY_E or key == KEY_ESCAPE:
+			_set_paused(false)
+		elif key == KEY_N:
+			_start_naming("dog")
+		elif key == KEY_B:
+			_start_naming("ship")
+		elif key == KEY_M:
+			sfx.toggle_music()
+		return
 	if key == KEY_TAB or key == KEY_L:
 		if not menu_open:
 			_update_log()
@@ -661,6 +685,79 @@ func _update_log() -> void:
 
 # ---------------------------------------------------------------- ship menu
 
+func _set_paused(on: bool) -> void:
+	paused = on
+	if on:
+		Engine.time_scale = 0.0
+		menu_open = true
+		_show_pause()
+	else:
+		Engine.time_scale = 1.0
+		menu_open = false
+		hud.hide_menu()
+
+
+func _show_pause() -> void:
+	var text: String = "P A U S E D\n\n\n"
+	text += "[P]  Back to the adventure\n\n"
+	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n\n"
+	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n\n"
+	text += "[M]  Music on or off\n\n\n"
+	text += "The game saves by itself when treasure comes aboard.\nAlt+F4 quits."
+	hud.log_label.text = text
+	hud.log_panel.visible = true
+	hud._set_world_text_visible(false)
+
+
+func _start_naming(what: String) -> void:
+	naming = what
+	var text: String = "What is your dog called?"
+	var current: String = hud.dog_name
+	if what == "ship":
+		text = "What is your ship called?"
+		current = hud.ship_name
+	hud.log_label.text = text + "\n\nType a name and press Enter.\n\n\n\n\n\nEsc goes back."
+	hud.ask_name(current)
+
+
+func _on_name_entered(text: String) -> void:
+	if naming == "":
+		return
+	set_pet_name(naming, text)
+	naming = ""
+	hud.stop_asking()
+	save_game()
+	_show_pause()
+
+
+func set_pet_name(what: String, text: String) -> void:
+	var clean: String = text.strip_edges().replace("\n", " ").left(14)
+	if clean == "":
+		return
+	if what == "dog":
+		hud.dog_name = clean
+	else:
+		if clean.to_lower().begins_with("the "):
+			clean = clean.substr(4).strip_edges()
+		if clean == "":
+			return
+		hud.ship_name = clean
+	hud._refresh_keys()
+	_apply_names(self)
+
+
+# Signs and the ship's nameplate are 3D text: keep them in step with the names.
+func _apply_names(node: Node) -> void:
+	if node is Label3D:
+		if not node.has_meta("raw"):
+			if node.text.contains("Biscuit") or node.text.contains("MARLIN") or node.text.contains("Marlin"):
+				node.set_meta("raw", node.text)
+		if node.has_meta("raw"):
+			node.text = hud.n(str(node.get_meta("raw")))
+	for child in node.get_children():
+		_apply_names(child)
+
+
 func _show_title() -> void:
 	menu_open = true
 	title_open = true
@@ -675,7 +772,7 @@ func _show_title() -> void:
 		text += "Welcome back, Captain! Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
 	text += "Press  E  to play\n\n\n"
 	text += "Explore islands, send Biscuit after treasure,\nhire a crew, and sail to new lands.\n\n"
-	text += "M turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
+	text += "P pauses. Max can name his dog and ship there.\nM turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
 	hud.show_menu(text)
 
 
@@ -701,10 +798,6 @@ func _refresh_menu() -> void:
 	else:
 		menu_items.append("locked")
 		text += "\n[1]  Set sail  (bring 5 treasures aboard first)"
-	if is_night:
-		text += "\n[R]  Rest aboard until morning"
-	else:
-		text += "\n[R]  Rest aboard until nightfall  (some things only happen at night)"
 	if deckhands < crew_slots():
 		menu_items.append("deckhand")
 		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Aim and press G to send them. Have " + str(deckhands) + " of " + str(crew_slots())
@@ -730,7 +823,11 @@ func _refresh_menu() -> void:
 			owned += str(row[1])
 	if owned != "":
 		text += "\n\nAlready aboard:  " + owned
-	text += "\n\n[0]  Start a brand new game"
+	if is_night:
+		text += "\n\n[R]  Rest aboard until morning"
+	else:
+		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
+	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
 	text += "\n\nPress a number to choose. E closes this menu."
@@ -813,6 +910,8 @@ func _erase_game() -> void:
 	upgrades = {}
 	crew = {}
 	deckhands = 0
+	hud.dog_name = "Biscuit"
+	hud.ship_name = "Marlin"
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
@@ -835,6 +934,8 @@ func save_game() -> void:
 		"upgrades": upgrades.keys(),
 		"crew": crew.keys(),
 		"deckhands": deckhands,
+		"dog_name": hud.dog_name,
+		"ship_name": hud.ship_name,
 		"found": found,
 		"shells_taken": shells_taken,
 		"island": island_id,
@@ -867,6 +968,12 @@ func load_game() -> void:
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
 	deckhands = int(parsed.get("deckhands", 0))
+	hud.dog_name = str(parsed.get("dog_name", "Biscuit")).left(14)
+	hud.ship_name = str(parsed.get("ship_name", "Marlin")).left(14)
+	if hud.dog_name == "":
+		hud.dog_name = "Biscuit"
+	if hud.ship_name == "":
+		hud.ship_name = "Marlin"
 	crew = {}
 	for member in parsed.get("crew", []):
 		crew[str(member)] = true
@@ -1103,9 +1210,19 @@ func _selftest() -> void:
 		hud.toggle_log()
 		set_sail()
 		await get_tree().create_timer(1.0).timeout
+	set_pet_name("dog", "  Rocket  ")
+	set_pet_name("ship", "The Sea Otter")
+	_set_paused(true)
+	print("SELFTEST paused ", paused, " scale ", Engine.time_scale, " names ", hud.n("Biscuit sails THE MARLIN, the Marlin"))
+	_start_naming("dog")
+	_on_name_entered("Pickle")
+	_set_paused(false)
+	print("SELFTEST unpaused scale ", Engine.time_scale, " dog ", hud.dog_name, " keys has name ", hud.keys_label.text.contains("Pickle") or not hud.help_shown)
 	save_game()
 	gold = 0
+	hud.dog_name = "Biscuit"
 	load_game()
+	print("SELFTEST reload names ", hud.dog_name, " / ", hud.ship_name)
 	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
 	print("SELFTEST OK")
 	get_tree().quit()

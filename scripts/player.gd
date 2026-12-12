@@ -79,6 +79,8 @@ func _build_model() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if main.paused:
+		return
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion:
 		if captured:

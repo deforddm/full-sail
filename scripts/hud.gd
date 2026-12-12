@@ -14,6 +14,9 @@ var log_label: Label
 var message_timer: float = 0.0
 var help_shown: bool = true
 var full_keys: String = ""
+var dog_name: String = "Biscuit"
+var ship_name: String = "Marlin"
+var name_edit: LineEdit
 
 
 func _ready() -> void:
@@ -68,6 +71,36 @@ func _ready() -> void:
 	log_panel.add_child(log_label)
 	log_panel.visible = false
 
+	name_edit = LineEdit.new()
+	name_edit.max_length = 14
+	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_edit.add_theme_font_size_override("font_size", 30)
+	_place(name_edit, 0.35, 0.62, 0.65, 0.62, 0.0, 0.0, 0.0, 56.0)
+	root.add_child(name_edit)
+	name_edit.visible = false
+
+
+# Swap in the names Max picked for his dog and ship.
+func n(text: String) -> String:
+	if dog_name == "Biscuit" and ship_name == "Marlin":
+		return text
+	var out: String = text.replace("Biscuit", "\u0001")
+	out = out.replace("THE MARLIN", "THE " + ship_name.to_upper()).replace("Marlin", ship_name)
+	return out.replace("\u0001", dog_name)
+
+
+func ask_name(current: String) -> void:
+	name_edit.text = current
+	name_edit.visible = true
+	name_edit.grab_focus()
+	name_edit.edit()
+	name_edit.select_all()
+
+
+func stop_asking() -> void:
+	name_edit.release_focus()
+	name_edit.visible = false
+
 
 func _label(font_size: int, align: HorizontalAlignment) -> Label:
 	var l: Label = Label.new()
@@ -100,32 +133,32 @@ func _process(delta: float) -> void:
 
 
 func set_stats(text: String) -> void:
-	stats_label.text = text
+	stats_label.text = n(text)
 
 
 func set_time(text: String) -> void:
-	time_label.text = text
+	time_label.text = n(text)
 
 
 func set_hint(text: String) -> void:
-	hint_label.text = text
+	hint_label.text = n(text)
 
 
 func set_target(text: String) -> void:
-	target_label.text = text
+	target_label.text = n(text)
 
 
 func message(text: String, seconds: float = 3.0) -> void:
-	message_label.text = text
+	message_label.text = n(text)
 	message_timer = seconds
 
 
 func set_log(text: String) -> void:
-	log_label.text = text
+	log_label.text = n(text)
 
 
 func show_menu(text: String) -> void:
-	log_label.text = text
+	log_label.text = n(text)
 	log_panel.visible = true
 	_set_world_text_visible(false)
 
@@ -157,7 +190,7 @@ func set_help(shown: bool) -> void:
 
 func _refresh_keys() -> void:
 	if help_shown:
-		keys_label.text = full_keys + "\nH  hide this list"
+		keys_label.text = n(full_keys) + "\nH  hide this list"
 	else:
 		keys_label.text = "H  show the controls"
 
