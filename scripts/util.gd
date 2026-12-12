@@ -102,14 +102,58 @@ static func person(parent: Node, coat: Color) -> Node3D:
 	var dark: Color = Color(0.15, 0.13, 0.12)
 	var root: Node3D = Node3D.new()
 	parent.add_child(root)
-	mesh(root, box(Vector3(0.24, 0.65, 0.27)), dark, Vector3(-0.16, 0.32, 0))
-	mesh(root, box(Vector3(0.24, 0.65, 0.27)), dark, Vector3(0.16, 0.32, 0))
+	var limbs: Array = [
+		limb(root, Vector3(-0.16, 0.65, 0), Vector3(0.24, 0.65, 0.27), dark),
+		limb(root, Vector3(0.16, 0.65, 0), Vector3(0.24, 0.65, 0.27), dark),
+		limb(root, Vector3(0.5, 1.34, 0), Vector3(0.2, 0.65, 0.22), coat),
+		limb(root, Vector3(-0.5, 1.34, 0), Vector3(0.2, 0.65, 0.22), coat),
+	]
+	root.set_meta("limbs", limbs)
 	mesh(root, box(Vector3(0.78, 0.75, 0.46)), coat, Vector3(0, 1.02, 0))
-	mesh(root, box(Vector3(0.2, 0.65, 0.22)), coat, Vector3(-0.5, 1.02, 0))
-	mesh(root, box(Vector3(0.2, 0.65, 0.22)), coat, Vector3(0.5, 1.02, 0))
 	mesh(root, sphere(0.31), skin, Vector3(0, 1.66, 0))
 	mesh(root, sphere(0.05), dark, Vector3(-0.1, 1.7, -0.28))
 	mesh(root, sphere(0.05), dark, Vector3(0.1, 1.7, -0.28))
 	# Bandana
 	mesh(root, cyl(0.32, 0.33, 0.14), coat.darkened(0.3), Vector3(0, 1.86, 0))
 	return root
+
+
+# An arm or leg that hangs from a joint, so it can swing.
+static func limb(parent: Node, joint: Vector3, size: Vector3, color: Color) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = joint
+	parent.add_child(pivot)
+	mesh(pivot, box(size), color, Vector3(0, -size.y * 0.5, 0))
+	return pivot
+
+
+# Swings four limbs (left leg, right leg, right arm, left arm) for a walk.
+static func swing(limbs: Array, time: float, amount: float) -> void:
+	var a: float = sin(time * 10.0) * amount
+	limbs[0].rotation.x = a
+	limbs[1].rotation.x = -a
+	limbs[2].rotation.x = a
+	limbs[3].rotation.x = -a
+
+
+# A one-off burst of glowing sparkles.
+static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var bit: SphereMesh = sphere(0.09)
+	bit.radial_segments = 6
+	bit.rings = 3
+	p.mesh = bit
+	p.material_override = mat(color, 3.0)
+	p.amount = 28
+	p.lifetime = 1.0
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 7.0
+	p.gravity = Vector3(0, -9.0, 0)
+	p.position = pos
+	parent.add_child(p)
+	p.emitting = true
+	parent.get_tree().create_timer(2.5).timeout.connect(p.queue_free)

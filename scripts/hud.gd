@@ -136,6 +136,7 @@ func hide_menu() -> void:
 func _set_world_text_visible(shown: bool) -> void:
 	hint_label.visible = shown
 	stats_label.visible = shown
+	time_label.visible = shown
 	keys_label.visible = shown
 	target_label.visible = shown
 	cross_label.visible = shown

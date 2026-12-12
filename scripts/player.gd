@@ -21,6 +21,8 @@ var invuln: float = 0.0
 var knock: Vector3 = Vector3.ZERO
 var walked: float = 0.0
 var riding: bool = false
+var limbs: Array = []
+var anim_time: float = 0.0
 
 
 func _ready() -> void:
@@ -58,12 +60,14 @@ func _build_model() -> void:
 	var skin: Color = Color(1.0, 0.82, 0.66)
 	var dark: Color = Color(0.12, 0.12, 0.18)
 	# Legs, coat, head
-	U.mesh(model, U.box(Vector3(0.22, 0.6, 0.25)), dark, Vector3(-0.15, 0.3, 0))
-	U.mesh(model, U.box(Vector3(0.22, 0.6, 0.25)), dark, Vector3(0.15, 0.3, 0))
+	limbs = [
+		U.limb(model, Vector3(-0.15, 0.6, 0), Vector3(0.22, 0.6, 0.25), dark),
+		U.limb(model, Vector3(0.15, 0.6, 0), Vector3(0.22, 0.6, 0.25), dark),
+		U.limb(model, Vector3(0.45, 1.25, 0), Vector3(0.18, 0.6, 0.2), coat),
+		U.limb(model, Vector3(-0.45, 1.25, 0), Vector3(0.18, 0.6, 0.2), coat),
+	]
 	U.mesh(model, U.box(Vector3(0.7, 0.7, 0.42)), coat, Vector3(0, 0.95, 0))
 	U.mesh(model, U.box(Vector3(0.72, 0.1, 0.44)), Color(0.95, 0.8, 0.2), Vector3(0, 0.65, 0))
-	U.mesh(model, U.box(Vector3(0.18, 0.6, 0.2)), coat, Vector3(-0.45, 0.95, 0))
-	U.mesh(model, U.box(Vector3(0.18, 0.6, 0.2)), coat, Vector3(0.45, 0.95, 0))
 	U.mesh(model, U.sphere(0.3), skin, Vector3(0, 1.55, 0))
 	# Eyes face forward, which is -Z
 	U.mesh(model, U.sphere(0.05), dark, Vector3(-0.1, 1.6, -0.27))
@@ -147,8 +151,14 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 12.0 * delta))
 	if riding:
 		model.position.y = 0.75
+		U.swing(limbs, 0.0, 0.0)
 	else:
 		model.position.y = 0.0
+		if dir.length() > 0.1 and is_on_floor():
+			anim_time += delta * speed / WALK_SPEED
+			U.swing(limbs, anim_time, 0.7)
+		else:
+			U.swing(limbs, 0.0, 0.0)
 
 	if invuln > 0.0:
 		invuln -= delta

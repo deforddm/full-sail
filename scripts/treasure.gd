@@ -21,9 +21,31 @@ func _ready() -> void:
 	add_to_group("targetable")
 	gem = Node3D.new()
 	add_child(gem)
-	U.mesh(gem, U.box(Vector3(0.7, 0.45, 0.5)), Color(0.45, 0.28, 0.12), Vector3(0, 0.25, 0))
-	U.mesh(gem, U.box(Vector3(0.74, 0.08, 0.54)), Color(0.95, 0.8, 0.2), Vector3(0, 0.5, 0))
-	U.mesh(gem, U.sphere(0.28), color, Vector3(0, 0.85, 0), Vector3.ZERO, 1.6)
+	var gold: Color = Color(0.95, 0.8, 0.2)
+	var style: int = absi(tname.hash()) % 4
+	if style == 0:
+		# Chest with a jewel on top
+		U.mesh(gem, U.box(Vector3(0.7, 0.45, 0.5)), Color(0.45, 0.28, 0.12), Vector3(0, 0.25, 0))
+		U.mesh(gem, U.box(Vector3(0.74, 0.08, 0.54)), gold, Vector3(0, 0.5, 0))
+		U.mesh(gem, U.sphere(0.28), color, Vector3(0, 0.85, 0), Vector3.ZERO, 1.6)
+	elif style == 1:
+		# Goblet
+		U.mesh(gem, U.cyl(0.3, 0.34, 0.08), gold, Vector3(0, 0.06, 0))
+		U.mesh(gem, U.cyl(0.07, 0.07, 0.45), gold, Vector3(0, 0.32, 0))
+		U.mesh(gem, U.cyl(0.36, 0.14, 0.45), color, Vector3(0, 0.76, 0), Vector3.ZERO, 1.2)
+		U.mesh(gem, U.sphere(0.1), gold, Vector3(0, 1.08, 0), Vector3.ZERO, 1.5)
+	elif style == 2:
+		# Crown
+		U.mesh(gem, U.cyl(0.4, 0.4, 0.3), gold, Vector3(0, 0.35, 0))
+		for i in range(5):
+			var a: float = TAU * float(i) / 5.0
+			U.mesh(gem, U.cyl(0.0, 0.1, 0.3), gold, Vector3(cos(a) * 0.34, 0.65, sin(a) * 0.34))
+			U.mesh(gem, U.sphere(0.08), color, Vector3(cos(a) * 0.4, 0.36, sin(a) * 0.4), Vector3.ZERO, 2.0)
+	else:
+		# Glowing orb on a stand
+		U.mesh(gem, U.cyl(0.2, 0.36, 0.3), Color(0.35, 0.3, 0.3), Vector3(0, 0.15, 0))
+		U.mesh(gem, U.sphere(0.38), color, Vector3(0, 0.7, 0), Vector3.ZERO, 1.8)
+		U.mesh(gem, U.cyl(0.42, 0.42, 0.05), gold, Vector3(0, 0.7, 0), Vector3(20, 0, 15))
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 1.2

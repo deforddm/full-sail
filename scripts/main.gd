@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "0.9"
+const VERSION = "1.0"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -52,6 +52,8 @@ var gold: int = 0
 var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
+var sea_mat: StandardMaterial3D
+var water_time: float = 0.0
 var found: Dictionary = {}  # island id -> names of treasure brought aboard
 var shells_taken: Dictionary = {}  # island id -> indexes of collected shells
 var tutorial_step: int = 0
@@ -87,9 +89,22 @@ func _ready() -> void:
 	var sea_mesh: PlaneMesh = PlaneMesh.new()
 	sea_mesh.size = Vector2(3000.0, 3000.0)
 	var water: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
-	var sea_mat: StandardMaterial3D = U.mat(Color(0.1, 0.45, 0.75, 0.85))
-	sea_mat.roughness = 0.55
+	sea_mat = U.mat(Color(0.1, 0.45, 0.75, 0.85))
+	sea_mat.roughness = 0.4
 	sea_mat.metallic = 0.0
+	var wave_noise: FastNoiseLite = FastNoiseLite.new()
+	wave_noise.frequency = 0.02
+	var waves: NoiseTexture2D = NoiseTexture2D.new()
+	waves.width = 256
+	waves.height = 256
+	waves.seamless = true
+	waves.as_normal_map = true
+	waves.bump_strength = 5.0
+	waves.noise = wave_noise
+	sea_mat.normal_enabled = true
+	sea_mat.normal_texture = waves
+	sea_mat.normal_scale = 0.6
+	sea_mat.uv1_scale = Vector3(120.0, 120.0, 1.0)
 	water.material_override = sea_mat
 
 	hud = HudScript.new()
@@ -267,6 +282,8 @@ func island_found() -> int:
 # ---------------------------------------------------------------- game loop
 
 func _process(delta: float) -> void:
+	water_time += delta
+	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
 	_update_time(delta)
 	if mode == "island" and island != null:
 		_update_shells(delta)
@@ -890,6 +907,7 @@ func nearest_buried(from_pos: Vector3, max_dist: float):
 func on_uncovered(_treasure) -> void:
 	uncovered += 1
 	sfx.play("dig")
+	U.sparkle(self, _treasure.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
 	hud.message("Biscuit uncovered treasure!", 3.0)
 
 
@@ -899,6 +917,8 @@ func on_delivered(treasure) -> void:
 	found[island_id].append(treasure.tname)
 	gold += TREASURE_GOLD
 	sfx.play("fanfare")
+	U.sparkle(self, cargo_pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
+	U.sparkle(self, cargo_pos + Vector3(0, 1.6, 0), treasure.color)
 	_update_log()
 	save_game()
 	if treasure.tname == "The First Captain's Crown":
@@ -912,6 +932,7 @@ func on_delivered(treasure) -> void:
 func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
+	U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 1.0, 1.0))
 	sfx.play("defeat")
 	hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold", 3.0)
 
@@ -936,7 +957,8 @@ func _selftest() -> void:
 	# Deliver one treasure directly
 	if treasures.size() > 0:
 		treasures[0].deliver()
-	print("SELFTEST found ", found)
+	on_uncovered(treasures[1])
+	print("SELFTEST found ", found, " water ", sea_mat.normal_texture != null)
 	_menu_choice(0)
 	await get_tree().create_timer(1.5).timeout
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")

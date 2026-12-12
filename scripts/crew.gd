@@ -104,9 +104,9 @@ func _physics_process(delta: float) -> void:
 		target.global_position = global_position + Vector3(0, 2.5, 0)
 	var moving: bool = Vector2(velocity.x, velocity.z).length() > 0.5
 	if moving:
-		model.position.y = absf(sin(anim_time * 9.0)) * 0.08
+		U.swing(model.get_meta("limbs"), anim_time, 0.6)
 	else:
-		model.position.y = 0.0
+		U.swing(model.get_meta("limbs"), 0.0, 0.0)
 
 
 func _find_treasure():

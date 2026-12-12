@@ -12,7 +12,7 @@ static func upgrades() -> Array:
 		["train2", "Biscuit: hauling harness", 60, "Biscuit carries treasure much faster"],
 		["sails", "Racing sails", 50, "The ship sails half again as fast"],
 		["spyglass", "Brass spyglass", 30, "See how much treasure is left on each island from the sea"],
-		["saddle", "Biscuit: riding saddle", 90, "Press R next to Biscuit to ride him. Much faster than walking!"],
+		["saddle", "Biscuit: riding saddle", 90, "Press R next to Biscuit to ride him. Very fast!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 		["galleon", "The mighty Galleon", 400, "The greatest ship afloat. Only it can reach Kraken's Rest"],
 	]
