@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.1"
+const VERSION = "2.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -450,6 +450,29 @@ func _hire(recruit) -> void:
 		hud.message(hired_name + " joined the crew!", 5.0)
 
 
+func total_found() -> int:
+	var count: int = 0
+	for key in found:
+		count += found[key].size()
+	return count
+
+
+func rank_name(count: int) -> String:
+	if count >= 61:
+		return "Legend of the Sea"
+	if count >= 52:
+		return "Commodore"
+	if count >= 40:
+		return "Captain"
+	if count >= 27:
+		return "First Mate"
+	if count >= 15:
+		return "Bosun"
+	if count >= 5:
+		return "Sailor"
+	return "Cabin Kid"
+
+
 func treasure_gold() -> int:
 	if crew.has("lookout"):
 		return TREASURE_GOLD + 15
@@ -645,6 +668,7 @@ func _update_hud() -> void:
 		text += "\nTreasure: " + str(island_found()) + " / " + str(island_total())
 		text += "\nGold: " + str(gold)
 		text += "\nHearts: " + hearts_text
+		text += "\nRank: " + rank_name(total_found())
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
 		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 		text += _crew_line()
@@ -787,7 +811,7 @@ func _show_title() -> void:
 		for def in Data.islands():
 			all_count += def["treasures"].size()
 			have += found.get(def["id"], []).size()
-		text += "Welcome back, Captain! Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
+		text += "Welcome back! Rank: " + rank_name(have) + ".  Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
 	text += "Press  E  to play\n\n\n"
 	text += "Explore islands, send Biscuit after treasure,\nhire a crew, and sail to new lands.\n\n"
 	text += "P pauses. Max can name his dog and ship there.\nM turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
@@ -1202,6 +1226,10 @@ func on_delivered(treasure) -> void:
 	U.sparkle(self, cargo_pos + Vector3(0, 1.6, 0), treasure.color)
 	_update_log()
 	save_game()
+	var new_rank: String = rank_name(total_found())
+	if new_rank != rank_name(total_found() - 1) and treasure.tname != "The First Captain's Crown":
+		hud.message("Treasure aboard: " + treasure.tname + "!  NEW RANK: " + new_rank.to_upper() + "!", 8.0)
+		return
 	if treasure.tname == "The First Captain's Crown":
 		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! (You can keep exploring.)", 20.0)
 	elif island_found() >= island_total():
@@ -1318,5 +1346,6 @@ func _selftest() -> void:
 	load_game()
 	print("SELFTEST reload names ", hud.dog_name, " / ", hud.ship_name)
 	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
+	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(61), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()

@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_child(pivot)
 	arm = SpringArm3D.new()
 	arm.spring_length = 7.5
-	arm.collision_mask = 1
+	arm.collision_mask = 64  # ground only, so trees and rocks don't shove the camera into Max
 	arm.margin = 0.3
 	pivot.add_child(arm)
 	camera = Camera3D.new()

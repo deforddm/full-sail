@@ -17,6 +17,7 @@ var shell_nodes: Array = []
 var recruits: Array = []
 var lava: Array = []
 var reserved: Array = []
+var sign_labels: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -42,7 +43,8 @@ func _build_ground() -> void:
 	var ground: CylinderShape3D = CylinderShape3D.new()
 	ground.radius = radius + 3.0
 	ground.height = 4.0
-	U.solid(self, ground, Vector3(0, -2.0, 0))
+	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
+	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into
 	U.mesh(self, U.cyl(radius * 0.75, radius * 0.77, 0.1), def["grass"], Vector3(0, 0.0, -4.0))
 
 
@@ -199,8 +201,23 @@ func _sign(pos: Vector3, text: String) -> void:
 	U.mesh(self, U.box(Vector3(2.9, 1.4, 0.1)), wood, pos + Vector3(0, 1.9, 0))
 	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 34, Color.WHITE, false)
 	sign_label.visibility_range_end = 20.0
-	sign_label.visibility_range_begin = 7.0
+	sign_labels.append(sign_label)
 	reserved.append([pos, 2.5])
+
+
+# Signs hide when they are right at the camera or would cover the control list.
+func _process(_delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	for l in sign_labels:
+		var shown: bool = cam.global_position.distance_to(l.global_position) > 7.0
+		if shown and main.hud.help_shown and not cam.is_position_behind(l.global_position):
+			var at: Vector2 = cam.unproject_position(l.global_position)
+			if at.x > size.x * 0.66 and at.y < size.y * 0.5:
+				shown = false
+		l.visible = shown
 
 
 func _is_free(pos: Vector3, pad: float) -> bool:
