@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.8"
+const VERSION = "2.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -58,6 +58,9 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
+var badges: Dictionary = {}  # badge name -> true
+var badge_queue: Array = []
+var defeated_total: int = 0
 var bottles: Dictionary = {}  # island id -> true once its message bottle is found
 var helpers: Array = []
 var sea_mat: StandardMaterial3D
@@ -341,6 +344,7 @@ func island_found() -> int:
 func _process(delta: float) -> void:
 	water_time += delta
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
+	_show_badges(delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
 	_update_time(delta)
 	if mode == "island" and island != null:
@@ -478,6 +482,69 @@ func compass_text() -> String:
 	if best.night_only and not is_night:
 		note = "  (it only shows at night)"
 	return str(int(best_d)) + " m " + where + note
+
+
+const BADGES = [
+	["First Find", "bring a treasure aboard"],
+	["Night Owl", "bring home a treasure that only glows at night"],
+	["Heavy Lifter", "bring home a heavy treasure"],
+	["Shell Collector", "pick up 100 shells"],
+	["Golden Touch", "find 10 golden shells"],
+	["Monster Tamer", "chase off 25 creatures"],
+	["Full Crew", "hire all six crew"],
+	["Deck Boss", "have six deckhands"],
+	["Bottle Hunter", "find all eight bottles at sea"],
+	["Island Master", "find every treasure on one island"],
+	["Snapjaw's Bane", "chase off Old Snapjaw"],
+	["Legend of the Sea", "find every treasure there is"],
+]
+
+
+func _badge(badge_name: String) -> void:
+	if badges.has(badge_name):
+		return
+	badges[badge_name] = true
+	gold += 25
+	badge_queue.append(badge_name)
+
+
+func _check_badges() -> void:
+	if total_found() >= 1:
+		_badge("First Find")
+	var shell_count: int = 0
+	var golden: int = 0
+	for key in shells_taken:
+		for index in shells_taken[key]:
+			shell_count += 1
+			if int(index) % 11 == 10:
+				golden += 1
+	if shell_count >= 100:
+		_badge("Shell Collector")
+	if golden >= 10:
+		_badge("Golden Touch")
+	if defeated_total >= 25:
+		_badge("Monster Tamer")
+	if crew.size() >= 6:
+		_badge("Full Crew")
+	if deckhands >= 6:
+		_badge("Deck Boss")
+	if bottles.size() >= 8:
+		_badge("Bottle Hunter")
+	var all_count: int = 0
+	for def in Data.islands():
+		all_count += def["treasures"].size()
+		if found.get(def["id"], []).size() >= def["treasures"].size():
+			_badge("Island Master")
+	if total_found() >= all_count:
+		_badge("Legend of the Sea")
+
+
+func _show_badges(delta: float) -> void:
+	if badge_queue.size() == 0 or hud.message_timer > 0.6 or menu_open:
+		return
+	var badge_name: String = badge_queue.pop_front()
+	sfx.play("fanfare")
+	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold   (" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
 
 
 func total_found() -> int:
@@ -782,8 +849,14 @@ func _show_pause() -> void:
 	text += "[P]  Back to the adventure\n\n"
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n\n"
-	text += "[M]  Music on or off\n\n\n"
-	text += "The game saves by itself when treasure comes aboard.\nAlt+F4 quits."
+	text += "[M]  Music on or off\n\n"
+	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size()) + "\n"
+	for row in BADGES:
+		if badges.has(row[0]):
+			text += "[X] " + str(row[0]) + "     "
+		else:
+			text += "[  ] " + str(row[0]) + ": " + str(row[1]) + "\n"
+	text += "\nThe game saves by itself when treasure comes aboard.  Alt+F4 quits."
 	hud.log_label.text = text
 	hud.log_panel.visible = true
 	hud._set_world_text_visible(false)
@@ -1000,6 +1073,9 @@ func _erase_game() -> void:
 	upgrades = {}
 	crew = {}
 	deckhands = 0
+	badges = {}
+	badge_queue = []
+	defeated_total = 0
 	bottles = {}
 	hud.dog_name = "Biscuit"
 	hud.ship_name = "Marlin"
@@ -1019,8 +1095,11 @@ func _erase_game() -> void:
 # ---------------------------------------------------------------- saving
 
 func save_game() -> void:
+	_check_badges()
 	var data: Dictionary = {
 		"version": 1,
+		"badges": badges.keys(),
+		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
 		"crew": crew.keys(),
@@ -1060,6 +1139,10 @@ func load_game() -> void:
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
 	deckhands = int(parsed.get("deckhands", 0))
+	badges = {}
+	for b in parsed.get("badges", []):
+		badges[str(b)] = true
+	defeated_total = int(parsed.get("defeated_total", 0))
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
@@ -1275,6 +1358,10 @@ func on_delivered(treasure) -> void:
 	if not found.has(island_id):
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
+	if treasure.night_only:
+		_badge("Night Owl")
+	if treasure.weight > 0:
+		_badge("Heavy Lifter")
 	var worth: int = treasure_gold()
 	if treasure.weight > 0:
 		worth *= 2
@@ -1301,6 +1388,10 @@ func on_delivered(treasure) -> void:
 func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
+	defeated_total += 1
+	if creature.kind == "boss":
+		_badge("Snapjaw's Bane")
+	_check_badges()
 	U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 1.0, 1.0))
 	sfx.play("defeat")
 	hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold", 3.0)
@@ -1418,6 +1509,9 @@ func _selftest() -> void:
 	load_game()
 	print("SELFTEST reload names ", hud.dog_name, " / ", hud.ship_name)
 	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
+	defeated_total = 30
+	_check_badges()
+	print("SELFTEST badges ", badges.keys(), " queued ", badge_queue.size())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
