@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.9"
+const VERSION = "3.0"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -58,6 +58,7 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
+var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
 var badge_queue: Array = []
 var defeated_total: int = 0
@@ -543,8 +544,33 @@ func _show_badges(delta: float) -> void:
 	if badge_queue.size() == 0 or hud.message_timer > 0.6 or menu_open:
 		return
 	var badge_name: String = badge_queue.pop_front()
+	if badge_name == "":
+		sfx.play("fanfare")
+		hud.message("Biscuit grew stronger!  Now a Level " + str(dog_level()) + " sea dog: energy " + str(dog.max_hp) + ".", 6.0)
+		return
 	sfx.play("fanfare")
 	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold   (" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
+
+
+const DOG_LEVELS = [0, 6, 15, 28, 45, 70]
+
+
+func dog_level() -> int:
+	var level: int = 1
+	for i in range(DOG_LEVELS.size()):
+		if dog_xp >= DOG_LEVELS[i]:
+			level = i + 1
+	return level
+
+
+func add_dog_xp(amount: int) -> void:
+	var before: int = dog_level()
+	dog_xp += amount
+	if dog_level() > before:
+		dog.max_hp += dog_level() - before
+		dog.hp = dog.max_hp
+		badge_queue.append("")  # shown by _show_badges as a level-up
+		sfx.play("bark")
 
 
 func total_found() -> int:
@@ -773,7 +799,7 @@ func _update_hud() -> void:
 		if upgrades.has("compass"):
 			text += "\nCompass: " + compass_text()
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
-		text += "\nBiscuit: " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
+		text += "\nBiscuit Lv " + str(dog_level()) + ": " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 		text += _crew_line()
 		if deckhands > 0:
 			text += "\nDeckhands: " + str(helpers.size()) + "  (G sends them)"
@@ -1059,6 +1085,7 @@ func _apply_upgrades() -> void:
 	dog.carry_speed = 4.5
 	if upgrades.has("train2"):
 		dog.carry_speed = 7.5
+	dog.max_hp += dog_level() - 1
 	dog.hp = dog.max_hp
 	snacks = max_snacks
 	player.MAX_HEARTS = 3
@@ -1076,6 +1103,7 @@ func _erase_game() -> void:
 	badges = {}
 	badge_queue = []
 	defeated_total = 0
+	dog_xp = 0
 	bottles = {}
 	hud.dog_name = "Biscuit"
 	hud.ship_name = "Marlin"
@@ -1099,6 +1127,7 @@ func save_game() -> void:
 	var data: Dictionary = {
 		"version": 1,
 		"badges": badges.keys(),
+		"dog_xp": dog_xp,
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -1143,6 +1172,7 @@ func load_game() -> void:
 	for b in parsed.get("badges", []):
 		badges[str(b)] = true
 	defeated_total = int(parsed.get("defeated_total", 0))
+	dog_xp = int(parsed.get("dog_xp", 0))
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
@@ -1349,6 +1379,7 @@ func nearest_buried(from_pos: Vector3, max_dist: float):
 
 func on_uncovered(_treasure) -> void:
 	uncovered += 1
+	add_dog_xp(1)
 	sfx.play("dig")
 	U.sparkle(self, _treasure.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
 	hud.message("Biscuit uncovered treasure!", 3.0)
@@ -1358,6 +1389,7 @@ func on_delivered(treasure) -> void:
 	if not found.has(island_id):
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
+	add_dog_xp(2)
 	if treasure.night_only:
 		_badge("Night Owl")
 	if treasure.weight > 0:
@@ -1389,6 +1421,7 @@ func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
 	defeated_total += 1
+	add_dog_xp(1)
 	if creature.kind == "boss":
 		_badge("Snapjaw's Bane")
 	_check_badges()
@@ -1509,6 +1542,9 @@ func _selftest() -> void:
 	load_game()
 	print("SELFTEST reload names ", hud.dog_name, " / ", hud.ship_name)
 	print("SELFTEST reload gold ", gold, " upgrades ", upgrades.keys(), " found ", found)
+	print("SELFTEST dog level ", dog_level(), " xp ", dog_xp, " max energy ", dog.max_hp)
+	add_dog_xp(40)
+	print("SELFTEST dog level ", dog_level(), " xp ", dog_xp, " max energy ", dog.max_hp)
 	defeated_total = 30
 	_check_badges()
 	print("SELFTEST badges ", badges.keys(), " queued ", badge_queue.size())
