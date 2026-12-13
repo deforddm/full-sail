@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "2.7"
+const VERSION = "2.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1381,6 +1381,11 @@ func _selftest() -> void:
 				print("SELFTEST heavy ", t.tname, " weight ", t.weight, " alone ", no_help, " with ", hands_ready(), " hands ", _can_lift(t))
 				t.state = was
 		print("SELFTEST compass ", compass_text())
+		var kinds: Dictionary = {}
+		for node in get_tree().get_nodes_in_group("targetable"):
+			if node.has_method("stun"):
+				kinds[node.display_name()] = int(kinds.get(node.display_name(), 0)) + 1
+		print("SELFTEST creatures ", kinds)
 		bark_cooldown = 0.0
 		dog.global_position = island.def["creatures"][0][1] + Vector3(2, 0.3, 0)
 		print("SELFTEST bark dizzied ", big_bark(), " cooldown ", bark_cooldown)

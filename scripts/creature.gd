@@ -22,6 +22,7 @@ var wander_target: Vector3 = Vector3.ZERO
 var anim_time: float = 0.0
 var last_attacker = null
 var model: Node3D
+var big: float = 1.0  # resting model scale
 var zlabel: Label3D
 
 
@@ -56,7 +57,33 @@ func _ready() -> void:
 		hit_range = 3.4
 		stop_range = 2.6
 		_build_crab()
+		big = 2.6
 		model.scale = Vector3(2.6, 2.6, 2.6)
+	elif kind == "frost":
+		hp = 6
+		speed = 7.0
+		_build_frost()
+	elif kind == "alpha":
+		hp = 18
+		speed = 6.0
+		damage = 2
+		hit_range = 2.8
+		stop_range = 2.1
+		_build_frost()
+		big = 1.9
+		model.scale = Vector3(1.9, 1.9, 1.9)
+	elif kind == "storm":
+		hp = 8
+		speed = 6.0
+		_build_crab(Color(0.5, 0.3, 0.8))
+		U.mesh(model, U.cyl(0.0, 0.14, 0.7), Color(1.0, 0.95, 0.3), Vector3(0, 1.2, 0.1), Vector3.ZERO, 2.0)
+	elif kind == "wisp":
+		hp = 3
+		speed = 9.0
+		U.mesh(model, U.sphere(0.4), Color(0.4, 1.0, 0.9), Vector3(0, 1.0, 0), Vector3.ZERO, 2.5)
+		U.mesh(model, U.cyl(0.0, 0.25, 0.7), Color(0.4, 1.0, 0.9), Vector3(0, 0.45, 0), Vector3(180, 0, 0), 1.5)
+		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(-0.14, 1.05, -0.36))
+		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(0.14, 1.05, -0.36))
 	else:
 		hp = 6
 		speed = 7.5
@@ -66,8 +93,24 @@ func _ready() -> void:
 	wander_target = home
 
 
-func _build_crab() -> void:
-	var red: Color = Color(0.9, 0.25, 0.15)
+func _build_frost() -> void:
+	var fur: Color = Color(0.85, 0.92, 1.0)
+	U.mesh(model, U.box(Vector3(0.7, 0.6, 1.4)), fur, Vector3(0, 0.7, 0))
+	U.mesh(model, U.box(Vector3(0.55, 0.5, 0.6)), fur, Vector3(0, 1.0, -0.85))
+	U.mesh(model, U.box(Vector3(0.3, 0.22, 0.4)), Color(0.6, 0.75, 0.9), Vector3(0, 0.9, -1.25))
+	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(-0.18, 1.4, -0.8))
+	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(0.18, 1.4, -0.8))
+	U.mesh(model, U.sphere(0.07), Color(0.2, 0.9, 1.0), Vector3(-0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
+	U.mesh(model, U.sphere(0.07), Color(0.2, 0.9, 1.0), Vector3(0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
+	U.mesh(model, U.cyl(0.05, 0.14, 0.7), fur, Vector3(0, 0.95, 0.9), Vector3(-50, 0, 0))
+	for x in [-0.25, 0.25]:
+		for z in [-0.5, 0.5]:
+			U.mesh(model, U.box(Vector3(0.18, 0.5, 0.18)), Color(0.7, 0.8, 0.95), Vector3(x, 0.25, z))
+	for z in [-0.3, 0.1, 0.5]:
+		U.mesh(model, U.cyl(0.0, 0.1, 0.35), Color(0.6, 0.9, 1.0), Vector3(0, 1.15, z), Vector3.ZERO, 1.0)
+
+
+func _build_crab(red: Color = Color(0.9, 0.25, 0.15)) -> void:
 	var body: MeshInstance3D = U.mesh(model, U.sphere(0.6), red, Vector3(0, 0.5, 0))
 	body.scale = Vector3(1.3, 0.6, 1.0)
 	U.mesh(model, U.sphere(0.09), Color.WHITE, Vector3(-0.2, 0.95, -0.35))
@@ -131,13 +174,21 @@ func display_name() -> String:
 		return "Cinderling"
 	if kind == "boss":
 		return "Old Snapjaw"
+	if kind == "frost":
+		return "Frostfang"
+	if kind == "alpha":
+		return "Frostfang Alpha"
+	if kind == "storm":
+		return "Stormcrab"
+	if kind == "wisp":
+		return "Marsh Wisp"
 	return "Gloomspike"
 
 
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm":
 		return true
 	return main.is_night
 
@@ -225,9 +276,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	var rest_scale: float = 1.0
-	if kind == "boss":
-		rest_scale = 2.6
+	var rest_scale: float = big
 	model.scale = model.scale.lerp(Vector3.ONE * rest_scale, minf(1.0, 8.0 * delta))
 
 	if stun_timer > 0.0:
