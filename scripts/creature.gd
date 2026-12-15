@@ -306,6 +306,9 @@ func _go(dest: Vector3, move_speed: float, stop_dist: float, delta: float) -> fl
 
 
 func _pick_victim():
+	# Creatures leave Max alone until the tutorial has taught him about them
+	if main.tutorial_step < 5:
+		return null
 	var best = null
 	var best_d: float = 10.0
 	var dog = main.dog

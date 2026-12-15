@@ -405,7 +405,7 @@ func _scatter_shells() -> void:
 		if _is_free(pos, 0.3):
 			spots.append(pos)
 	var taken: Array = main.shells_taken.get(def["id"], [])
-	var shell_color: Color = Color(1.0, 0.75, 0.85)
+	var shell_color: Color = Color(1.0, 0.35, 0.65)
 	if def["grass"].get_luminance() > 0.8:
 		shell_color = Color(0.95, 0.3, 0.55)  # shows up on snow
 	for i in range(spots.size()):
@@ -420,7 +420,8 @@ func _scatter_shells() -> void:
 			# A rare golden shell, worth ten
 			m = U.mesh(shell, U.sphere(0.4), Color(1.0, 0.82, 0.15), Vector3(0, 0.15, 0), Vector3.ZERO, 1.6)
 		else:
-			m = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO, Vector3.ZERO, 0.8)
+			m = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO)
+			m.material_override = U.mat(shell_color, 0.0, true)  # unshaded, so the pink never washes out to white
 		m.scale = Vector3(1.0, 0.6, 0.8)
 		shell_nodes.append(shell)
 

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.8"
+const VERSION = "7.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -69,6 +69,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
 var beetles: int = 0  # Gold Beetles caught
 var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
@@ -316,7 +317,11 @@ func _enter_island(new_id: String) -> void:
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	if tutorial_step < 8:
+		# A short list while Max is learning; the full one is behind H after the tutorial
+		hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark\nP  pause")
+	else:
+		hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
@@ -1002,7 +1007,7 @@ func _update_time(delta: float) -> void:
 
 
 func _update_shells(delta: float) -> void:
-	var got: Array = island.collect_shells(delta, player.global_position, 5.5 if upgrades.has("parrot") else 1.3)
+	var got: Array = island.collect_shells(delta, player.global_position, 5.5 if upgrades.has("parrot") else 1.9)
 	if got.size() > 0:
 		if not shells_taken.has(island_id):
 			shells_taken[island_id] = []
@@ -1071,7 +1076,7 @@ func _tutorial_text() -> String:
 	if tutorial_step == 1:
 		return "Walk over the pink shells to collect them. Each one is worth 1 gold. Grab 5.  (" + str(shells) + "/5)"
 	if tutorial_step == 2:
-		return "Biscuit carries the big treasure. Aim at the Brass Ship Bell up ahead and left-click."
+		return "Biscuit carries the big treasure. Find the Brass Ship Bell under the tall yellow beam, aim the + at it, and left-click."
 	if tutorial_step == 3:
 		return "Biscuit barks ! and points when he smells buried treasure. Follow his nose, aim at the red X, and left-click to dig."
 	if tutorial_step == 4:
@@ -1081,7 +1086,7 @@ func _tutorial_text() -> String:
 	if tutorial_step == 6:
 		return "Try your captain's tricks: right-click throws a clacker that distracts creatures, C makes Biscuit bark so creatures near him go dizzy, and Q whistles Biscuit back."
 	if tutorial_step == 7:
-		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all 10 to clear the cove.  (" + str(island_found()) + "/10)"
+		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all " + str(island_total()) + " to clear the cove.  (" + str(island_found()) + "/" + str(island_total()) + ")"
 	if tutorial_step == 8:
 		return "You're ready to sail, Captain! Go to SHIP CARGO and press E to buy upgrades or set sail for a new island."
 	var left: int = island_total() - island_found()
@@ -1113,8 +1118,18 @@ func _update_tutorial() -> void:
 		support_used = false
 		if tutorial_step == 8:
 			hud.set_help(false)
+			hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 			hud.message("Sailing papers earned! Press H any time to see the controls again.", 6.0)
 	hud.set_hint(_tutorial_text())
+	# A tall yellow beam marks the Brass Ship Bell while the tutorial asks for it
+	if tutorial_step == 2 and (guide_beam == null or not is_instance_valid(guide_beam)):
+		for t in treasures:
+			if is_instance_valid(t) and t.tname == "Brass Ship Bell":
+				guide_beam = U.mesh(island, U.cyl(0.14, 0.14, 18.0), Color(1.0, 0.9, 0.2), t.global_position + Vector3(0, 9.5, 0), Vector3.ZERO, 2.5)
+	elif tutorial_step != 2 and guide_beam != null:
+		if is_instance_valid(guide_beam):
+			guide_beam.queue_free()
+		guide_beam = null
 
 
 func _update_hud() -> void:
@@ -1292,7 +1307,7 @@ func _show_title() -> void:
 			all_count += def["treasures"].size()
 			have += found.get(def["id"], []).size()
 		text += "Welcome back! Rank: " + rank_name(have) + ".  Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
-	text += "Press  E  to play\n\n\n"
+	text += "Press E to play\n\n\n"
 	text += "Explore islands, send Biscuit after treasure,\nhire a crew, and sail to new lands.\n\n"
 	text += "P pauses. Max can name his dog and ship there.\nM turns the music on and off.   Alt+F4 quits.\n\nVersion " + VERSION
 	hud.show_menu(text)
