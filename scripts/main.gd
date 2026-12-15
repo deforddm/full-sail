@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.9"
+const VERSION = "8.10"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1775,7 +1775,7 @@ func big_bark() -> int:
 		return 0
 	bark_cooldown = 12.0
 	support_used = true
-	var bark_reach: float = 10.0
+	var bark_reach: float = 13.0
 	var bark_time: float = 4.0
 	if upgrades.has("bark2"):
 		bark_reach = 18.0
@@ -2284,5 +2284,21 @@ func _selftest() -> void:
 		print("SELFTEST whistle escape ", foe._pick_victim() != dog)
 	else:
 		print("SELFTEST fights back skipped: no creature")
+	# 8.10: the bark counts from Max when Biscuit is far away, and a pack bites Biscuit once at a time
+	if foe != null and is_instance_valid(foe):
+		foe.kind = "frost"
+		foe.stun_timer = 0.0
+		foe.global_position = player.global_position + Vector3(8, 0, 0)
+		dog.global_position = player.global_position + Vector3(-40, 0, 0)
+		dog.state = "follow"
+		bark_cooldown = 0.0
+		print("SELFTEST bark from Max dizzied ", big_bark(), " stun ", foe.stun_timer > 0.0)
+		dog.hp = dog.max_hp
+		dog.hit_recent = 0.0
+		dog.take_hit(1, Vector3.ZERO)
+		dog.take_hit(1, Vector3.ZERO)
+		dog.take_hit(1, Vector3.ZERO)
+		print("SELFTEST pack bites ", dog.max_hp - dog.hp)
+		dog.hp = dog.max_hp
 	print("SELFTEST OK")
 	get_tree().quit()
