@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.4"
+const VERSION = "4.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -61,6 +61,8 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var star_shards: Array = []
+var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
 var pet_cooldown: float = 0.0
@@ -378,6 +380,7 @@ func _process(delta: float) -> void:
 		_update_decoy(delta)
 		_update_restock()
 		_update_crew(delta)
+		_update_stars(delta)
 		var burn = island.in_lava(player.global_position)
 		if burn != null:
 			player.take_hit(1, burn)
@@ -548,6 +551,58 @@ const BADGES = [
 	["Snapjaw's Bane", "chase off Old Snapjaw"],
 	["Legend of the Sea", "find every treasure there is"],
 ]
+
+
+# At night, shooting stars land on the island as star shards worth gold.
+func _update_stars(delta: float) -> void:
+	for i in range(star_shards.size() - 1, -1, -1):
+		var shard = star_shards[i]
+		if not is_instance_valid(shard):
+			star_shards.remove_at(i)
+			continue
+		shard.rotation.y += delta * 2.5
+		if not is_night:
+			star_shards.remove_at(i)
+			shard.queue_free()
+		elif shard.global_position.distance_to(player.global_position) < 1.8:
+			star_shards.remove_at(i)
+			U.sparkle(self, shard.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.4))
+			shard.queue_free()
+			gold += 15
+			sfx.play("coin")
+			hud.message("A star shard!  +15 gold", 2.5)
+	if not is_night:
+		star_timer = 12.0
+		return
+	star_timer -= delta
+	if star_timer <= 0.0 and star_shards.size() < 3:
+		star_timer = 35.0
+		spawn_star()
+
+
+func spawn_star() -> void:
+	if island == null:
+		return
+	var angle: float = rng.randf_range(0.0, TAU)
+	var dist: float = sqrt(rng.randf()) * island_radius * 0.68
+	var shard: Node3D = Node3D.new()
+	shard.position = Vector3(cos(angle) * dist, 0.5, sin(angle) * dist - 4.0)
+	shard.add_to_group("shard")
+	island.add_child(shard)
+	var glow: Color = Color(1.0, 0.95, 0.45)
+	U.mesh(shard, U.box(Vector3(0.9, 0.16, 0.16)), glow, Vector3.ZERO, Vector3(0, 0, 0), 2.0)
+	U.mesh(shard, U.box(Vector3(0.16, 0.9, 0.16)), glow, Vector3.ZERO, Vector3(0, 0, 0), 2.0)
+	U.mesh(shard, U.box(Vector3(0.6, 0.14, 0.14)), glow, Vector3.ZERO, Vector3(0, 0, 45), 2.0)
+	U.mesh(shard, U.box(Vector3(0.6, 0.14, 0.14)), glow, Vector3.ZERO, Vector3(0, 0, -45), 2.0)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = glow
+	light.light_energy = 2.0
+	light.omni_range = 7.0
+	shard.add_child(light)
+	# A tall beam so Max can spot it from far away
+	U.mesh(shard, U.cyl(0.05, 0.05, 14.0), Color(1.0, 0.95, 0.5, 0.35), Vector3(0, 7.0, 0), Vector3.ZERO, 1.5)
+	star_shards.append(shard)
+	hud.message("A shooting star landed on the island! Look for its glow.", 4.0)
 
 
 # A hint that shows only once, the first time it matters.
@@ -1706,6 +1761,8 @@ func _selftest() -> void:
 	_apply_upgrades()
 	print("SELFTEST dog gear level ", dog_level(), " extras ", dog.extras.get_child_count(), " scale ", snappedf(dog.model.scale.x, 0.01))
 	print("SELFTEST tips seen ", tips.keys())
+	spawn_star()
+	print("SELFTEST star shards ", star_shards.size(), " in group ", get_tree().get_nodes_in_group("shard").size())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
