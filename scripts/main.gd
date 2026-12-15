@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.6"
+const VERSION = "4.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -397,6 +397,23 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		# Gamepad basics: Start pauses, D-pad right is the E key, Back opens the log
+		if naming != "":
+			return
+		if event.button_index == JOY_BUTTON_START:
+			if not title_open and (paused or not menu_open):
+				_set_paused(not paused)
+			elif title_open:
+				_use()
+		elif paused:
+			return
+		elif event.button_index == JOY_BUTTON_DPAD_RIGHT or (title_open and event.button_index == JOY_BUTTON_A):
+			_use()
+		elif event.button_index == JOY_BUTTON_BACK and not menu_open:
+			_update_log()
+			hud.toggle_log()
+		return
 	if not (event is InputEventKey):
 		return
 	if not event.pressed or event.echo:
@@ -1020,6 +1037,7 @@ func _show_pause() -> void:
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
 	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
+	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle, RB bark,\nD-pad up snack, down pet, left ride, right use ship; Start pauses. Menus use the keyboard.\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
@@ -1760,6 +1778,14 @@ func _selftest() -> void:
 	print("SELFTEST tips seen ", tips.keys())
 	spawn_star()
 	print("SELFTEST star shards ", star_shards.size(), " in group ", get_tree().get_nodes_in_group("shard").size())
+	for b in [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_BACK, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_START]:
+		var ev: InputEventJoypadButton = InputEventJoypadButton.new()
+		ev.button_index = b
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	print("SELFTEST gamepad buttons handled, paused ", paused, " riding ", player.riding, " scale ", Engine.time_scale)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()

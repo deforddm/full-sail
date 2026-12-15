@@ -99,6 +99,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			main.command_dog()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			main.throw_decoy()
+	elif event is InputEventJoypadButton:
+		if not event.pressed or main.menu_open:
+			return
+		var b: int = event.button_index
+		if b == JOY_BUTTON_X:
+			main.command_dog()
+		elif b == JOY_BUTTON_Y:
+			main.command_crew()
+		elif b == JOY_BUTTON_B:
+			main.throw_decoy()
+		elif b == JOY_BUTTON_LEFT_SHOULDER:
+			main.whistle()
+		elif b == JOY_BUTTON_RIGHT_SHOULDER:
+			main.big_bark()
+		elif b == JOY_BUTTON_DPAD_UP:
+			main.toss_snack()
+		elif b == JOY_BUTTON_DPAD_DOWN:
+			main.pet_dog()
+		elif b == JOY_BUTTON_DPAD_LEFT:
+			main.toggle_ride()
 	elif event is InputEventKey:
 		if not event.pressed or event.echo:
 			return
@@ -128,6 +148,15 @@ func _physics_process(delta: float) -> void:
 		input.x -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		input.x += 1.0
+	# Gamepad: left stick moves, right stick looks
+	var stick: Vector2 = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if stick.length() > 0.25:
+		input += stick
+	var look: Vector2 = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if look.length() > 0.2 and not main.menu_open:
+		var turn: float = 2.6 * delta * float(main.mouse_speed) / 5.0
+		yaw -= look.x * turn
+		pitch = clampf(pitch - look.y * turn * 0.7, -1.2, 0.1)
 	if main.menu_open:
 		input = Vector2.ZERO
 	if input.length() > 1.0:
@@ -135,7 +164,7 @@ func _physics_process(delta: float) -> void:
 
 	var dir: Vector3 = Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
 	var speed: float = WALK_SPEED
-	if Input.is_physical_key_pressed(KEY_SHIFT):
+	if Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5 or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK):
 		speed = SPRINT_SPEED
 	if riding:
 		speed = RIDE_SPEED
@@ -144,7 +173,7 @@ func _physics_process(delta: float) -> void:
 	knock = knock.lerp(Vector3.ZERO, minf(1.0, 6.0 * delta))
 
 	if is_on_floor():
-		if Input.is_physical_key_pressed(KEY_SPACE) and not main.menu_open:
+		if (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)) and not main.menu_open:
 			velocity.y = JUMP_SPEED
 	else:
 		velocity.y -= GRAVITY * delta

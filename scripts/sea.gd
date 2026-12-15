@@ -227,6 +227,14 @@ func _physics_process(delta: float) -> void:
 			thrust = 1.0
 		elif Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 			thrust = -0.35
+	if not main.menu_open:
+		var stick: Vector2 = Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if absf(stick.x) > 0.25:
+			turn -= stick.x
+		if stick.y < -0.25 or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.3:
+			thrust = 1.0
+		elif stick.y > 0.5:
+			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 1.1 * delta
 	boat.rotation.y = heading
