@@ -116,7 +116,7 @@ static func islands() -> Array:
 				["thorn", Vector3(28, 0, -19)], ["thorn", Vector3(-4, 0, -35)], ["gloom", Vector3(-26, 0, -7)],
 				["crab", Vector3(18, 0, 13)],
 			],
-			"signs": [[Vector3(5, 0, 31), "CORAL SHOALS\nCrabs by day,\nGloomspikes by night,\nThornbacks always."]],
+			"signs": [[Vector3(5, 0, 31), "CORAL SHOALS\nDay: Crabs.\nNight: Gloomspikes.\nAlways: Thornbacks."]],
 			"stone_rings": [Vector3(8, 0, -14)],
 			"recruits": [["medic", Vector3(13, 0, 38)]],
 		},

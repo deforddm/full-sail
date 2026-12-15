@@ -17,7 +17,7 @@ var state: String = "follow"
 var target = null
 var carrying = null
 var max_hp: int = BASE_HP
-var carry_speed: float = 4.5
+var carry_speed: float = 5.5
 var hp: int = BASE_HP
 var work_timer: float = 0.0
 var attack_timer: float = 0.0
@@ -48,7 +48,7 @@ func _ready() -> void:
 	if is_helper:
 		max_hp = 3
 		hp = 3
-		carry_speed = 4.0
+		carry_speed = 5.0
 		var coats: Array = [Color(0.2, 0.6, 0.65), Color(0.6, 0.3, 0.6), Color(0.3, 0.6, 0.3),
 			Color(0.75, 0.6, 0.2), Color(0.7, 0.3, 0.3), Color(0.35, 0.4, 0.75)]
 		model = U.person(self, coats[helper_index % coats.size()])
@@ -341,8 +341,8 @@ func _do_follow(delta: float) -> void:
 			col = 1.0
 		var slot: Vector3 = player_pos + back * (2.3 * row) + side * (1.3 * col)
 		var pace: float = RUN_SPEED
-		if dist > 12.0:
-			pace = RUN_SPEED * 1.5
+		if dist > 6.0:
+			pace = RUN_SPEED * 1.5  # keeps up when Max sprints
 		_go(slot, pace, 0.6, delta)
 		return
 	var speed: float = RUN_SPEED

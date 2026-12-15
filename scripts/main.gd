@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.4"
+const VERSION = "8.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1067,6 +1067,18 @@ func _update_target() -> void:
 		if d < best_d and shown_d < 110.0:
 			best_d = d
 			best = n
+	if best == null:
+		# Nothing under the +: standing right next to something is enough to pick it
+		var near_d: float = 5.5
+		for n in nodes:
+			if n.is_queued_for_deletion() or not n.is_targetable():
+				continue
+			if n.has_method("stun") and (not n.is_awake() or n.kind == "goldbug"):
+				continue
+			var nd: float = n.global_position.distance_to(player.global_position)
+			if nd < near_d:
+				near_d = nd
+				best = n
 	current_target = best
 	if best != null:
 		marker.visible = true
@@ -1486,9 +1498,9 @@ func _apply_upgrades() -> void:
 	dog.max_hp = dog.BASE_HP
 	if upgrades.has("train1"):
 		dog.max_hp = 8
-	dog.carry_speed = 4.5
+	dog.carry_speed = 5.5
 	if upgrades.has("train2"):
-		dog.carry_speed = 7.5
+		dog.carry_speed = 8.5
 	dog.max_hp += dog_level() - 1
 	dog.hp = dog.max_hp
 	dog.dress(dog_level())

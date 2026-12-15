@@ -37,7 +37,11 @@ func _draw() -> void:
 				draw_circle(at, 3.0, Color(0.9, 0.15, 0.1) if node.is_awake() else Color(0.45, 0.45, 0.5))
 		elif node.is_targetable():
 			if node.target_kind() == "carry":
-				draw_circle(at, 4.0, Color(1.0, 0.85, 0.1))
+				if node.weight > 0:
+					draw_circle(at, 7.0, Color(0.35, 0.2, 0.0))
+					draw_circle(at, 5.5, Color(1.0, 0.85, 0.1))
+				else:
+					draw_circle(at, 4.0, Color(1.0, 0.85, 0.1))
 			else:
 				draw_line(at - Vector2(4, 4), at + Vector2(4, 4), Color(0.8, 0.1, 0.1), 2.0)
 				draw_line(at - Vector2(4, -4), at + Vector2(4, -4), Color(0.8, 0.1, 0.1), 2.0)
