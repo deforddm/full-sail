@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.3"
+const VERSION = "5.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -55,6 +55,7 @@ var rain_timer: float = 150.0  # seconds until the weather changes
 var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
 var flash: float = 0.0  # lightning brightness on Thunder Reef
 var flash_wait: float = 6.0
+var pearl_timer: float = 8.0
 var is_night: bool = false
 
 # Saved progress
@@ -657,11 +658,22 @@ func _update_stars(delta: float) -> void:
 		shard.rotation.y += delta * 2.5
 		if shard.global_position.distance_to(player.global_position) < 1.8:
 			star_shards.remove_at(i)
-			U.sparkle(self, shard.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.4))
+			var pearl: bool = shard.has_meta("pearl")
+			U.sparkle(self, shard.global_position + Vector3(0, 0.6, 0), Color(0.5, 0.8, 1.0) if pearl else Color(1.0, 0.95, 0.4))
 			shard.queue_free()
-			gold += 15
 			sfx.play("coin")
-			hud.message("A star shard!  +15 gold", 2.5)
+			if pearl:
+				gold += 10
+				hud.message("A rain pearl!  +10 gold", 2.5)
+			else:
+				gold += 15
+				hud.message("A star shard!  +15 gold", 2.5)
+	# Rain pearls plop down while it rains
+	if rain != null and rain.emitting:
+		pearl_timer -= delta
+		if pearl_timer <= 0.0 and star_shards.size() < 4:
+			pearl_timer = 22.0
+			spawn_pearl()
 	if not is_night:
 		star_timer = 12.0
 		return
@@ -669,6 +681,29 @@ func _update_stars(delta: float) -> void:
 	if star_timer <= 0.0 and star_shards.size() < 3:
 		star_timer = 35.0
 		spawn_star()
+
+
+func spawn_pearl() -> void:
+	if island == null:
+		return
+	var angle: float = rng.randf_range(0.0, TAU)
+	var dist: float = sqrt(rng.randf()) * island_radius * 0.68
+	var pearl: Node3D = Node3D.new()
+	pearl.position = Vector3(cos(angle) * dist, 0.5, sin(angle) * dist - 4.0)
+	pearl.add_to_group("shard")
+	pearl.set_meta("pearl", true)
+	island.add_child(pearl)
+	var glow: Color = Color(0.55, 0.85, 1.0)
+	U.mesh(pearl, U.sphere(0.45), glow, Vector3.ZERO, Vector3.ZERO, 2.0)
+	U.mesh(pearl, U.box(Vector3(1.1, 0.08, 0.08)), Color(1, 1, 1), Vector3.ZERO, Vector3.ZERO, 2.0)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.light_color = glow
+	light.light_energy = 2.0
+	light.omni_range = 7.0
+	pearl.add_child(light)
+	U.mesh(pearl, U.cyl(0.05, 0.05, 14.0), Color(0.6, 0.9, 1.0, 0.35), Vector3(0, 7.0, 0), Vector3.ZERO, 1.5)
+	star_shards.append(pearl)
+	tip("pearl", "Rain pearls land while it rains. Look for a pale blue glow and walk over it.")
 
 
 func spawn_star() -> void:
@@ -1881,6 +1916,12 @@ func _selftest() -> void:
 		tutorial_step = 9
 		rain_timer = 0.0
 		await get_tree().create_timer(0.3).timeout
+		var before: int = star_shards.size()
+		var gold0: int = gold
+		spawn_pearl()
+		star_shards[star_shards.size() - 1].global_position = player.global_position
+		await get_tree().create_timer(0.2).timeout
+		print("SELFTEST rain pearl gold +", gold - gold0, " left ", star_shards.size() - before)
 		print("SELFTEST rain started ", rain != null and rain.emitting, " on ", island_id, " amount>0 ", rain_amount > 0.0)
 		rain_timer = 0.0
 		await get_tree().create_timer(0.2).timeout
