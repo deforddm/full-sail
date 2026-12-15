@@ -64,8 +64,14 @@ func _ready() -> void:
 		add_child(cover_node)
 		var mound: MeshInstance3D = U.mesh(cover_node, U.sphere(1.0), Color(0.78, 0.66, 0.42), Vector3(0, 0.0, 0))
 		mound.scale = Vector3(1.0, 0.3, 1.0)
-		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(0.85, 0.1, 0.1), Vector3(0, 0.32, 0), Vector3(0, 45, 0))
-		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(0.85, 0.1, 0.1), Vector3(0, 0.32, 0), Vector3(0, -45, 0))
+		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(1.0, 0.12, 0.1), Vector3(0, 0.32, 0), Vector3(0, 45, 0), 2.5)
+		U.mesh(cover_node, U.box(Vector3(1.3, 0.06, 0.22)), Color(1.0, 0.12, 0.1), Vector3(0, 0.32, 0), Vector3(0, -45, 0), 2.5)
+		var x_glow: OmniLight3D = OmniLight3D.new()
+		x_glow.light_color = Color(1.0, 0.35, 0.25)
+		x_glow.light_energy = 1.2
+		x_glow.omni_range = 4.0
+		x_glow.position.y = 1.2
+		cover_node.add_child(x_glow)
 		cover_node.visible = false
 	elif cover == "boulder":
 		state = "covered"

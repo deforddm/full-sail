@@ -92,7 +92,7 @@ static func islands() -> Array:
 				["thorn", Vector3(3, 0, -54)], ["crab", Vector3(-4, 0, -60)], ["gloom", Vector3(-25, 0, -27)],
 			],
 			"signs": [
-				[Vector3(5, 0, 50), "TANGLE JUNGLE\nThornbacks never sleep.\nBring snacks."],
+				[Vector3(5, 0, 50), "TANGLE JUNGLE\nThornbacks never sleep.\nPress C: Biscuit barks\nthem dizzy. Bring snacks."],
 				[Vector3(-16, 0, -22), "The orchid blooms\nonly at night"],
 			],
 			"stone_rings": [Vector3(-22, 0, -30)],

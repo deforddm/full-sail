@@ -23,6 +23,7 @@ var work_timer: float = 0.0
 var attack_timer: float = 0.0
 var anim_time: float = 0.0
 var sniffing: bool = false
+var hit_recent: float = 0.0  # seconds since a creature last bit him, counted down
 var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
@@ -163,6 +164,7 @@ func take_hit(amount: int, _from_pos: Vector3) -> void:
 	if state == "tired":
 		return
 	hp -= amount
+	hit_recent = 2.5
 	if hp <= 0:
 		hp = 0
 		if carrying != null:
@@ -190,6 +192,8 @@ func status_text() -> String:
 		return "hauling treasure to the ship"
 	if state == "fight":
 		return "fighting"
+	if hit_recent > 0.0:
+		return "under attack! Left-click the creature or whistle with Q"
 	if main.player.riding:
 		return "giving Max a ride"
 	if sniffing:
@@ -239,6 +243,7 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 
 func _physics_process(delta: float) -> void:
 	anim_time += delta
+	hit_recent = maxf(0.0, hit_recent - delta)
 	attack_timer -= delta
 	velocity.x = 0.0
 	velocity.z = 0.0

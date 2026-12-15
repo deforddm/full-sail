@@ -211,7 +211,7 @@ func spawn_hired_otto(pos: Vector3) -> void:
 # The recruit close enough to talk to, or null.
 func recruit_near(pos: Vector3):
 	for c in recruits:
-		if is_instance_valid(c) and c.global_position.distance_to(pos) < 4.5:
+		if is_instance_valid(c) and c.global_position.distance_to(pos) < 7.0:
 			return c
 	return null
 
@@ -357,9 +357,10 @@ func _palm(pos: Vector3) -> void:
 	if def["id"] == "frost":
 		_pine(pos, trunk_h)
 		return
-	U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
+	var trunk: MeshInstance3D = U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
+	trunk.visibility_range_begin = 3.2  # hides when the camera is right against it
 	var shape: CylinderShape3D = CylinderShape3D.new()
-	shape.radius = 0.4
+	shape.radius = 0.3
 	shape.height = trunk_h
 	U.solid(self, shape, pos + Vector3(0, trunk_h * 0.5, 0))
 	for i in range(6):
@@ -367,7 +368,8 @@ func _palm(pos: Vector3) -> void:
 		holder.position = pos + Vector3(0, trunk_h, 0)
 		holder.rotation_degrees = Vector3(0, 60.0 * float(i), 0)
 		add_child(holder)
-		U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), def["leaf"], Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
+		var frond: MeshInstance3D = U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), def["leaf"], Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
+		frond.visibility_range_begin = 3.0
 	U.mesh(self, U.sphere(0.22), Color(0.4, 0.26, 0.12), pos + Vector3(0.25, trunk_h - 0.3, 0.1))
 
 

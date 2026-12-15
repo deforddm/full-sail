@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.1"
+const VERSION = "8.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -385,22 +385,44 @@ func command_crew() -> void:
 	if helpers.size() == 0:
 		hud.message("No deckhands yet. Hire some at the ship.", 2.5)
 		return
-	if current_target == null:
-		hud.message("Aim the + at something first, then press G.", 2.5)
+	var goal = current_target
+	if goal == null:
+		goal = nearest_job()
+	if goal == null:
+		hud.message("Nothing close by for the deckhands. Walk nearer to a treasure or a creature, then press G.", 3.5)
 		return
-	if current_target.has_method("target_kind") and current_target.target_kind() == "carry" and current_target.weight > 0:
+	if goal.has_method("target_kind") and goal.target_kind() == "carry" and goal.weight > 0:
 		hud.message("Too heavy for deckhands alone. Keep them close and left-click to send Biscuit.", 4.0)
 		return
 	var sent: int = 0
 	for h in helpers:
 		if is_instance_valid(h) and h.state == "follow":
-			h.command(current_target)
+			h.command(goal)
 			sent += 1
 	if sent > 0:
 		sfx.play("whistle")
 		hud.message("Go, crew!", 1.5)
 	else:
 		hud.message("The deckhands are all busy or resting.", 2.0)
+
+
+# With nothing under the +, G sends the deckhands to the closest thing they can work on.
+func nearest_job():
+	var best = null
+	var best_d: float = 16.0
+	for n in get_tree().get_nodes_in_group("targetable"):
+		if n.is_queued_for_deletion() or not n.is_targetable():
+			continue
+		if n.has_method("stun"):
+			if not n.is_awake() or n.kind == "goldbug":
+				continue
+		elif n.target_kind() == "carry" and n.weight > 0:
+			continue
+		var d: float = n.global_position.distance_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = n
+	return best
 
 
 func island_total() -> int:
@@ -1052,7 +1074,10 @@ func _update_target() -> void:
 		hud.set_target(best.target_label())
 	else:
 		marker.visible = false
-		if player.global_position.distance_to(cargo_pos) < 7.0 and not menu_open:
+		var near_recruit = island.recruit_near(player.global_position)
+		if near_recruit != null and not menu_open:
+			hud.set_target("Press E to hire " + str(near_recruit.crew_name) + " for " + str(near_recruit.cost) + " gold")
+		elif player.global_position.distance_to(cargo_pos) < 7.0 and not menu_open:
 			hud.set_target("Press E to use the ship")
 		else:
 			hud.set_target("")
@@ -1343,7 +1368,10 @@ func _refresh_menu() -> void:
 		text += "\n[1]  Set sail  (bring 5 treasures aboard first)"
 	if deckhands < crew_slots():
 		menu_items.append("deckhand")
-		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Aim and press G to send them. Have " + str(deckhands) + " of " + str(crew_slots())
+		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Press G to send them. Have " + str(deckhands) + " of " + str(crew_slots()) + ("   HIRED!" if menu_sold.has("deckhand") else "")
+	elif menu_sold.has("deckhand"):
+		menu_items.append("sold")
+		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  HIRED! The ship is full (a bigger ship carries more)"
 	else:
 		text += "\n       Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  (a bigger ship carries more)"
 	var more_later: int = 0
@@ -1408,10 +1436,11 @@ func _menu_choice(index: int) -> void:
 			return
 		gold -= DECKHAND_COST
 		deckhands += 1
+		menu_sold["deckhand"] = true
 		_spawn_helper(deckhands - 1)
 		sfx.play("coin")
 		save_game()
-		hud.message("A deckhand joins! Aim at something and press G to send the deckhands.", 5.0)
+		hud.message("A deckhand joins! Press G near a treasure or creature to send the deckhands.", 5.0)
 		tip("heavy", "some treasure is HEAVY. Biscuit can only lift it while deckhands stand close to Max.")
 		_refresh_menu()
 		return
@@ -2181,5 +2210,13 @@ func _selftest() -> void:
 	var icon: Image = _make_icon()
 	print("SELFTEST icon ", icon.get_width(), "x", icon.get_height(), " sail pixel white ", icon.get_pixel(40, 30).r > 0.9)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
+	# 8.2: G with nothing aimed finds the nearest job; hire reach; Biscuit's attack label
+	current_target = null
+	var job = nearest_job()
+	print("SELFTEST nearest job ", job != null, " hire reach ", island.recruit_near(Vector3(9999, 0, 9999)) == null)
+	dog.hit_recent = 2.5
+	dog.state = "follow"
+	print("SELFTEST dog label ", dog.status_text().begins_with("under attack"))
+	dog.hit_recent = 0.0
 	print("SELFTEST OK")
 	get_tree().quit()

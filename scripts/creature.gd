@@ -17,6 +17,7 @@ var stop_range: float = 1.2
 var alive: bool = true
 var stun_timer: float = 0.0
 var attack_timer: float = 0.0
+var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
 var wander_target: Vector3 = Vector3.ZERO
 var anim_time: float = 0.0
@@ -354,6 +355,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
+	if rest_timer > 0.0 and awake:
+		rest_timer -= delta
+		move_and_slide()
+		return
 	if awake:
 		model.position.y = absf(sin(anim_time * 6.0)) * 0.08
 		var victim = _pick_victim()
@@ -385,6 +390,9 @@ func _physics_process(delta: float) -> void:
 			if d < hit_range and attack_timer <= 0.0:
 				attack_timer = 1.3
 				victim.take_hit(damage, global_position)
+				if victim == main.player:
+					# Gives Max a moment to run or send Biscuit before the next bite
+					rest_timer = 1.6
 		else:
 			wander_timer -= delta
 			if wander_timer <= 0.0:
