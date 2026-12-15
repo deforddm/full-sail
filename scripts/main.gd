@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.1"
+const VERSION = "5.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -50,6 +50,9 @@ var treasures: Array = []
 var time_of_day: float = 0.06
 var day_number: int = 1
 var daylight: float = 1.0
+var rain: CPUParticles3D
+var rain_timer: float = 150.0  # seconds until the weather changes
+var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
 var is_night: bool = false
 
 # Saved progress
@@ -233,6 +236,9 @@ func _update_sky() -> void:
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
 	horizon = horizon.lerp(Color(1.0, 0.55, 0.25), dusk * 0.6)
+	if rain_amount > 0.0:
+		top = top.lerp(Color(0.3, 0.33, 0.38) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
+		horizon = horizon.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
@@ -374,6 +380,7 @@ func _process(delta: float) -> void:
 		save_game()
 	_show_badges(delta)
 	_fireworks(delta)
+	_update_rain(delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
 	_update_time(delta)
 	if mode == "island" and island != null:
@@ -390,6 +397,49 @@ func _process(delta: float) -> void:
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
 	_update_hud()
+
+
+# Rain showers drift over the islands now and then. Thunder Reef is always stormy.
+func _update_rain(delta: float) -> void:
+	if rain == null:
+		rain = CPUParticles3D.new()
+		var drop: BoxMesh = BoxMesh.new()
+		drop.size = Vector3(0.04, 0.7, 0.04)
+		rain.mesh = drop
+		rain.material_override = U.mat(Color(0.75, 0.85, 1.0), 0.0, true)
+		rain.amount = 500
+		rain.lifetime = 0.9
+		rain.local_coords = false
+		rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		rain.emission_box_extents = Vector3(26, 1, 26)
+		rain.direction = Vector3(0.15, -1, 0)
+		rain.spread = 2.0
+		rain.gravity = Vector3(0, -20, 0)
+		rain.initial_velocity_min = 22.0
+		rain.initial_velocity_max = 28.0
+		rain.emitting = false
+		add_child(rain)
+	var on_island: bool = mode == "island" and island != null and player != null and not title_open
+	var want: bool = false
+	if on_island:
+		if island_id == "thunder":
+			want = true
+		elif tutorial_step >= 9 and island_id != "frost" and island_id != "ember":
+			rain_timer -= delta
+			if rain_timer <= 0.0:
+				if rain.emitting:
+					rain_timer = randf_range(170.0, 320.0)
+					rain.emitting = false
+				else:
+					rain_timer = randf_range(40.0, 70.0)
+					rain.emitting = true
+					hud.message("A rain shower rolls in over the island.", 3.0)
+			want = rain.emitting
+	if rain.emitting != want:
+		rain.emitting = want
+	rain_amount = move_toward(rain_amount, 1.0 if want else 0.0, delta * 0.4)
+	if on_island:
+		rain.global_position = player.global_position + Vector3(0, 16, 0)
 
 
 # Save when the window is closed, so shells and gold are never lost.
@@ -1817,6 +1867,14 @@ func _selftest() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 	print("SELFTEST gamepad buttons handled, paused ", paused, " riding ", player.riding, " scale ", Engine.time_scale)
+	if mode == "island":
+		tutorial_step = 9
+		rain_timer = 0.0
+		await get_tree().create_timer(0.3).timeout
+		print("SELFTEST rain started ", rain != null and rain.emitting, " on ", island_id, " amount>0 ", rain_amount > 0.0)
+		rain_timer = 0.0
+		await get_tree().create_timer(0.2).timeout
+		print("SELFTEST rain stopped ", not rain.emitting)
 	if mode == "island":
 		_open_menu()
 		for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
