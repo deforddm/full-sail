@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.2"
+const VERSION = "3.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -871,18 +871,17 @@ func _set_paused(on: bool) -> void:
 
 
 func _show_pause() -> void:
-	var text: String = "P A U S E D\n\n\n"
-	text += "[P]  Back to the adventure\n\n"
-	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n\n"
-	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n\n"
-	text += "[M]  Music on or off\n\n"
-	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size()) + "\n"
+	var text: String = "P A U S E D     (the game saves by itself; Alt+F4 quits)\n"
+	text += "[P]  Back to the adventure\n"
+	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
+	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
+	text += "[M]  Music on or off\n"
+	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
-			text += "[X] " + str(row[0]) + "     "
+			text += "\n[X]  " + str(row[0])
 		else:
-			text += "[  ] " + str(row[0]) + ": " + str(row[1]) + "\n"
-	text += "\nThe game saves by itself when treasure comes aboard.  Alt+F4 quits."
+			text += "\n[  ]  " + str(row[0]) + ": " + str(row[1])
 	hud.log_label.text = text
 	hud.log_panel.visible = true
 	hud._set_world_text_visible(false)

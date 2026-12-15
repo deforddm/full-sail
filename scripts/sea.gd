@@ -82,9 +82,9 @@ func _add_bottles() -> void:
 		var node: Node3D = Node3D.new()
 		node.position = pos
 		add_child(node)
-		U.mesh(node, U.cyl(0.5, 0.9, 2.6), Color(0.3, 0.9, 0.6), Vector3(0, 0.6, 0), Vector3(25, 0, 15), 1.2)
-		U.mesh(node, U.cyl(0.35, 0.35, 0.5), Color(0.6, 0.4, 0.2), Vector3(0.35, 2.0, -0.6), Vector3(25, 0, 15))
-		U.mesh(node, U.sphere(0.5), Color(1.0, 1.0, 0.7), Vector3(0, 5.0, 0), Vector3.ZERO, 3.0)
+		U.mesh(node, U.cyl(0.9, 1.6, 4.6), Color(0.05, 0.6, 0.15), Vector3(0, 1.2, 0), Vector3(25, 0, 15), 0.6)
+		U.mesh(node, U.cyl(0.6, 0.6, 0.9), Color(0.6, 0.4, 0.2), Vector3(0.6, 3.6, -1.0), Vector3(25, 0, 15))
+		U.mesh(node, U.sphere(1.0), Color(1.0, 1.0, 0.6), Vector3(0, 8.0, 0), Vector3.ZERO, 3.0)
 		bottle_nodes.append([node, def])
 
 
@@ -157,11 +157,15 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 				seg.position.y = sin(bob * 3.0 + float(seg.get_meta("j")) * 0.9) * 0.8
 		if bite_cooldown <= 0.0 and node.position.distance_to(ship_pos) < 11.0:
 			bite_cooldown = 5.0
-			speed_now = -max_speed * 0.6
+			speed_now = -max_speed * 0.8
+			var away: Vector3 = ship_pos - node.position
+			away.y = 0.0
+			boat.position += away.normalized() * 14.0
+			U.sparkle(self, ship_pos + Vector3(0, 3.0, 0), Color(1.0, 0.4, 0.3))
 			var lost: int = mini(10, main.gold)
 			main.gold -= lost
 			main.sfx.play("hit")
-			main.hud.message("A sea serpent snapped at the hull!  -" + str(lost) + " gold. Steer around it!", 4.0)
+			main.hud.message("A sea serpent snapped at the hull!  -" + str(lost) + " gold. Steer around it!", 7.0)
 
 
 func _clear_of_islands(pos: Vector3, pad: float) -> bool:
@@ -254,7 +258,7 @@ func _physics_process(delta: float) -> void:
 		var b: Node3D = bottle_nodes[i][0]
 		b.position.y = sin(bob * 1.5 + float(i)) * 0.4
 		b.rotation.y = bob * 0.8
-		if b.position.distance_to(pos) < 10.0:
+		if Vector2(b.position.x - pos.x, b.position.z - pos.z).length() < 17.0:
 			take_bottle(i)
 	for i in range(crates.size() - 1, -1, -1):
 		var crate: MeshInstance3D = crates[i]
