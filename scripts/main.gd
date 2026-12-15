@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.11"
+const VERSION = "8.12"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -327,7 +327,7 @@ func _enter_island(new_id: String) -> void:
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
-	tip("map", "the round map in the corner shows treasure as gold dots, dig spots as red crosses, and awake creatures as red dots.")
+	tip("map", "the round map in the corner shows treasure as gold dots, dig spots as red crosses, awake creatures as red dots, and a boss as a big red dot with a gold ring.")
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
 
@@ -1708,6 +1708,9 @@ func add_gold(amount: int, text: String) -> void:
 
 
 func command_dog() -> void:
+	if current_target == null:
+		# A click with nothing under the + still sends Biscuit to the closest job
+		current_target = nearest_job()
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
 		return

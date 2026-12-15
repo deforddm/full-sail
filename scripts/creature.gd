@@ -392,6 +392,9 @@ func _physics_process(delta: float) -> void:
 				attack_timer = 1.3
 				if victim == main.player:
 					victim.take_hit(damage, global_position, display_name())
+					# Biscuit stands up for Max
+					if main.dog != null and main.dog.has_method("fight_back"):
+						main.dog.fight_back(self)
 				else:
 					victim.take_hit(damage, global_position)
 				if victim == main.player:
