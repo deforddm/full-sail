@@ -65,6 +65,12 @@ func _build_hazards() -> void:
 			var pr: float = pool[1]
 			U.mesh(self, U.cyl(pr, pr, 0.12), Color(0.95, 0.16, 0.0), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 0.9)
 			U.mesh(self, U.cyl(pr + 0.5, pr + 0.5, 0.08), Color(0.12, 0.1, 0.1), pos + Vector3(0, 0.0, 0))
+			# A rim of black rocks, so the edge shows even with the camera low behind Max
+			var stones: int = int(pr * 5.0) + 6
+			for si in range(stones):
+				var sa: float = TAU * float(si) / float(stones)
+				var sh: float = 0.35 + 0.25 * absf(sin(float(si) * 2.3))
+				U.mesh(self, U.box(Vector3(0.55, sh, 0.45)), Color(0.1, 0.08, 0.08), pos + Vector3(cos(sa) * (pr + 0.35), sh * 0.5, sin(sa) * (pr + 0.35)), Vector3(0, -rad_to_deg(sa), 0))
 			var glow: OmniLight3D = OmniLight3D.new()
 			glow.light_color = Color(1.0, 0.25, 0.05)
 			glow.light_energy = 1.5
@@ -76,10 +82,10 @@ func _build_hazards() -> void:
 
 
 # True when a position is standing in lava.
-func in_lava(pos: Vector3):
+func in_lava(pos: Vector3, margin: float = 0.0):
 	for pool in lava:
 		var center: Vector3 = pool[0]
-		if Vector2(pos.x - center.x, pos.z - center.z).length() < float(pool[1]) and pos.y < 0.6:
+		if Vector2(pos.x - center.x, pos.z - center.z).length() < float(pool[1]) + margin and pos.y < 0.6:
 			return center
 	return null
 

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.6"
+const VERSION = "8.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -28,6 +28,7 @@ var menu_open: bool = false
 var title_open: bool = false
 var menu_items: Array = []
 var menu_cursor: int = 0
+var lava_warned: float = 0.0  # seconds until the next lava warning may show
 var menu_sold: Dictionary = {}  # upgrades bought since the ship menu was opened
 var pad_used: bool = false  # the menu shows a cursor once a gamepad is used
 var erase_armed: bool = false
@@ -458,6 +459,10 @@ func _process(delta: float) -> void:
 		var burn = island.in_lava(player.global_position)
 		if burn != null:
 			player.take_hit(1, burn, "lava")
+		elif lava_warned <= 0.0 and island.in_lava(player.global_position, 2.2) != null:
+			lava_warned = 8.0
+			hud.message("Hot! Lava right there. Do not step past the black rocks!", 2.5)
+		lava_warned = maxf(0.0, lava_warned - delta)
 		_update_tutorial()
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
