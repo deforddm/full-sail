@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.9"
+const VERSION = "8.0"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1007,7 +1007,7 @@ func _update_time(delta: float) -> void:
 
 
 func _update_shells(delta: float) -> void:
-	var got: Array = island.collect_shells(delta, player.global_position, 5.5 if upgrades.has("parrot") else 1.9)
+	var got: Array = island.collect_shells(delta, player.global_position, 5.5 if upgrades.has("parrot") else 2.4)
 	if got.size() > 0:
 		if not shells_taken.has(island_id):
 			shells_taken[island_id] = []
@@ -1037,7 +1037,11 @@ func _update_target() -> void:
 		if cam.is_position_behind(p):
 			continue
 		var d: float = cam.unproject_position(p).distance_to(center)
-		if d < best_d:
+		var shown_d: float = d
+		# An awake creature wins over the treasure it guards, so a click near both sends Biscuit to fight
+		if d < 110.0 and n.has_method("stun") and n.is_awake() and n.kind != "goldbug":
+			d *= 0.4
+		if d < best_d and shown_d < 110.0:
 			best_d = d
 			best = n
 	current_target = best
@@ -1125,7 +1129,7 @@ func _update_tutorial() -> void:
 	if tutorial_step == 2 and (guide_beam == null or not is_instance_valid(guide_beam)):
 		for t in treasures:
 			if is_instance_valid(t) and t.tname == "Brass Ship Bell":
-				guide_beam = U.mesh(island, U.cyl(0.14, 0.14, 18.0), Color(1.0, 0.9, 0.2), t.global_position + Vector3(0, 9.5, 0), Vector3.ZERO, 2.5)
+				guide_beam = U.mesh(island, U.cyl(0.4, 0.4, 22.0), Color(1.0, 0.9, 0.2), t.global_position + Vector3(0, 11.5, 0), Vector3.ZERO, 2.5)
 	elif tutorial_step != 2 and guide_beam != null:
 		if is_instance_valid(guide_beam):
 			guide_beam.queue_free()

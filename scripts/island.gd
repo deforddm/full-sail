@@ -318,7 +318,8 @@ func _scatter_decor() -> void:
 		elif id == "jungle" and pick < 0.3:
 			_mushroom(pos, size, Color(0.9, 0.25, 0.2), 0.0)
 		else:
-			_flower(pos, size, Color.from_hsv(pick, 0.75, 1.0))
+			# Orange through blue only: pink is kept for the shells
+			_flower(pos, size, Color.from_hsv(0.07 + pick * 0.58, 0.75, 1.0))
 
 
 func _flower(pos: Vector3, size: float, petal: Color) -> void:

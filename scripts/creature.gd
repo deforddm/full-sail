@@ -321,7 +321,8 @@ func _pick_victim():
 		if dd < best_d and dog.global_position.distance_to(home) < 18.0:
 			best = dog
 			best_d = dd
-	if player != null:
+	# During the crab lesson the creatures only tussle with Biscuit, never Max
+	if player != null and main.tutorial_step >= 7:
 		var pd: float = global_position.distance_to(player.global_position)
 		if pd < best_d and player.global_position.distance_to(home) < 18.0:
 			best = player

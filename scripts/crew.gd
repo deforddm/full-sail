@@ -53,6 +53,9 @@ func _process(_delta: float) -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var at: Vector2 = cam.unproject_position(sign_label.global_position)
 	var over_list: bool = main.hud.help_shown and at.x > size.x * 0.42 and at.y < size.y * 0.55
+	# ... or over the status lines in the top left
+	if at.x < size.x * 0.42 and at.y < size.y * 0.32:
+		over_list = true
 	sign_label.modulate.a = 0.0 if over_list else 1.0
 	sign_label.outline_modulate.a = sign_label.modulate.a
 
