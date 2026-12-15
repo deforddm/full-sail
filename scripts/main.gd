@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.2"
+const VERSION = "4.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -61,6 +61,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var autosave_timer: float = 0.0
 var pet_cooldown: float = 0.0
 var pets: int = 0
 var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
@@ -359,6 +360,10 @@ func _process(delta: float) -> void:
 	water_time += delta
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	pet_cooldown = maxf(0.0, pet_cooldown - delta)
+	autosave_timer += delta
+	if autosave_timer >= 60.0 and not title_open:
+		autosave_timer = 0.0
+		save_game()
 	_show_badges(delta)
 	_fireworks(delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
@@ -376,6 +381,12 @@ func _process(delta: float) -> void:
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
 	_update_hud()
+
+
+# Save when the window is closed, so shells and gold are never lost.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and hud != null and player != null and not title_open:
+		save_game()
 
 
 func _unhandled_input(event: InputEvent) -> void:

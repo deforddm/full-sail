@@ -67,19 +67,22 @@ func dress(level: int) -> void:
 	var gold: Color = Color(1.0, 0.82, 0.15)
 	if level >= 2:
 		# A gold tag on the bandana
-		U.mesh(extras, U.sphere(0.07), gold, Vector3(0, 0.7, -0.5), Vector3.ZERO, 0.8)
+		U.mesh(extras, U.sphere(0.12), gold, Vector3(0, 0.64, -0.5), Vector3.ZERO, 0.8)
 	if level >= 3:
 		# Spiked collar studs
 		for x in [-0.2, 0.0, 0.2]:
-			U.mesh(extras, U.cyl(0.0, 0.04, 0.1), Color(0.85, 0.85, 0.9), Vector3(x, 0.88, -0.42))
+			U.mesh(extras, U.cyl(0.0, 0.07, 0.18), Color(0.92, 0.92, 1.0), Vector3(x, 0.92, -0.42), Vector3.ZERO, 0.5)
 	if level >= 4:
 		# A little blue cape
 		U.mesh(extras, U.box(Vector3(0.52, 0.04, 0.8)), Color(0.15, 0.3, 0.8), Vector3(0, 0.85, 0.1))
+		U.mesh(extras, U.box(Vector3(0.04, 0.34, 0.8)), Color(0.15, 0.3, 0.8), Vector3(-0.27, 0.7, 0.1))
+		U.mesh(extras, U.box(Vector3(0.04, 0.34, 0.8)), Color(0.15, 0.3, 0.8), Vector3(0.27, 0.7, 0.1))
+		U.mesh(extras, U.box(Vector3(0.5, 0.04, 0.3)), Color(0.15, 0.3, 0.8), Vector3(0, 0.78, 0.6), Vector3(-35, 0, 0))
 	if level >= 5:
 		# A captain's hat
 		U.mesh(extras, U.cyl(0.24, 0.24, 0.05), Color(0.1, 0.1, 0.2), Vector3(0, 1.2, -0.6))
 		U.mesh(extras, U.cyl(0.14, 0.16, 0.14), Color(0.1, 0.1, 0.2), Vector3(0, 1.28, -0.6))
-		U.mesh(extras, U.sphere(0.04), gold, Vector3(0, 1.28, -0.75), Vector3.ZERO, 0.8)
+		U.mesh(extras, U.sphere(0.07), gold, Vector3(0, 1.28, -0.77), Vector3.ZERO, 0.8)
 	if level >= 6:
 		# Golden paws
 		for x in [-0.18, 0.18]:
