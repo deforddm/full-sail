@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.6"
+const VERSION = "7.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -104,8 +104,32 @@ var current_target = null
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
+# The window and taskbar icon: a little ship drawn in code (there are no art files).
+func _make_icon() -> Image:
+	var img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.25, 0.6, 0.95))
+	for y in range(64):
+		for x in range(64):
+			var c = null
+			if y >= 50:
+				c = Color(0.1, 0.35, 0.75)  # sea
+			if y >= 40 and y < 52 and x >= 10 + (y - 40) and x <= 54 - (y - 40):
+				c = Color(0.5, 0.3, 0.15)  # hull
+			if x >= 30 and x <= 32 and y >= 8 and y < 40:
+				c = Color(0.3, 0.2, 0.1)  # mast
+			if y >= 10 and y < 37 and x > 33 and x <= 33 + (y - 10) * 0.7:
+				c = Color(1.0, 1.0, 0.95)  # main sail
+			if y >= 16 and y < 37 and x < 29 and x >= 29 - (y - 16) * 0.6:
+				c = Color(0.95, 0.85, 0.3)  # small golden sail
+			if c != null:
+				img.set_pixel(x, y, c)
+	return img
+
+
 func _ready() -> void:
 	rng.seed = 2026
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.set_icon(_make_icon())
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var selftest: bool = args.has("--selftest")
 	var start_at: String = ""
@@ -2125,6 +2149,8 @@ func _selftest() -> void:
 	await get_tree().create_timer(0.5).timeout
 	save_game()
 	print("SELFTEST after recovery main ok ", typeof(_read_save(save_path)) == TYPE_DICTIONARY, " backup ok ", typeof(_read_save(save_path + ".bak")) == TYPE_DICTIONARY)
+	var icon: Image = _make_icon()
+	print("SELFTEST icon ", icon.get_width(), "x", icon.get_height(), " sail pixel white ", icon.get_pixel(40, 30).r > 0.9)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
