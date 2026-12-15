@@ -140,11 +140,11 @@ static func swing(limbs: Array, time: float, amount: float) -> void:
 # A one-off burst of glowing sparkles.
 static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	var bit: SphereMesh = sphere(0.09)
+	var bit: SphereMesh = sphere(0.13)
 	bit.radial_segments = 6
 	bit.rings = 3
 	p.mesh = bit
-	p.material_override = mat(color, 3.0)
+	p.material_override = mat(color, 0.6, true)  # unshaded so the colour stays true
 	p.amount = 28
 	p.lifetime = 1.0
 	p.one_shot = true
