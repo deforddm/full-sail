@@ -256,13 +256,18 @@ func _random_spot(max_radius: float) -> Vector3:
 	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
 
 
+# A clear strip running inland from the landing, so walking straight ahead never hits a rock.
+func _in_landing_lane(pos: Vector3) -> bool:
+	return absf(pos.x) < 3.5 and pos.z > radius - 32.0
+
+
 func _scatter_scenery() -> void:
 	var placed: int = 0
 	var tries: int = 0
 	while placed < int(def["trees"]) and tries < 2000:
 		tries += 1
 		var pos: Vector3 = _random_spot(radius - 3.0)
-		if not _is_free(pos, 1.5):
+		if not _is_free(pos, 1.5) or _in_landing_lane(pos):
 			continue
 		_palm(pos)
 		reserved.append([pos, 2.0])
@@ -272,7 +277,7 @@ func _scatter_scenery() -> void:
 	while placed < int(def["rocks"]) and tries < 2000:
 		tries += 1
 		var pos2: Vector3 = _random_spot(radius - 5.0)
-		if not _is_free(pos2, 2.2):
+		if not _is_free(pos2, 2.2) or _in_landing_lane(pos2):
 			continue
 		_rock(pos2, rng.randf_range(0.7, 1.6))
 		reserved.append([pos2, 2.5])

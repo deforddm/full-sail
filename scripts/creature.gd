@@ -116,8 +116,14 @@ func _ready() -> void:
 			U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 1.0, 0.7), Vector3(cos(sa) * 0.55, 1.0 + sin(sa) * 0.55, 0), Vector3(0, 0, rad_to_deg(sa) - 90.0), 3.0)
 		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(-0.16, 1.06, -0.4))
 		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(0.16, 1.06, -0.4))
-		big = 2.6
-		model.scale = Vector3(2.6, 2.6, 2.6)
+		big = 3.4
+		model.scale = Vector3(3.4, 3.4, 3.4)
+		var aura: OmniLight3D = OmniLight3D.new()
+		aura.light_color = star_gold
+		aura.light_energy = 3.0
+		aura.omni_range = 12.0
+		aura.position.y = 3.0
+		add_child(aura)
 	elif kind == "wisp":
 		hp = 3
 		speed = 9.0
@@ -256,7 +262,8 @@ func target_label() -> String:
 	var extra: String = ""
 	if not is_awake():
 		extra = " (asleep)"
-	return display_name() + extra + "  -  left-click: send Biscuit to fight"
+	var shown: String = display_name()
+	return shown.left(1).to_upper() + shown.substr(1) + extra + "  -  left-click: send Biscuit to fight"
 
 
 func reach() -> float:
