@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.18"
+const VERSION = "8.19"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -224,6 +224,8 @@ func _ready() -> void:
 				upgrades[a.substr(6)] = true
 				_apply_upgrades()
 		_enter_island(start_at)
+		if args.has("--autoplay"):
+			_autoplay()
 
 
 # ---------------------------------------------------------------- sky
@@ -2032,6 +2034,99 @@ func on_creature_defeated(creature) -> void:
 		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 8.0, 6.0)
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
+
+
+# ---------------------------------------------------------------- autoplay test
+
+# Run with:  FullSail.exe -- --start=<island> --autoplay
+# The game plays itself the way a child would (walk to the boss or the nearest treasure, bark,
+# click, send the crew, toss snacks), prints a line a second, and saves a picture every few
+# seconds to user://shots. It needs no keyboard, mouse or window focus.
+func _autoplay() -> void:
+	await get_tree().create_timer(1.0).timeout
+	deckhands = crew_slots()
+	for i in range(helpers.size(), deckhands):
+		_spawn_helper(i)
+	var shots: bool = DisplayServer.get_name() != "headless"
+	if shots:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	var t: float = 0.0
+	var shot: int = 0
+	var start_found: int = total_found()
+	var knocked: int = 0
+	var last_hearts: int = player.hearts
+	var ending_seen: bool = false
+	while t < 170.0:
+		await get_tree().create_timer(0.5).timeout
+		t += 0.5
+		if mode != "island":
+			break
+		if title_open:
+			if not ending_seen:
+				ending_seen = true
+				print("AUTOPLAY ending screen shown at ", t)
+				if shots:
+					await get_tree().create_timer(1.0).timeout
+					get_viewport().get_texture().get_image().save_png("user://shots/auto_ending.png")
+			_close_menu()
+			continue
+		if player.hearts > last_hearts + 1:
+			knocked += 1
+		last_hearts = player.hearts
+		var boss = null
+		var danger = null
+		var danger_d: float = 9.0
+		for n in get_tree().get_nodes_in_group("targetable"):
+			if not n.has_method("stun") or not n.alive or n.kind == "goldbug":
+				continue
+			if n.big > 1.6:
+				boss = n
+			var nd: float = n.global_position.distance_to(player.global_position)
+			if n.is_awake() and nd < danger_d:
+				danger_d = nd
+				danger = n
+		var goal = boss
+		if goal == null:
+			var best_d: float = 9999.0
+			for tr in treasures:
+				if not is_instance_valid(tr) or tr.state == "delivered" or tr.state == "carried":
+					continue
+				if tr.night_only and not is_night:
+					continue
+				var td: float = tr.global_position.distance_to(player.global_position)
+				if td < best_d:
+					best_d = td
+					goal = tr
+		if goal != null and goal.global_position.distance_to(player.global_position) > 5.0:
+			player.auto_to = goal.global_position
+		else:
+			player.auto_to = null
+		if danger != null and bark_cooldown <= 0.0:
+			big_bark()
+		if dog.state == "tired" and snacks > 0:
+			toss_snack()
+		if int(t * 2.0) % 4 == 0:
+			var pick = danger
+			if boss != null and boss.global_position.distance_to(player.global_position) < 14.0:
+				pick = boss
+			if pick == null and goal != null and goal.global_position.distance_to(player.global_position) < 12.0:
+				pick = goal
+			if pick != null and (dog.state == "follow" or dog.target != pick):
+				current_target = pick
+				if dog.state == "follow":
+					command_dog()
+				if pick.has_method("stun"):
+					command_crew()
+		if int(t * 2.0) % 2 == 0:
+			var boss_text: String = "none"
+			if boss != null:
+				boss_text = str(boss.hp) + "/" + str(boss.full_hp) + " at " + str(int(boss.global_position.distance_to(player.global_position))) + "m"
+			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " msg=", hud.message_label.text.left(70))
+		if shots and int(t * 2.0) % 8 == 0:
+			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
+			shot += 1
+	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen)
+	get_tree().quit()
 
 
 # ---------------------------------------------------------------- self test

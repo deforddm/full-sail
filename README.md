@@ -57,3 +57,7 @@ and swaps the pack for this project's files. The runtime used is the one inside
 `FullSail.exe --headless -- --selftest` runs through the game and prints `SELFTEST` lines,
 ending with `SELFTEST OK`. `-- --start=<island id or sea>` jumps straight to a place using
 a separate test save.
+
+## Self-playing test
+
+`FullSail.exe -- --start=<island> --autoplay` (add `--own=<id>` as needed) makes the game play itself for up to 170 seconds: Max walks to the boss or the nearest treasure, barks, sends Biscuit and the crew, and tosses snacks. It prints one `AUTOPLAY` line a second and ends with `AUTOPLAY END`. When run with a window it also saves pictures to `user://shots`. It needs no keyboard, mouse or window focus, and works with `--headless` too (no pictures then).

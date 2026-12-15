@@ -20,6 +20,7 @@ var parrot_time: float = 0.0
 var yaw: float = 0.0
 var pitch: float = -0.35
 var hearts: int = 3
+var auto_to = null  # test autoplay: a Vector3 to walk toward, or null
 var invuln: float = 0.0
 var last_cause: String = ""  # what hurt Max last, for the knock-out message
 var knock: Vector3 = Vector3.ZERO
@@ -207,6 +208,13 @@ func _physics_process(delta: float) -> void:
 		input = input.normalized()
 
 	var dir: Vector3 = Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+	if auto_to != null and not main.menu_open:
+		var away_to: Vector3 = auto_to - global_position
+		away_to.y = 0.0
+		if away_to.length() > 0.5:
+			dir = away_to.normalized()
+			yaw = lerp_angle(yaw, atan2(-dir.x, -dir.z), minf(1.0, 3.0 * delta))
+			pitch = -0.35
 	var speed: float = WALK_SPEED
 	if Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5 or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK):
 		speed = SPRINT_SPEED
