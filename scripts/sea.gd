@@ -20,6 +20,9 @@ var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
 var bite_cooldown: float = 0.0
 var bob: float = 0.0
+var sunk: Node3D  # a glittering spot where a sunken chest can be hauled up
+var sunk_wait: float = 0.0
+var crate_wait: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -63,6 +66,36 @@ func _ready() -> void:
 			crates.append(crate)
 	_add_sea_life()
 	_add_bottles()
+	_add_sunk()
+
+
+# A ring of golden bubbles marks a sunken chest. It moves somewhere new after each haul.
+func _add_sunk() -> void:
+	sunk = Node3D.new()
+	add_child(sunk)
+	for i in range(8):
+		var a: float = TAU * float(i) / 8.0
+		var bubble: MeshInstance3D = U.mesh(sunk, U.sphere(0.9), Color(1.0, 0.85, 0.2), Vector3(cos(a) * 5.0, 0, sin(a) * 5.0), Vector3.ZERO, 2.5)
+		bubble.set_meta("a", a)
+	U.mesh(sunk, U.cyl(0.25, 0.25, 9.0), Color(1.0, 0.9, 0.4), Vector3(0, 4.5, 0), Vector3.ZERO, 2.5)
+	_move_sunk()
+
+
+func _move_sunk() -> void:
+	for tries in range(60):
+		var a: float = randf_range(0.0, TAU)
+		var d: float = randf_range(120.0, 460.0)
+		var pos: Vector3 = Vector3(cos(a) * d, 0, sin(a) * d)
+		if _clear_of_islands(pos, 45.0) and (boat == null or pos.distance_to(boat.position) > 110.0):
+			sunk.position = pos
+			break
+	sunk.visible = true
+
+
+func haul_sunk() -> void:
+	sunk.visible = false
+	sunk_wait = 45.0
+	main.add_gold(30, "Hauled up a sunken chest: +30 gold! Watch for more golden bubbles.")
 
 
 # One message in a bottle per island. Each tells Max where a secret treasure is buried.
@@ -288,6 +321,26 @@ func _physics_process(delta: float) -> void:
 			crates.remove_at(i)
 			crate.queue_free()
 			main.add_gold(8, "Fished a floating crate out of the sea: +8 gold!")
+	# New crates drift in, so the sea never runs dry
+	if crates.size() < 10:
+		crate_wait += delta
+		if crate_wait > 25.0:
+			crate_wait = 0.0
+			var ca: float = randf_range(0.0, TAU)
+			var cpos: Vector3 = pos + Vector3(cos(ca), 0, sin(ca)) * randf_range(130.0, 220.0)
+			if _clear_of_islands(cpos, 25.0) and Vector2(cpos.x, cpos.z).length() < 540.0:
+				crates.append(U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), cpos, Vector3(10, 30, 8)))
+	if sunk.visible:
+		for bubble in sunk.get_children():
+			if bubble.has_meta("a"):
+				bubble.position.y = sin(bob * 2.0 + float(bubble.get_meta("a")) * 2.0) * 0.5
+		sunk.rotation.y = bob * 0.5
+		if Vector2(sunk.position.x - pos.x, sunk.position.z - pos.z).length() < 13.0:
+			haul_sunk()
+	else:
+		sunk_wait -= delta
+		if sunk_wait <= 0.0:
+			_move_sunk()
 
 
 # A simple spoken chart: where each island is from the ship.
