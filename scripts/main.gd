@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.5"
+const VERSION = "7.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1490,9 +1490,13 @@ func save_game() -> void:
 		return
 	var save_name: String = save_path.get_file()
 	if dir.file_exists(save_name):
-		if dir.file_exists(save_name + ".bak"):
-			dir.remove(save_name + ".bak")
-		dir.rename(save_name, save_name + ".bak")
+		# Only a good save becomes the backup; a broken one is thrown away
+		if typeof(_read_save(save_path)) == TYPE_DICTIONARY:
+			if dir.file_exists(save_name + ".bak"):
+				dir.remove(save_name + ".bak")
+			dir.rename(save_name, save_name + ".bak")
+		else:
+			dir.remove(save_name)
 	if dir.rename(save_name + ".new", save_name) != OK:
 		# Could not swap: write the save directly, as before
 		var direct: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
@@ -1507,9 +1511,12 @@ func _read_save(path: String):
 	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return null
-	var parsed = JSON.parse_string(f.get_as_text())
+	var reader: JSON = JSON.new()
+	var ok: bool = reader.parse(f.get_as_text()) == OK
 	f.close()
-	return parsed
+	if not ok:
+		return null
+	return reader.data
 
 
 func load_game() -> void:
@@ -2117,6 +2124,7 @@ func _selftest() -> void:
 	_enter_island("cove")
 	await get_tree().create_timer(0.5).timeout
 	save_game()
+	print("SELFTEST after recovery main ok ", typeof(_read_save(save_path)) == TYPE_DICTIONARY, " backup ok ", typeof(_read_save(save_path + ".bak")) == TYPE_DICTIONARY)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
