@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.19"
+const VERSION = "8.20"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2056,6 +2056,10 @@ func _autoplay() -> void:
 	var knocked: int = 0
 	var last_hearts: int = player.hearts
 	var ending_seen: bool = false
+	var last_pos: Vector3 = player.global_position
+	var stuck_time: float = 0.0
+	var dodge_left: float = 0.0
+	var dodge_side: float = 1.0
 	while t < 170.0:
 		await get_tree().create_timer(0.5).timeout
 		t += 0.5
@@ -2097,10 +2101,27 @@ func _autoplay() -> void:
 				if td < best_d:
 					best_d = td
 					goal = tr
-		if goal != null and goal.global_position.distance_to(player.global_position) > 5.0:
-			player.auto_to = goal.global_position
+		# Walk round whatever is in the way: when Max stops making progress, step sideways for a bit
+		if dodge_left > 0.0:
+			dodge_left -= 0.5
+		elif goal != null and goal.global_position.distance_to(player.global_position) > 5.0:
+			if player.global_position.distance_to(last_pos) < 0.6:
+				stuck_time += 0.5
+			else:
+				stuck_time = 0.0
+			if stuck_time >= 1.5:
+				stuck_time = 0.0
+				dodge_left = 2.5
+				dodge_side = -dodge_side
+				var ahead: Vector3 = goal.global_position - player.global_position
+				ahead.y = 0.0
+				ahead = ahead.normalized()
+				player.auto_to = player.global_position + Vector3(-ahead.z, 0, ahead.x) * 12.0 * dodge_side - ahead * 3.0
+			else:
+				player.auto_to = goal.global_position
 		else:
 			player.auto_to = null
+		last_pos = player.global_position
 		if danger != null and bark_cooldown <= 0.0:
 			big_bark()
 		if dog.state == "tired" and snacks > 0:
@@ -2121,7 +2142,7 @@ func _autoplay() -> void:
 			var boss_text: String = "none"
 			if boss != null:
 				boss_text = str(boss.hp) + "/" + str(boss.full_hp) + " at " + str(int(boss.global_position.distance_to(player.global_position))) + "m"
-			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " msg=", hud.message_label.text.left(70))
+			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " msg=", hud.message_label.text.replace("\n", " ").left(90))
 		if shots and int(t * 2.0) % 8 == 0:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
