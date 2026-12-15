@@ -52,7 +52,7 @@ func _ready() -> void:
 		_build_ember()
 	elif kind == "goldbug":
 		hp = 1
-		speed = 7.5
+		speed = 8.8
 		_build_crab(Color(1.0, 0.8, 0.1))
 		big = 0.9
 		var glow: OmniLight3D = OmniLight3D.new()
@@ -330,7 +330,7 @@ func _physics_process(delta: float) -> void:
 		if kind == "goldbug":
 			# Never fights: scurries away from Max and Biscuit
 			var scare = null
-			var scare_d: float = 10.0
+			var scare_d: float = 15.0
 			for who in [main.player, main.dog]:
 				if who != null and global_position.distance_to(who.global_position) < scare_d:
 					scare = who
