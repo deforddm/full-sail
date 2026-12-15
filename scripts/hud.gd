@@ -148,6 +148,9 @@ func _process(delta: float) -> void:
 		_show_message(next[0], next[1])
 
 
+var message_min: float = 1.6  # how long the message on screen is safe from being replaced
+
+
 func set_stats(text: String) -> void:
 	stats_label.text = n(text)
 
@@ -171,7 +174,7 @@ func message(text: String, seconds: float = 3.0) -> void:
 		if message_label.text == shown:
 			message_timer = maxf(message_timer, seconds)
 			return
-		if message_age < MESSAGE_MIN or message_queue.size() > 0:
+		if message_age < message_min or message_queue.size() > 0:
 			for row in message_queue:
 				if row[0] == shown:
 					return
@@ -188,7 +191,14 @@ func message_now(text: String, seconds: float = 3.0) -> void:
 	_show_message(n(text), seconds)
 
 
+# A big moment: stays up for at least hold seconds before the next message may replace it.
+func message_hold(text: String, seconds: float, hold: float) -> void:
+	message_now(text, seconds)
+	message_min = hold
+
+
 func _show_message(shown: String, seconds: float) -> void:
+	message_min = MESSAGE_MIN
 	message_label.text = shown
 	message_timer = seconds
 	message_age = 0.0

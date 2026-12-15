@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.14"
+const VERSION = "8.15"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -391,6 +391,9 @@ func command_crew() -> void:
 		goal = nearest_job()
 	if goal == null:
 		hud.message("Nothing close by for the deckhands. Walk nearer to a treasure or a creature, then press G.", 3.5)
+		return
+	if guardian_of(goal) != null:
+		hud.message("The boss guards that treasure! Beat the boss first.", 3.5)
 		return
 	if goal.has_method("target_kind") and goal.target_kind() == "carry" and goal.weight > 0:
 		hud.message("Too heavy for deckhands alone. Keep them close and left-click to send Biscuit.", 4.0)
@@ -1728,12 +1731,34 @@ func add_gold(amount: int, text: String) -> void:
 	hud.message(text, 3.0)
 
 
+# The two great prizes cannot be taken while their guardian still stands.
+func guardian_of(target):
+	if target == null or not target.has_method("target_kind") or target.target_kind() == "fight":
+		return null
+	var want: String = ""
+	if target.tname == "The First Captain's Crown":
+		want = "boss"
+	elif target.tname == "The Tempest Trident":
+		want = "stormking"
+	if want == "":
+		return null
+	for n in get_tree().get_nodes_in_group("targetable"):
+		if n.has_method("stun") and n.alive and n.kind == want:
+			return n
+	return null
+
+
 func command_dog() -> void:
 	if current_target == null:
 		# A click with nothing under the + still sends Biscuit to the closest job
 		current_target = nearest_job(true)
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
+		return
+	var guard = guardian_of(current_target)
+	if guard != null:
+		var gname: String = guard.display_name()
+		hud.message(gname.left(1).to_upper() + gname.substr(1) + " guards " + current_target.tname + "! Beat the boss first. Look for the big red dot on the round map.", 4.5)
 		return
 	if not _can_lift(current_target):
 		return
@@ -2004,7 +2029,7 @@ func on_creature_defeated(creature) -> void:
 		gold += 97
 		fireworks_left = maxf(fireworks_left, 10.0)
 		sfx.play("fanfare")
-		hud.message_now("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 8.0)
+		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 8.0, 6.0)
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
 
