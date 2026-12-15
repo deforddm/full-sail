@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.20"
+const VERSION = "8.21"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -28,6 +28,8 @@ var menu_open: bool = false
 var title_open: bool = false
 var menu_items: Array = []
 var menu_cursor: int = 0
+var help_time: float = 0.0  # the key list folds away by itself after a while, once per run
+var help_folded: bool = false
 var lava_warned: float = 0.0  # seconds until the next lava warning may show
 var menu_sold: Dictionary = {}  # upgrades bought since the ship menu was opened
 var pad_used: bool = false  # the menu shows a cursor once a gamepad is used
@@ -449,6 +451,12 @@ func _process(delta: float) -> void:
 	if autosave_timer >= 60.0 and not title_open:
 		autosave_timer = 0.0
 		save_game()
+	if mode == "island" and tutorial_step >= 9 and not help_folded and not menu_open:
+		help_time += delta
+		if help_time > 75.0:
+			help_folded = true
+			if hud.help_shown:
+				hud.set_help(false)
 	_show_badges(delta)
 	_fireworks(delta)
 	_update_rain(delta)
@@ -1387,7 +1395,7 @@ func _show_ending() -> void:
 	text += "The voyage is not over. Look at your chart:\na secret island, Starfall Atoll, has appeared!\n\n\n"
 	text += "Press E to keep exploring"
 	hud.show_menu(text)
-	hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! A secret island, Starfall Atoll, has appeared on the chart!", 12.0)
+	hud.message_hold("THE FIRST CAPTAIN'S CROWN IS YOURS! A secret island, Starfall Atoll, has appeared on the chart!", 12.0, 8.0)
 
 
 func _more_ship_note() -> String:
