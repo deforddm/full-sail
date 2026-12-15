@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.23"
+const VERSION = "8.24"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1794,11 +1794,24 @@ func hands_ready() -> int:
 func _can_lift(target) -> bool:
 	if not target.has_method("target_kind") or target.target_kind() != "carry":
 		return true
-	if target.weight <= 0 or hands_ready() >= target.weight:
+	if target.weight <= 0:
+		return true
+	# Deckhands still busy with an old job drop it and come to help with the lift
+	var resting: int = 0
+	for h in helpers:
+		if not is_instance_valid(h):
+			continue
+		if h.state == "tired":
+			resting += 1
+		elif h.state != "follow" and h.carrying == null:
+			h.recall()
+	if hands_ready() >= target.weight:
 		return true
 	var text: String = "Too heavy! Biscuit needs " + str(target.weight) + " deckhands close by to lift it. You have " + str(hands_ready()) + " ready."
 	if crew_slots() < target.weight:
 		text += " A bigger ship carries more deckhands."
+	elif resting > 0:
+		text = "Too heavy just now! " + str(resting) + " deckhands are worn out and resting. Wait a few seconds and click again. (It needs " + str(target.weight) + ", you have " + str(hands_ready()) + " ready.)"
 	hud.message(text, 5.0)
 	return false
 
