@@ -8,7 +8,7 @@ extends RefCounted
 static func upgrades() -> Array:
 	return [
 		["pouch", "Bigger snack pouch", 40, "Carry 8 snacks instead of 5"],
-		["train1", "Biscuit: stamina training", 60, "Biscuit's energy goes from 5 to 8"],
+		["train1", "Biscuit: stamina training", 60, "Biscuit's energy goes from 6 to 8"],
 		["train2", "Biscuit: hauling harness", 60, "Biscuit carries treasure much faster"],
 		["sails", "Racing sails", 50, "The ship sails half again as fast"],
 		["spyglass", "Brass spyglass", 30, "See how much treasure is left on each island from the sea"],
