@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.6"
+const VERSION = "6.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -69,6 +69,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var beetles: int = 0  # Gold Beetles caught
 var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var star_timer: float = 12.0
@@ -655,6 +656,9 @@ const BADGES = [
 	["Island Master", "find every treasure on one island"],
 	["Snapjaw's Bane", "chase off Old Snapjaw"],
 	["Legend of the Sea", "find every treasure there is"],
+	["Race Winner", "finish the gate race at sea"],
+	["Beetle Catcher", "catch 5 Gold Beetles"],
+	["Star Seeker", "find every treasure on the secret island"],
 ]
 
 
@@ -781,6 +785,12 @@ func _check_badges() -> void:
 		_badge("Deck Boss")
 	if bottles.size() >= 8:
 		_badge("Bottle Hunter")
+	if race_best > 0.0:
+		_badge("Race Winner")
+	if beetles >= 5:
+		_badge("Beetle Catcher")
+	if found.get("starfall", []).size() >= 7:
+		_badge("Star Seeker")
 	var all_count: int = 0
 	for def in Data.islands():
 		if not def.has("secret"):
@@ -1168,7 +1178,7 @@ func _show_pause() -> void:
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
 	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
-	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle,\nRB bark, D-pad up snack, down pet, left ride, right use ship,\nStart pauses. In the ship menu: D-pad picks, A chooses, B closes.\n"
+	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause,\nD-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
@@ -1406,6 +1416,8 @@ func _erase_game() -> void:
 	badges = {}
 	badge_queue = []
 	defeated_total = 0
+	beetles = 0
+	race_best = 0.0
 	tips = {}
 	dog_xp = 0
 	bottles = {}
@@ -1435,6 +1447,7 @@ func save_game() -> void:
 		"mouse_speed": mouse_speed,
 		"sail_color": sail_color,
 		"race_best": race_best,
+		"beetles": beetles,
 		"tips": tips.keys(),
 		"defeated_total": defeated_total,
 		"gold": gold,
@@ -1484,6 +1497,7 @@ func load_game() -> void:
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))
+	beetles = int(parsed.get("beetles", 0))
 	tips = {}
 	for t in parsed.get("tips", []):
 		tips[str(t)] = true
@@ -1776,6 +1790,8 @@ func on_creature_defeated(creature) -> void:
 		extra = "  It dropped a snack!"
 	if creature.kind == "goldbug":
 		gold += 27
+		beetles += 1
+		_check_badges()
 		U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.2))
 		hud.message("Biscuit caught the Gold Beetle!  +30 gold" + extra, 5.0)
 	elif creature.big > 1.6:
