@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.5"
+const VERSION = "5.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -674,12 +674,14 @@ func _update_stars(delta: float) -> void:
 		if pearl_timer <= 0.0 and star_shards.size() < 4:
 			pearl_timer = 22.0
 			spawn_pearl()
-	if not is_night:
+	# On Starfall Atoll the stars fall day and night, and faster
+	var starry: bool = island_id == "starfall"
+	if not is_night and not starry:
 		star_timer = 12.0
 		return
 	star_timer -= delta
-	if star_timer <= 0.0 and star_shards.size() < 3:
-		star_timer = 35.0
+	if star_timer <= 0.0 and star_shards.size() < (5 if starry else 3):
+		star_timer = 16.0 if starry else 35.0
 		spawn_star()
 
 
@@ -1730,6 +1732,11 @@ func on_delivered(treasure) -> void:
 	if treasure.tname == "The First Captain's Crown":
 		fireworks_left = 25.0
 		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! This game was made for Max, with love. And look at your chart: a secret island, Starfall Atoll, has appeared!", 25.0)
+	elif island_id == "starfall" and island_found() >= island_total():
+		fireworks_left = 25.0
+		gold += 200
+		save_game()
+		hud.message("EVERY TREASURE ON STARFALL ATOLL! Captain Max has found the secret of the stars. There is no greater treasure hunter anywhere!  +200 gold", 20.0)
 	elif island_found() >= island_total():
 		fireworks_left = 8.0
 		gold += 50
@@ -1961,6 +1968,10 @@ func _selftest() -> void:
 	print("SELFTEST secret island hidden then shown ", open_before, " -> ", open_islands().size(), " crown ", has_crown())
 	_enter_island("starfall")
 	await get_tree().create_timer(1.0).timeout
+	star_timer = 0.0
+	var stars0: int = star_shards.size()
+	await get_tree().create_timer(0.3).timeout
+	print("SELFTEST starfall daytime star ", star_shards.size() - stars0, " night ", is_night)
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
