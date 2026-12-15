@@ -26,7 +26,7 @@ var crate_wait: float = 0.0
 var gates: Array = []  # race gates, in order; gate 0 is the start
 var race_next: int = -1  # next gate to sail through, or -1 when no race is on
 var race_time: float = 0.0
-const RACE_LIMIT = 80.0
+const RACE_LIMIT = 100.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 

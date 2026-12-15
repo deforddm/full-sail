@@ -41,8 +41,7 @@ func _ready() -> void:
 	cross_label.text = "+"
 
 	target_label = _label(22, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(target_label, 0.3, 0.5, 0.7, 0.5, 0.0, 30.0, 0.0, 70.0)
-	target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(target_label, 0.0, 0.5, 1.0, 0.5, 0.0, 30.0, 0.0, 70.0)
 	target_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
 
 	message_label = _label(30, HORIZONTAL_ALIGNMENT_CENTER)
@@ -207,3 +206,9 @@ func _refresh_keys() -> void:
 func toggle_log() -> void:
 	log_panel.visible = not log_panel.visible
 	_set_world_text_visible(not log_panel.visible)
+
+
+# At sea the prompt sits lower, below the chart list on the left.
+func set_target_low(low: bool) -> void:
+	target_label.offset_top = 150.0 if low else 30.0
+	target_label.offset_bottom = 190.0 if low else 70.0

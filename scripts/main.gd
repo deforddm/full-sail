@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.0"
+const VERSION = "6.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -403,6 +403,7 @@ func _process(delta: float) -> void:
 		_update_tutorial()
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
+	hud.set_target_low(mode == "sea")
 	_update_hud()
 
 
