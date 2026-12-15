@@ -4,6 +4,11 @@ extends CharacterBody3D
 
 const U = preload("res://scripts/util.gd")
 const RUN_SPEED = 10.0
+
+var go_prev: Vector3 = Vector3.ZERO  # for noticing when something blocks the way
+var go_stuck: float = 0.0
+var go_dodge: float = 0.0
+var go_side: float = 1.0
 const BASE_HP = 5
 const GRAVITY = 22.0
 
@@ -210,8 +215,25 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 		var dir: Vector3 = to / d
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 10.0 * delta))
 		if d > stop_dist:
+			# Blocked by a tree or rock? Step sideways around it for a moment.
+			var moved: float = Vector2(global_position.x - go_prev.x, global_position.z - go_prev.z).length()
+			if delta > 0.0 and moved < speed * delta * 0.3:
+				go_stuck += delta
+			else:
+				go_stuck = maxf(0.0, go_stuck - delta * 2.0)
+			if go_stuck > 0.35 and go_dodge <= 0.0:
+				go_dodge = 0.9
+				go_side = -go_side
+				go_stuck = 0.0
+			if go_dodge > 0.0:
+				go_dodge -= delta
+				var side: Vector3 = Vector3(-dir.z, 0.0, dir.x) * go_side
+				dir = (side + dir * 0.25).normalized()
 			velocity.x = dir.x * speed
 			velocity.z = dir.z * speed
+		else:
+			go_stuck = 0.0
+	go_prev = global_position
 	return d
 
 

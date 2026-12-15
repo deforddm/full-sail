@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.0"
+const VERSION = "8.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -28,6 +28,7 @@ var menu_open: bool = false
 var title_open: bool = false
 var menu_items: Array = []
 var menu_cursor: int = 0
+var menu_sold: Dictionary = {}  # upgrades bought since the ship menu was opened
 var pad_used: bool = false  # the menu shows a cursor once a gamepad is used
 var erase_armed: bool = false
 var paused: bool = false
@@ -1123,7 +1124,7 @@ func _update_tutorial() -> void:
 		if tutorial_step == 8:
 			hud.set_help(false)
 			hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
-			hud.message("Sailing papers earned! Press H any time to see the controls again.", 6.0)
+			hud.message("SAILING PAPERS EARNED! Captain Max can sail to new islands now. (H shows the controls again.)", 7.0)
 	hud.set_hint(_tutorial_text())
 	# A tall yellow beam marks the Brass Ship Bell while the tutorial asks for it
 	if tutorial_step == 2 and (guide_beam == null or not is_instance_valid(guide_beam)):
@@ -1319,6 +1320,7 @@ func _show_title() -> void:
 
 func _open_menu() -> void:
 	menu_open = true
+	menu_sold = {}
 	erase_armed = false
 	_refresh_menu()
 
@@ -1347,6 +1349,10 @@ func _refresh_menu() -> void:
 	var more_later: int = 0
 	for up in Data.upgrades():
 		if upgrades.has(up[0]):
+			if menu_sold.has(up[0]) and menu_items.size() < 9:
+				# Keeps its number until the menu closes, so the list never shuffles under Max's fingers
+				menu_items.append("sold")
+				text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  BOUGHT!"
 			continue
 		if up[0] == "galleon" and not upgrades.has("brigantine"):
 			continue
@@ -1436,6 +1442,7 @@ func _buy(upgrade_id: String) -> void:
 				return
 			gold -= int(up[2])
 			upgrades[upgrade_id] = true
+			menu_sold[upgrade_id] = true
 			_apply_upgrades()
 			save_game()
 			hud.message("Bought: " + str(up[1]) + "!", 3.0)

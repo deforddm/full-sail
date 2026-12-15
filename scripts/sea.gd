@@ -349,7 +349,7 @@ func _physics_process(delta: float) -> void:
 		elif stick.y > 0.5:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
-	heading += turn * 1.1 * delta
+	heading += turn * 0.85 * delta
 	boat.rotation.y = heading
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	var pos: Vector3 = boat.position + fwd * speed_now * delta
@@ -366,7 +366,12 @@ func _physics_process(delta: float) -> void:
 			flat = flat / d * (r + 12.0)
 			pos.x = sp.x + flat.x
 			pos.z = sp.y + flat.y
-			speed_now = maxf(speed_now * 0.97, minf(speed_now, max_speed * 0.45))
+			# The bow swings to run along the shore, so the ship glides past instead of grinding
+			var tangent: Vector2 = Vector2(-flat.y, flat.x).normalized()
+			if tangent.dot(Vector2(fwd.x, fwd.z)) < 0.0:
+				tangent = -tangent
+			if speed_now > 1.0:
+				heading = lerp_angle(heading, atan2(-tangent.x, -tangent.y), minf(1.0, 2.5 * delta))
 		if d < r + 30.0:
 			near = def
 	var from_center: Vector2 = Vector2(pos.x, pos.z)
@@ -444,6 +449,8 @@ func chart_text() -> String:
 			else:
 				where = "to the left"
 		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
+		if not main.can_land(def):
+			text += "  (bigger ship needed)"
 	if gates.size() > 0:
 		if race_next >= 0:
 			text += "\nRace gate " + str(race_next) + "/" + str(gates.size() - 1) + ": " + str(int(RACE_LIMIT - race_time)) + " s, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)

@@ -181,6 +181,13 @@ func message(text: String, seconds: float = 3.0) -> void:
 	_show_message(shown, seconds)
 
 
+# For things Max must see this instant, like getting hurt: jumps the queue.
+func message_now(text: String, seconds: float = 3.0) -> void:
+	if message_timer > 0.0 and message_label.text != n(text) and message_queue.size() < 4:
+		message_queue.push_front([message_label.text, maxf(1.6, message_timer)])
+	_show_message(n(text), seconds)
+
+
 func _show_message(shown: String, seconds: float) -> void:
 	message_label.text = shown
 	message_timer = seconds
