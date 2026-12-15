@@ -390,7 +390,10 @@ func _physics_process(delta: float) -> void:
 			var d: float = _go(victim.global_position, speed, stop_range, delta)
 			if d < hit_range and attack_timer <= 0.0:
 				attack_timer = 1.3
-				victim.take_hit(damage, global_position)
+				if victim == main.player:
+					victim.take_hit(damage, global_position, display_name())
+				else:
+					victim.take_hit(damage, global_position)
 				if victim == main.player:
 					# Gives Max a moment to run or send Biscuit before the next bite
 					rest_timer = 1.6

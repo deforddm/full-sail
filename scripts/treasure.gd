@@ -58,6 +58,7 @@ func _ready() -> void:
 		# Readable from far off, so Max knows to bring deckhands
 		var tag: Label3D = U.label3d(gem, "HEAVY", Vector3(0, 0.9, 0), 40, Color(1.0, 0.8, 0.2), true)
 		tag.visibility_range_end = 45.0
+		tag.no_depth_test = true  # never hidden behind the treasure itself
 
 	if cover == "mound":
 		state = "covered"

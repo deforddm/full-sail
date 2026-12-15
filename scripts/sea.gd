@@ -431,6 +431,7 @@ func _physics_process(delta: float) -> void:
 
 # A simple spoken chart: where each island is from the ship.
 func chart_text() -> String:
+	var needs_ship: bool = false
 	var text: String = ""
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	for def in main.open_islands():
@@ -451,6 +452,7 @@ func chart_text() -> String:
 		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
 		if not main.can_land(def):
 			text += "  (bigger ship needed)"
+			needs_ship = true
 	if gates.size() > 0:
 		if race_next >= 0:
 			text += "\nRace gate " + str(race_next) + "/" + str(gates.size() - 1) + ": " + str(int(RACE_LIMIT - race_time)) + " s, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
@@ -460,6 +462,8 @@ func chart_text() -> String:
 				text += "  (best " + str(snappedf(main.race_best, 0.1)) + " s)"
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
+	if needs_ship:
+		text += "\nBigger ships are for sale in the ship menu on any island."
 	return text
 
 

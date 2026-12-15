@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.5"
+const VERSION = "8.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -457,7 +457,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		var burn = island.in_lava(player.global_position)
 		if burn != null:
-			player.take_hit(1, burn)
+			player.take_hit(1, burn, "lava")
 		_update_tutorial()
 	elif mode == "sea" and sea != null:
 		hud.set_target(sea.prompt())
@@ -1076,6 +1076,8 @@ func _update_target() -> void:
 			if n.has_method("stun") and (not n.is_awake() or n.kind == "goldbug"):
 				continue
 			var nd: float = n.global_position.distance_to(player.global_position)
+			if n.has_method("stun"):
+				nd *= 0.5  # a creature this close is what Max means, out to 11 m
 			if nd < near_d:
 				near_d = nd
 				best = n
@@ -1385,16 +1387,26 @@ func _refresh_menu() -> void:
 		menu_items.append("sold")
 		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  HIRED! The ship is full (a bigger ship carries more)"
 	else:
-		text += "\n       Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  (a bigger ship carries more)"
+		# Always takes number 2, so the numbers below never move
+		menu_items.append("sold")
+		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  the ship is full (a bigger ship carries more)"
 	var more_later: int = 0
+	# Ships come first so Max can always see how to get a bigger one
+	var shop: Array = []
 	for up in Data.upgrades():
+		if up[0] == "brigantine" or up[0] == "galleon":
+			shop.append(up)
+	for up in Data.upgrades():
+		if up[0] != "brigantine" and up[0] != "galleon":
+			shop.append(up)
+	for up in shop:
 		if upgrades.has(up[0]):
 			if menu_sold.has(up[0]) and menu_items.size() < 9:
 				# Keeps its number until the menu closes, so the list never shuffles under Max's fingers
 				menu_items.append("sold")
 				text += "\n[" + str(menu_items.size()) + "]  " + str(up[1]) + "  -  BOUGHT!"
 			continue
-		if up[0] == "galleon" and not upgrades.has("brigantine"):
+		if up[0] == "galleon" and (not upgrades.has("brigantine") or menu_sold.has("brigantine")):
 			continue
 		if menu_items.size() >= 9:
 			more_later += 1

@@ -251,7 +251,7 @@ func _physics_process(delta: float) -> void:
 	pivot.rotation = Vector3(pitch, yaw, 0.0)
 
 
-func take_hit(amount: int, from_pos: Vector3) -> void:
+func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 	if invuln > 0.0:
 		return
 	hearts -= amount
@@ -265,7 +265,13 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 	if hearts <= 0:
 		main.player_knocked_out()
 	else:
-		main.hud.message_now("Ouch! A creature got Max! Hearts left: " + str(hearts) + ". Run, or send Biscuit!", 3.0)
+		if cause == "lava":
+			main.hud.message_now("Ouch! The LAVA burned Max! Hearts left: " + str(hearts) + ". Stay off the glowing orange pools!", 3.5)
+			return
+		var biter: String = "A creature"
+		if cause != "":
+			biter = "The " + cause
+		main.hud.message_now("Ouch! " + biter + " got Max! Hearts left: " + str(hearts) + ". Run, or send Biscuit!", 3.0)
 		main.tip("bark", "press C for Biscuit's big bark. Dizzy creatures cannot bite.")
 
 
