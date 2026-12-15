@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.1"
+const VERSION = "7.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -69,6 +69,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var gentle: bool = false  # easier: long safe time after Max is hit
 var beetles: int = 0  # Gold Beetles caught
 var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
@@ -528,6 +529,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_paused(false)
 		elif key == KEY_N:
 			_start_naming("dog")
+		elif key == KEY_G:
+			gentle = not gentle
+			save_game()
+			_show_pause()
 		elif key == KEY_B:
 			_start_naming("ship")
 		elif key == KEY_M:
@@ -814,7 +819,7 @@ func _show_badges(delta: float) -> void:
 		hud.message("Biscuit grew stronger!  Level " + str(dog_level()) + ": energy " + str(dog.max_hp) + ", and he earned " + str(gear[clampi(dog_level(), 2, 6)]) + "!", 7.0)
 		return
 	sfx.play("fanfare")
-	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold   (" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
+	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold\n(" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
 
 
 const SAILS = [
@@ -1183,6 +1188,7 @@ func _show_pause() -> void:
 	text += "[P]  Back to the adventure\n"
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
+	text += "[G]  Gentle mode: " + ("ON, creatures leave Max alone much longer after a bump" if gentle else "off  (turn on if the creatures feel too rough)") + "\n"
 	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
 	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause,\nD-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
@@ -1451,6 +1457,7 @@ func save_game() -> void:
 		"badges": badges.keys(),
 		"dog_xp": dog_xp,
 		"mouse_speed": mouse_speed,
+		"gentle": gentle,
 		"sail_color": sail_color,
 		"race_best": race_best,
 		"beetles": beetles,
@@ -1501,6 +1508,7 @@ func load_game() -> void:
 	defeated_total = int(parsed.get("defeated_total", 0))
 	dog_xp = int(parsed.get("dog_xp", 0))
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
+	gentle = bool(parsed.get("gentle", false))
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))
 	beetles = int(parsed.get("beetles", 0))
@@ -2061,6 +2069,11 @@ func _selftest() -> void:
 			if Data.lore(row[0]) != "":
 				with_lore += 1
 	print("SELFTEST treasure lore lines ", with_lore, " of 76")
+	gentle = true
+	player.invuln = 0.0
+	player.take_hit(0, player.global_position + Vector3(1, 0, 0))
+	print("SELFTEST gentle safe time ", snappedf(player.invuln, 0.1))
+	gentle = false
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()

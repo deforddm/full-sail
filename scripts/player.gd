@@ -255,7 +255,7 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 	if invuln > 0.0:
 		return
 	hearts -= amount
-	invuln = 2.4
+	invuln = 7.0 if main.gentle else 2.4
 	riding = false
 	main.sfx.play("hit")
 	var away: Vector3 = global_position - from_pos
