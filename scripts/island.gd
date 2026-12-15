@@ -148,12 +148,21 @@ func _spawn_creatures() -> void:
 		add_child(c)
 	# One shy Gold Beetle scurries about each island after the tutorial
 	if main.tutorial_step >= 9:
-		var ga: float = randf_range(0.0, TAU)
-		var gd: float = randf_range(0.2, 0.5) * radius
+		var spot: Vector3 = Vector3.ZERO
+		for attempt in range(40):
+			var ga: float = randf_range(0.0, TAU)
+			var gd: float = randf_range(0.15, 0.6) * radius
+			spot = Vector3(cos(ga) * gd, 0, sin(ga) * gd - 4.0)
+			var clear: bool = true
+			for row in def["creatures"]:
+				if spot.distance_to(row[1]) < 14.0:
+					clear = false
+			if clear:
+				break
 		var bug = CreatureScript.new()
 		bug.main = main
 		bug.kind = "goldbug"
-		bug.home = Vector3(cos(ga) * gd, 0, sin(ga) * gd - 6.0)
+		bug.home = spot
 		bug.position = bug.home + Vector3(0, 0.2, 0)
 		add_child(bug)
 
