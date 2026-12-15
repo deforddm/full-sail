@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.8"
+const VERSION = "3.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -61,6 +61,8 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var pet_cooldown: float = 0.0
+var pets: int = 0
 var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
 var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
@@ -351,6 +353,7 @@ func island_found() -> int:
 func _process(delta: float) -> void:
 	water_time += delta
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
+	pet_cooldown = maxf(0.0, pet_cooldown - delta)
 	_show_badges(delta)
 	_fireworks(delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
@@ -1361,6 +1364,28 @@ func big_bark() -> int:
 	return count
 
 
+# A good dog deserves a pat. It perks him up a little, too.
+func pet_dog() -> bool:
+	if mode != "island" or menu_open:
+		return false
+	if dog.global_position.distance_to(player.global_position) > 4.0:
+		hud.message("Biscuit is too far away to pet. Whistle with Q.", 2.0)
+		return false
+	pets += 1
+	U.sparkle(self, dog.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.5, 0.7))
+	sfx.play("bark")
+	var lines: Array = ["Biscuit wags his tail!", "Biscuit rolls over for a belly rub!", "Biscuit gives Max a big lick!", "Good boy, Biscuit!"]
+	var text: String = lines[pets % lines.size()]
+	if pet_cooldown <= 0.0 and dog.hp < dog.max_hp:
+		pet_cooldown = 20.0
+		dog.hp += 1
+		if dog.state == "tired" and dog.hp >= 2:
+			dog.state = "follow"
+		text += "  +1 energy"
+	hud.message(text, 2.5)
+	return true
+
+
 func whistle() -> void:
 	dog.recall()
 	for h in helpers:
@@ -1630,6 +1655,9 @@ func _selftest() -> void:
 	sail_color = 2
 	_apply_sail()
 	print("SELFTEST sails ", get_tree().get_nodes_in_group("sail").size(), " colour ", SAILS[sail_color][0])
+	dog.global_position = player.global_position + Vector3(1.5, 0, 0)
+	dog.hp = 1
+	print("SELFTEST pet ", pet_dog(), " energy ", dog.hp, " msg ", hud.message_label.text)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
