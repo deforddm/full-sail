@@ -17,6 +17,8 @@ var stop_range: float = 1.2
 var alive: bool = true
 var stun_timer: float = 0.0
 var full_hp: int = 0
+var burst_told: bool = false
+var gave_snacks: bool = false
 var chasing_max: bool = false
 var alert_timer: float = 0.0
 var boss_guard: float = 0.0
@@ -306,6 +308,11 @@ func take_hit(amount: int, attacker = null) -> void:
 		if boss_guard > 0.0:
 			return
 		boss_guard = 0.22
+		if not gave_snacks and hp <= full_hp / 2:
+			# Half way: the boss stumbles and drops food, so a long fight cannot run Max out of snacks
+			gave_snacks = true
+			main.snacks = mini(main.max_snacks, main.snacks + 3)
+			main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
 	hp -= amount
 	model.scale = model.scale * 1.15
 	if hp <= 0:
@@ -436,6 +443,9 @@ func _physics_process(delta: float) -> void:
 				if kind == "starboss":
 					# Starburst: every deckhand crowding the Guardian feels it, so the crew tires and must be rested or re-sent
 					main.sfx.play("thunder")
+					if not burst_told:
+						burst_told = true
+						main.hud.message("STARBURST! It tires the deckhands close to the Guardian. Press G again to send the fresh ones in.", 5.0)
 					for h in main.helpers:
 						if is_instance_valid(h) and h != victim and h.global_position.distance_to(global_position) < 5.0:
 							h.take_hit(1, global_position)
