@@ -129,6 +129,8 @@ func target_kind() -> String:
 
 
 func target_label() -> String:
+	if main.guardian_of(self) != null:
+		return tname + "  -  guarded by the boss! Beat the boss first"
 	if state == "covered":
 		if cover == "boulder":
 			return "Cracked boulder  -  left-click: Biscuit smashes it"

@@ -11,8 +11,8 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.17"
-const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
+const VERSION = "8.18"
+const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
 const DECKHAND_COST = 50
@@ -656,7 +656,7 @@ func _use() -> void:
 	var recruit = island.recruit_near(player.global_position)
 	if recruit != null:
 		_hire(recruit)
-	elif player.global_position.distance_to(cargo_pos) < 7.0:
+	elif player.global_position.distance_to(cargo_pos) < 9.5:
 		_open_menu()
 	else:
 		hud.message("Go to the SHIP CARGO spot to use the ship.", 2.5)
@@ -1107,7 +1107,7 @@ func _update_target() -> void:
 		var near_recruit = island.recruit_near(player.global_position)
 		if near_recruit != null and not menu_open:
 			hud.set_target("Press E to hire " + str(near_recruit.crew_name) + " for " + str(near_recruit.cost) + " gold")
-		elif player.global_position.distance_to(cargo_pos) < 7.0 and not menu_open:
+		elif player.global_position.distance_to(cargo_pos) < 9.5 and not menu_open:
 			hud.set_target("Press E to use the ship")
 		else:
 			hud.set_target("")

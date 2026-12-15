@@ -17,6 +17,8 @@ var stop_range: float = 1.2
 var alive: bool = true
 var stun_timer: float = 0.0
 var full_hp: int = 0
+var chasing_max: bool = false
+var alert_timer: float = 0.0
 var boss_guard: float = 0.0
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
@@ -360,6 +362,8 @@ func _physics_process(delta: float) -> void:
 	if stun_timer > 0.0:
 		# Dizzy from the big bark
 		stun_timer -= delta
+		alert_timer = 0.0
+		zlabel.modulate = Color(0.8, 0.9, 1.0)
 		zlabel.text = "@ @ @"
 		zlabel.visible = true
 		model.rotation.y += delta * 9.0
@@ -377,6 +381,19 @@ func _physics_process(delta: float) -> void:
 	if awake:
 		model.position.y = absf(sin(anim_time * 6.0)) * 0.08
 		var victim = _pick_victim()
+		# A red ! pops up the moment a creature starts coming for Max, so he sees trouble coming
+		if victim == main.player and not chasing_max and kind != "goldbug":
+			alert_timer = 1.4
+			zlabel.text = "!"
+			zlabel.modulate = Color(1.0, 0.2, 0.15)
+		chasing_max = victim == main.player
+		if alert_timer > 0.0:
+			alert_timer -= delta
+			zlabel.visible = true
+			if alert_timer <= 0.0:
+				zlabel.text = "z z z"
+				zlabel.modulate = Color(0.8, 0.9, 1.0)
+				zlabel.visible = false
 		if kind == "goldbug":
 			# Never fights: scurries away from Max and Biscuit
 			var scare = null
