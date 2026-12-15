@@ -143,7 +143,7 @@ func _process(delta: float) -> void:
 		if message_timer <= 0.0:
 			message_label.text = ""
 	# Show the next waiting message once the current one has had its moment
-	if message_queue.size() > 0 and (message_timer <= 0.0 or message_age >= MESSAGE_MIN):
+	if message_queue.size() > 0 and (message_timer <= 0.0 or message_age >= message_min):
 		var next: Array = message_queue.pop_front()
 		_show_message(next[0], next[1])
 

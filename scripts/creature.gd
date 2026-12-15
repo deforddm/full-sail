@@ -323,6 +323,8 @@ func _pick_victim():
 		return null
 	var best = null
 	var best_d: float = 10.0
+	if big > 1.6:
+		best_d = 6.5  # a boss minds its own business until Max comes right up or sends the crew
 	var dog = main.dog
 	var player = main.player
 	if last_attacker != null and is_instance_valid(last_attacker) and last_attacker.can_be_hit():
