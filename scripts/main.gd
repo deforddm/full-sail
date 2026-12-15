@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.6"
+const VERSION = "3.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -58,6 +58,8 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
+var fireworks_left: float = 0.0
+var fireworks_tick: float = 0.0
 var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
 var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
@@ -347,6 +349,7 @@ func _process(delta: float) -> void:
 	water_time += delta
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	_show_badges(delta)
+	_fireworks(delta)
 	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
 	_update_time(delta)
 	if mode == "island" and island != null:
@@ -586,6 +589,23 @@ func add_dog_xp(amount: int) -> void:
 		dog.hp = dog.max_hp
 		badge_queue.append("")  # shown by _show_badges as a level-up
 		sfx.play("bark")
+
+
+# A sky full of sparkles for the big moments.
+func _fireworks(delta: float) -> void:
+	if fireworks_left <= 0.0 or mode != "island":
+		return
+	fireworks_left -= delta
+	fireworks_tick -= delta
+	if fireworks_tick > 0.0:
+		return
+	fireworks_tick = 0.35
+	var at: Vector3 = player.global_position + Vector3(rng.randf_range(-14.0, 14.0), rng.randf_range(5.0, 11.0), rng.randf_range(-14.0, 14.0))
+	var color: Color = Color.from_hsv(rng.randf(), 0.8, 1.0)
+	U.sparkle(self, at, color)
+	U.sparkle(self, at + Vector3(0.6, 0.4, 0.3), color.lightened(0.4))
+	if rng.randf() < 0.3:
+		sfx.play("coin")
 
 
 func total_found() -> int:
@@ -1424,8 +1444,10 @@ func on_delivered(treasure) -> void:
 		hud.message("Treasure aboard: " + treasure.tname + "!  NEW RANK: " + new_rank.to_upper() + "!", 8.0)
 		return
 	if treasure.tname == "The First Captain's Crown":
-		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! (You can keep exploring.)", 20.0)
+		fireworks_left = 25.0
+		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! This game was made for Max, with love. (You can keep exploring.)", 25.0)
 	elif island_found() >= island_total():
+		fireworks_left = 8.0
 		gold += 50
 		save_game()
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!  +50 gold bonus", 10.0)
@@ -1576,6 +1598,11 @@ func _selftest() -> void:
 	defeated_total = 30
 	_check_badges()
 	print("SELFTEST badges ", badges.keys(), " queued ", badge_queue.size())
+	fireworks_left = 2.0
+	if mode != "island":
+		_enter_island("cove")
+	await get_tree().create_timer(1.0).timeout
+	print("SELFTEST fireworks left ", snappedf(fireworks_left, 0.1), " mode ", mode)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
