@@ -137,6 +137,8 @@ func command(new_target) -> void:
 func fight_back(attacker) -> void:
 	if is_helper or state != "follow" or no_defend > 0.0 or main.player.riding:
 		return
+	if attacker.big > 1.6:
+		return  # a boss is Max's call: Biscuit waits for the click
 	command(attacker)
 
 
