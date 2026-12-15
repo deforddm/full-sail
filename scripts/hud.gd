@@ -17,6 +17,7 @@ var full_keys: String = ""
 var dog_name: String = "Biscuit"
 var ship_name: String = "Marlin"
 var name_edit: LineEdit
+var radar: Control
 
 
 func _ready() -> void:
@@ -49,7 +50,7 @@ func _ready() -> void:
 	message_label.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
 
 	hint_label = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(hint_label, 0.1, 1.0, 0.9, 1.0, 0.0, -130.0, 0.0, -30.0)
+	_place(hint_label, 0.16, 1.0, 0.84, 1.0, 0.0, -130.0, 0.0, -30.0)
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	log_panel = PanelContainer.new()
@@ -70,6 +71,12 @@ func _ready() -> void:
 	log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	log_panel.add_child(log_label)
 	log_panel.visible = false
+
+	radar = Control.new()
+	radar.set_script(load("res://scripts/radar.gd"))
+	radar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(radar, 0.0, 1.0, 0.0, 1.0, 16.0, -176.0, 176.0, -16.0)
+	root.add_child(radar)
 
 	name_edit = LineEdit.new()
 	name_edit.max_length = 14
@@ -176,6 +183,7 @@ func _set_world_text_visible(shown: bool) -> void:
 	target_label.visible = shown
 	cross_label.visible = shown
 	message_label.visible = shown
+	radar.visible = shown
 
 
 func set_keys(text: String) -> void:

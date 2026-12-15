@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.0"
+const VERSION = "4.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -128,6 +128,7 @@ func _ready() -> void:
 	hud = HudScript.new()
 	add_child(hud)
 	hud.name_edit.text_submitted.connect(_on_name_entered)
+	hud.radar.main = self
 	sfx = SfxScript.new()
 	add_child(sfx)
 	sfx.start_music()
@@ -1658,6 +1659,10 @@ func _selftest() -> void:
 	dog.global_position = player.global_position + Vector3(1.5, 0, 0)
 	dog.hp = 1
 	print("SELFTEST pet ", pet_dog(), " energy ", dog.hp, " msg ", hud.message_label.text)
+	hud.radar.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("SELFTEST radar size ", hud.radar.size, " visible ", hud.radar.visible, " mode ", mode)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
