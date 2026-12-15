@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.0"
+const VERSION = "3.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1427,7 +1427,15 @@ func on_creature_defeated(creature) -> void:
 	_check_badges()
 	U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 1.0, 1.0))
 	sfx.play("defeat")
-	hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold", 3.0)
+	var extra: String = ""
+	if snacks < max_snacks and rng.randf() < 0.35:
+		snacks += 1
+		extra = "  It dropped a snack!"
+	if creature.big > 1.5:
+		gold += 37
+		hud.message("Biscuit chased off " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +40 gold" + extra, 6.0)
+	else:
+		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
 
 
 # ---------------------------------------------------------------- self test

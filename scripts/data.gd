@@ -217,9 +217,9 @@ static func islands() -> Array:
 			"creatures": [
 				["ember", Vector3(-20, 0, 8)], ["storm", Vector3(26, 0, 15)], ["ember", Vector3(-29, 0, 4)],
 				["ember", Vector3(32, 0, -5)], ["storm", Vector3(36, 0, -11)], ["gloom", Vector3(-16, 0, -23)],
-				["storm", Vector3(14, 0, -35)], ["ember", Vector3(-3, 0, -45)], ["storm", Vector3(4, 0, -50)],
+				["storm", Vector3(14, 0, -35)], ["ember", Vector3(-6, 0, -42)], ["stormking", Vector3(3, 0, -50)],
 			],
-			"signs": [[Vector3(6, 0, 39), "THUNDER REEF\nStay out of the sizzling\nstorm pools! Only the\nbravest crews land here."]],
+			"signs": [[Vector3(6, 0, 39), "THUNDER REEF\nKeep out of the storm pools.\nThe Storm King guards\nthe Tempest Trident."]],
 			"stone_rings": [Vector3(-18, 0, -26)],
 			"recruits": [],
 		},

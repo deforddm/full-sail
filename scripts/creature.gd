@@ -77,6 +77,18 @@ func _ready() -> void:
 		speed = 6.0
 		_build_crab(Color(0.5, 0.3, 0.8))
 		U.mesh(model, U.cyl(0.0, 0.14, 0.7), Color(1.0, 0.95, 0.3), Vector3(0, 1.2, 0.1), Vector3.ZERO, 2.0)
+	elif kind == "stormking":
+		hp = 22
+		speed = 5.5
+		damage = 2
+		hit_range = 3.0
+		stop_range = 2.3
+		_build_crab(Color(0.35, 0.2, 0.7))
+		U.mesh(model, U.cyl(0.0, 0.14, 0.7), Color(1.0, 0.95, 0.3), Vector3(0, 1.2, 0.1), Vector3.ZERO, 2.0)
+		U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 0.95, 0.3), Vector3(-0.4, 1.05, 0.1), Vector3(0, 0, 25), 2.0)
+		U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 0.95, 0.3), Vector3(0.4, 1.05, 0.1), Vector3(0, 0, -25), 2.0)
+		big = 2.2
+		model.scale = Vector3(2.2, 2.2, 2.2)
 	elif kind == "wisp":
 		hp = 3
 		speed = 9.0
@@ -180,6 +192,8 @@ func display_name() -> String:
 		return "Frostfang Alpha"
 	if kind == "storm":
 		return "Stormcrab"
+	if kind == "stormking":
+		return "the Storm King"
 	if kind == "wisp":
 		return "Marsh Wisp"
 	return "Gloomspike"
@@ -188,7 +202,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking":
 		return true
 	return main.is_night
 
