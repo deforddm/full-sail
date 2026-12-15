@@ -262,7 +262,7 @@ func _enter_island(new_id: String) -> void:
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
 	snacks = max_snacks
-	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
