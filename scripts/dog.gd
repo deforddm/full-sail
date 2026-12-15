@@ -21,6 +21,7 @@ var sniffing: bool = false
 var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
+var extras: Node3D = null
 
 # Deckhands reuse this script: they follow Max in rows and take the same orders.
 var is_helper: bool = false
@@ -51,6 +52,39 @@ func _ready() -> void:
 		_build_model()
 	bark = U.label3d(self, "!", Vector3(0, 1.9, 0), 120, Color(1.0, 0.9, 0.2))
 	bark.visible = false
+
+
+# Biscuit grows a little and earns gear as he levels up.
+func dress(level: int) -> void:
+	if is_helper:
+		return
+	if extras != null:
+		extras.queue_free()
+	extras = Node3D.new()
+	model.add_child(extras)
+	var grow: float = 1.0 + 0.06 * float(level - 1)
+	model.scale = Vector3(grow, grow, grow)
+	var gold: Color = Color(1.0, 0.82, 0.15)
+	if level >= 2:
+		# A gold tag on the bandana
+		U.mesh(extras, U.sphere(0.07), gold, Vector3(0, 0.7, -0.5), Vector3.ZERO, 0.8)
+	if level >= 3:
+		# Spiked collar studs
+		for x in [-0.2, 0.0, 0.2]:
+			U.mesh(extras, U.cyl(0.0, 0.04, 0.1), Color(0.85, 0.85, 0.9), Vector3(x, 0.88, -0.42))
+	if level >= 4:
+		# A little blue cape
+		U.mesh(extras, U.box(Vector3(0.52, 0.04, 0.8)), Color(0.15, 0.3, 0.8), Vector3(0, 0.85, 0.1))
+	if level >= 5:
+		# A captain's hat
+		U.mesh(extras, U.cyl(0.24, 0.24, 0.05), Color(0.1, 0.1, 0.2), Vector3(0, 1.2, -0.6))
+		U.mesh(extras, U.cyl(0.14, 0.16, 0.14), Color(0.1, 0.1, 0.2), Vector3(0, 1.28, -0.6))
+		U.mesh(extras, U.sphere(0.04), gold, Vector3(0, 1.28, -0.75), Vector3.ZERO, 0.8)
+	if level >= 6:
+		# Golden paws
+		for x in [-0.18, 0.18]:
+			for z in [-0.35, 0.35]:
+				U.mesh(extras, U.box(Vector3(0.16, 0.1, 0.16)), gold, Vector3(x, 0.05, z), Vector3.ZERO, 0.6)
 
 
 func _build_model() -> void:

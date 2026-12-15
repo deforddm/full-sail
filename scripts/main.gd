@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.1"
+const VERSION = "4.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -170,6 +170,10 @@ func _ready() -> void:
 	elif start_at != "":
 		tutorial_step = 9
 		gold = 500
+		for a in args:
+			if a.begins_with("--doglevel="):
+				dog_xp = DOG_LEVELS[clampi(int(a.substr(11)) - 1, 0, 5)]
+				_apply_upgrades()
 		_enter_island(start_at)
 
 
@@ -576,7 +580,8 @@ func _show_badges(delta: float) -> void:
 	var badge_name: String = badge_queue.pop_front()
 	if badge_name == "":
 		sfx.play("fanfare")
-		hud.message("Biscuit grew stronger!  Now a Level " + str(dog_level()) + " sea dog: energy " + str(dog.max_hp) + ".", 6.0)
+		var gear: Array = ["", "", "a gold tag", "a studded collar", "a blue cape", "a captain's hat", "golden paws"]
+		hud.message("Biscuit grew stronger!  Level " + str(dog_level()) + ": energy " + str(dog.max_hp) + ", and he earned " + str(gear[clampi(dog_level(), 2, 6)]) + "!", 7.0)
 		return
 	sfx.play("fanfare")
 	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold   (" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
@@ -612,6 +617,7 @@ func add_dog_xp(amount: int) -> void:
 	if dog_level() > before:
 		dog.max_hp += dog_level() - before
 		dog.hp = dog.max_hp
+		dog.dress(dog_level())
 		badge_queue.append("")  # shown by _show_badges as a level-up
 		sfx.play("bark")
 
@@ -1147,6 +1153,7 @@ func _apply_upgrades() -> void:
 		dog.carry_speed = 7.5
 	dog.max_hp += dog_level() - 1
 	dog.hp = dog.max_hp
+	dog.dress(dog_level())
 	snacks = max_snacks
 	player.MAX_HEARTS = 3
 	if upgrades.has("coat"):
@@ -1663,6 +1670,9 @@ func _selftest() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("SELFTEST radar size ", hud.radar.size, " visible ", hud.radar.visible, " mode ", mode)
+	dog_xp = 70
+	_apply_upgrades()
+	print("SELFTEST dog gear level ", dog_level(), " extras ", dog.extras.get_child_count(), " scale ", snappedf(dog.model.scale.x, 0.01))
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
