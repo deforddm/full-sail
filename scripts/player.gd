@@ -194,6 +194,7 @@ func take_hit(amount: int, from_pos: Vector3) -> void:
 		main.player_knocked_out()
 	else:
 		main.hud.message("Ouch! Careful, Captain!", 2.0)
+		main.tip("bark", "press C for Biscuit's big bark. Dizzy creatures cannot bite.")
 
 
 func set_active(active: bool) -> void:

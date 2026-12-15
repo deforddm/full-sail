@@ -171,6 +171,7 @@ func take_hit(amount: int, _from_pos: Vector3) -> void:
 			main.hud.message("A deckhand is worn out and sits down for a rest.", 3.0)
 		else:
 			main.hud.message("Biscuit is worn out! Toss a snack with F.", 4.0)
+			main.tip("pet", "petting Biscuit with T gives him a little energy, and the cook's stew helps too.")
 
 
 func status_text() -> String:

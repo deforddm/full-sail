@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.3"
+const VERSION = "4.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -61,6 +61,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
 var pet_cooldown: float = 0.0
 var pets: int = 0
@@ -272,6 +273,7 @@ func _enter_island(new_id: String) -> void:
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
+	tip("map", "the round map in the corner shows treasure as gold dots, dig spots as red crosses, and awake creatures as red dots.")
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
 
@@ -303,6 +305,8 @@ func set_sail() -> void:
 	_apply_names(self)
 	_apply_sail()
 	hud.message("Anchors aweigh!", 3.0)
+	tip("pause", "press P to pause. There you can name your dog and ship and see your badges.")
+	tip("bottle", "glowing green bottles float near every island. Each one tells of a secret treasure.")
 	sfx.play("sail")
 
 
@@ -546,6 +550,14 @@ const BADGES = [
 ]
 
 
+# A hint that shows only once, the first time it matters.
+func tip(id: String, text: String) -> void:
+	if tips.has(id) or tutorial_step < 9:
+		return
+	tips[id] = true
+	badge_queue.append("TIP:Tip: " + text)
+
+
 func _badge(badge_name: String) -> void:
 	if badges.has(badge_name):
 		return
@@ -589,6 +601,9 @@ func _show_badges(delta: float) -> void:
 	if badge_queue.size() == 0 or hud.message_timer > 0.6 or menu_open:
 		return
 	var badge_name: String = badge_queue.pop_front()
+	if badge_name.begins_with("TIP:"):
+		hud.message(badge_name.substr(4), 8.0)
+		return
 	if badge_name == "":
 		sfx.play("fanfare")
 		var gear: Array = ["", "", "a gold tag", "a studded collar", "a blue cape", "a captain's hat", "golden paws"]
@@ -1116,6 +1131,7 @@ func _menu_choice(index: int) -> void:
 		sfx.play("coin")
 		save_game()
 		hud.message("A deckhand joins! Aim at something and press G to send the deckhands.", 5.0)
+		tip("heavy", "some treasure is HEAVY. Biscuit can only lift it while deckhands stand close to Max.")
 		_refresh_menu()
 		return
 	erase_armed = false
@@ -1181,6 +1197,7 @@ func _erase_game() -> void:
 	badges = {}
 	badge_queue = []
 	defeated_total = 0
+	tips = {}
 	dog_xp = 0
 	bottles = {}
 	hud.dog_name = "Biscuit"
@@ -1208,6 +1225,7 @@ func save_game() -> void:
 		"dog_xp": dog_xp,
 		"mouse_speed": mouse_speed,
 		"sail_color": sail_color,
+		"tips": tips.keys(),
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -1255,6 +1273,9 @@ func load_game() -> void:
 	dog_xp = int(parsed.get("dog_xp", 0))
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
+	tips = {}
+	for t in parsed.get("tips", []):
+		tips[str(t)] = true
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
@@ -1684,6 +1705,7 @@ func _selftest() -> void:
 	dog_xp = 70
 	_apply_upgrades()
 	print("SELFTEST dog gear level ", dog_level(), " extras ", dog.extras.get_child_count(), " scale ", snappedf(dog.model.scale.x, 0.01))
+	print("SELFTEST tips seen ", tips.keys())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
