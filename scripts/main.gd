@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.8"
+const VERSION = "5.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -69,6 +69,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
@@ -1431,6 +1432,7 @@ func save_game() -> void:
 		"dog_xp": dog_xp,
 		"mouse_speed": mouse_speed,
 		"sail_color": sail_color,
+		"race_best": race_best,
 		"tips": tips.keys(),
 		"defeated_total": defeated_total,
 		"gold": gold,
@@ -1479,6 +1481,7 @@ func load_game() -> void:
 	dog_xp = int(parsed.get("dog_xp", 0))
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
+	race_best = float(parsed.get("race_best", 0.0))
 	tips = {}
 	for t in parsed.get("tips", []):
 		tips[str(t)] = true
@@ -1824,6 +1827,15 @@ func _selftest() -> void:
 		await get_tree().create_timer(0.4).timeout
 		print("SELFTEST serpent bite gold ", gold, " cooldown ", sea.bite_cooldown > 0.0, " msg ", hud.message_label.text.left(34), " moved ", int(sea.boat.position.distance_to(sea.serpents[0][0].position)))
 	if sea != null:
+		gold = 0
+		print("SELFTEST race gates ", sea.gates.size(), " idle ", sea.race_next < 0)
+		sea.boat.position = sea.gates[0].position
+		await get_tree().create_timer(0.2).timeout
+		var started: bool = sea.race_next == 1
+		for gi in range(1, sea.gates.size()):
+			sea.boat.position = sea.gates[gi].position
+			await get_tree().create_timer(0.15).timeout
+		print("SELFTEST race started ", started, " finished ", sea.race_next < 0, " best>0 ", race_best > 0.0, " gold ", gold, " chart ", sea.chart_text().contains("Race"))
 		gold = 0
 		print("SELFTEST chart has bubbles ", sea.chart_text().contains("Golden bubbles"))
 		var was: Vector3 = sea.sunk.position

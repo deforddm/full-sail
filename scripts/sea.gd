@@ -23,6 +23,10 @@ var bob: float = 0.0
 var sunk: Node3D  # a glittering spot where a sunken chest can be hauled up
 var sunk_wait: float = 0.0
 var crate_wait: float = 0.0
+var gates: Array = []  # race gates, in order; gate 0 is the start
+var race_next: int = -1  # next gate to sail through, or -1 when no race is on
+var race_time: float = 0.0
+const RACE_LIMIT = 80.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -67,6 +71,78 @@ func _ready() -> void:
 	_add_sea_life()
 	_add_bottles()
 	_add_sunk()
+	_add_race()
+
+
+# A race course of orange gates. Sail through the start gate to begin.
+func _add_race() -> void:
+	var grng: RandomNumberGenerator = RandomNumberGenerator.new()
+	grng.seed = 4321
+	var at: Vector3 = Vector3(95, 0, 95)
+	var angle: float = 0.6
+	for i in range(6):
+		if i > 0:
+			for attempt in range(60):
+				var a: float = angle + grng.randf_range(-0.9, 0.9)
+				var next: Vector3 = at + Vector3(cos(a), 0, sin(a)) * grng.randf_range(95.0, 130.0)
+				if _clear_of_islands(next, 40.0) and Vector2(next.x, next.z).length() < 500.0:
+					at = next
+					angle = a
+					break
+				angle += 0.5
+		var gate: Node3D = Node3D.new()
+		gate.position = at
+		add_child(gate)
+		var col: Color = Color(1.0, 0.45, 0.05)
+		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(-9, 6, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(9, 6, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.box(Vector3(18.0, 1.2, 0.5)), col, Vector3(0, 13, 0), Vector3.ZERO, 0.8)
+		var tag: String = "RACE START" if i == 0 else str(i)
+		var sign_label: Label3D = U.label3d(gate, tag, Vector3(0, 19, 0), 160, Color(1.0, 0.8, 0.3))
+		sign_label.pixel_size = 0.04
+		gates.append(gate)
+	_show_gates()
+
+
+func _show_gates() -> void:
+	for i in range(gates.size()):
+		gates[i].visible = i == 0 if race_next < 0 else i >= race_next
+		var big: float = 1.25 if i == race_next else 1.0
+		gates[i].scale = Vector3(big, big, big)
+
+
+func _update_race(delta: float, pos: Vector3) -> void:
+	if race_next >= 0:
+		race_time += delta
+		if race_time > RACE_LIMIT:
+			race_next = -1
+			_show_gates()
+			main.hud.message("Out of time! Sail through the RACE START gate to try again.", 5.0)
+			return
+	var target: int = maxi(race_next, 0)
+	var gate: Node3D = gates[target]
+	gate.rotation.y = camera.global_rotation.y
+	if Vector2(gate.position.x - pos.x, gate.position.z - pos.z).length() > 13.0:
+		return
+	if race_next < 0:
+		race_next = 1
+		race_time = 0.0
+		main.sfx.play("whistle")
+		main.hud.message("The race is on! Sail through gates 1 to 5 before the time runs out.", 5.0)
+	elif race_next >= gates.size() - 1:
+		race_next = -1
+		var first: bool = main.race_best <= 0.0
+		var record: bool = first or race_time < main.race_best
+		if record:
+			main.race_best = race_time
+		var prize: int = 60 if first else (40 if record else 20)
+		main.sfx.play("fanfare")
+		main.add_gold(prize, "Race finished in " + str(snappedf(race_time, 0.1)) + " seconds!" + ("  NEW BEST TIME!" if record else "") + "  +" + str(prize) + " gold")
+		main.save_game()
+	else:
+		race_next += 1
+		main.sfx.play("coin")
+	_show_gates()
 
 
 # A ring of golden bubbles marks a sunken chest. It moves somewhere new after each haul.
@@ -334,6 +410,7 @@ func _physics_process(delta: float) -> void:
 			var cpos: Vector3 = pos + Vector3(cos(ca), 0, sin(ca)) * randf_range(130.0, 220.0)
 			if _clear_of_islands(cpos, 25.0) and Vector2(cpos.x, cpos.z).length() < 540.0:
 				crates.append(U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), cpos, Vector3(10, 30, 8)))
+	_update_race(delta, pos)
 	if sunk.visible:
 		for bubble in sunk.get_children():
 			if bubble.has_meta("a"):
@@ -367,6 +444,13 @@ func chart_text() -> String:
 			else:
 				where = "to the left"
 		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
+	if gates.size() > 0:
+		if race_next >= 0:
+			text += "\nRace: gate " + str(race_next) + " of " + str(gates.size() - 1) + ", " + str(int(RACE_LIMIT - race_time)) + " s left, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
+		else:
+			text += "\nRace start: " + _where(Vector2(gates[0].position.x - boat.position.x, gates[0].position.z - boat.position.z), fwd)
+			if main.race_best > 0.0:
+				text += "  (best " + str(snappedf(main.race_best, 0.1)) + " s)"
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	return text
