@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.4"
+const VERSION = "7.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -114,8 +114,9 @@ func _ready() -> void:
 			start_at = a.substr(8)
 	if selftest or start_at != "":
 		save_path = "user://test_save.json"
-		if FileAccess.file_exists(save_path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+		for old in [save_path, save_path + ".bak", save_path + ".new"]:
+			if FileAccess.file_exists(old):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(old))
 
 	_build_sky()
 	# The sea is always there
@@ -1476,20 +1477,46 @@ func save_game() -> void:
 		"day": day_number,
 		"time": time_of_day,
 	}
-	var f: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data))
-		f.close()
+	# Write to a spare file first, then swap it in, keeping the last good save as a backup.
+	# If the power goes out mid-save, Max's adventure is not lost.
+	var text: String = JSON.stringify(data)
+	var f: FileAccess = FileAccess.open(save_path + ".new", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(text)
+	f.close()
+	var dir: DirAccess = DirAccess.open("user://")
+	if dir == null:
+		return
+	var save_name: String = save_path.get_file()
+	if dir.file_exists(save_name):
+		if dir.file_exists(save_name + ".bak"):
+			dir.remove(save_name + ".bak")
+		dir.rename(save_name, save_name + ".bak")
+	if dir.rename(save_name + ".new", save_name) != OK:
+		# Could not swap: write the save directly, as before
+		var direct: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
+		if direct != null:
+			direct.store_string(text)
+			direct.close()
+
+
+func _read_save(path: String):
+	if not FileAccess.file_exists(path):
+		return null
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return null
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	return parsed
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(save_path):
-		return
-	var f: FileAccess = FileAccess.open(save_path, FileAccess.READ)
-	if f == null:
-		return
-	var parsed = JSON.parse_string(f.get_as_text())
-	f.close()
+	var parsed = _read_save(save_path)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		# The main save is missing or broken: fall back to the backup
+		parsed = _read_save(save_path + ".bak")
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	gold = int(parsed.get("gold", 0))
@@ -2078,6 +2105,18 @@ func _selftest() -> void:
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))
 	print("SELFTEST gentle safe time ", snappedf(player.invuln, 0.1))
 	gentle = false
+	gold = 4321
+	save_game()
+	save_game()
+	var broken: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
+	broken.store_string("{ this is not a save")
+	broken.close()
+	gold = 0
+	load_game()
+	print("SELFTEST save backup exists ", FileAccess.file_exists(save_path + ".bak"), " recovered gold ", gold)
+	_enter_island("cove")
+	await get_tree().create_timer(0.5).timeout
+	save_game()
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
