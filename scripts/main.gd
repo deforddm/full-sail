@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.7"
+const VERSION = "8.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -456,7 +456,7 @@ func _process(delta: float) -> void:
 		_update_restock()
 		_update_crew(delta)
 		_update_stars(delta)
-		var burn = island.in_lava(player.global_position)
+		var burn = island.in_lava(player.global_position, -0.3)
 		if burn != null:
 			player.take_hit(1, burn, "lava")
 		elif lava_warned <= 0.0 and island.in_lava(player.global_position, 2.2) != null:
@@ -688,11 +688,16 @@ func compass_text() -> String:
 		if not is_instance_valid(t) or t.state == "delivered" or t.state == "carried":
 			continue
 		var d: float = t.global_position.distance_to(player.global_position)
+		# By day, treasure that can be found now comes first
+		if t.night_only and not is_night:
+			d += 5000.0
 		if d < best_d:
 			best_d = d
 			best = t
 	if best == null:
 		return "no treasure left here"
+	if best_d >= 5000.0:
+		return "the rest only shows at night. Rest aboard the ship to wait."
 	var to: Vector3 = best.global_position - player.global_position
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, player.yaw)
 	var right: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, player.yaw)
@@ -1019,7 +1024,8 @@ func creature_near(pos: Vector3, max_dist: float) -> bool:
 
 
 func _update_time(delta: float) -> void:
-	time_of_day += delta / CYCLE_SECONDS
+	# Night runs at half pace, so there is time to hunt for night treasure
+	time_of_day += delta / CYCLE_SECONDS * (0.5 if is_night else 1.0)
 	if time_of_day >= 1.0:
 		time_of_day -= 1.0
 		day_number += 1
@@ -1079,6 +1085,8 @@ func _update_target() -> void:
 			if n.is_queued_for_deletion() or not n.is_targetable():
 				continue
 			if n.has_method("stun") and (not n.is_awake() or n.kind == "goldbug"):
+				continue
+			if cam.is_position_behind(n.global_position + Vector3(0, 0.7, 0)):
 				continue
 			var nd: float = n.global_position.distance_to(player.global_position)
 			if n.has_method("stun"):
