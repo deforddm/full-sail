@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.7"
+const VERSION = "3.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -60,6 +60,7 @@ var bark_cooldown: float = 0.0
 var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
+var sail_color: int = 0
 var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
 var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
@@ -262,6 +263,7 @@ func _enter_island(new_id: String) -> void:
 	hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
 	_update_log()
 	_apply_names(self)
+	_apply_sail()
 	if tutorial_step >= 9:
 		hud.message("Landed on " + str(def["name"]) + "!", 4.0)
 
@@ -291,6 +293,7 @@ func set_sail() -> void:
 	hud.set_hint("Steer the Marlin toward an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
 	_update_log()
 	_apply_names(self)
+	_apply_sail()
 	hud.message("Anchors aweigh!", 3.0)
 	sfx.play("sail")
 
@@ -414,6 +417,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use()
 	elif menu_open and not title_open and key == KEY_R:
 		_rest()
+	elif menu_open and not title_open and not paused and key == KEY_C:
+		sail_color = (sail_color + 1) % SAILS.size()
+		_apply_sail()
+		save_game()
+		_refresh_menu()
 	elif key == KEY_H:
 		hud.set_help(not hud.help_shown)
 	elif menu_open and not title_open and key == KEY_0:
@@ -568,6 +576,19 @@ func _show_badges(delta: float) -> void:
 		return
 	sfx.play("fanfare")
 	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold   (" + str(badges.size()) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
+
+
+const SAILS = [
+	["white", Color(0.97, 0.95, 0.88)], ["red", Color(0.85, 0.15, 0.15)], ["blue", Color(0.2, 0.4, 0.9)],
+	["green", Color(0.2, 0.7, 0.3)], ["purple", Color(0.55, 0.3, 0.8)], ["gold", Color(1.0, 0.8, 0.2)],
+	["pink", Color(1.0, 0.55, 0.75)], ["black", Color(0.12, 0.12, 0.14)],
+]
+
+
+# Paint every sail in the scene the colour Max picked.
+func _apply_sail() -> void:
+	for node in get_tree().get_nodes_in_group("sail"):
+		node.material_override = U.mat(SAILS[sail_color][1])
 
 
 const DOG_LEVELS = [0, 6, 15, 28, 45, 70]
@@ -1046,6 +1067,7 @@ func _refresh_menu() -> void:
 		text += "\n\n[R]  Rest aboard until morning"
 	else:
 		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
+	text += "\n[C]  Change the sail colour  (now: " + str(SAILS[sail_color][0]) + ")"
 	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
@@ -1163,6 +1185,7 @@ func save_game() -> void:
 		"badges": badges.keys(),
 		"dog_xp": dog_xp,
 		"mouse_speed": mouse_speed,
+		"sail_color": sail_color,
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -1209,6 +1232,7 @@ func load_game() -> void:
 	defeated_total = int(parsed.get("defeated_total", 0))
 	dog_xp = int(parsed.get("dog_xp", 0))
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
+	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
@@ -1603,6 +1627,9 @@ func _selftest() -> void:
 		_enter_island("cove")
 	await get_tree().create_timer(1.0).timeout
 	print("SELFTEST fireworks left ", snappedf(fireworks_left, 0.1), " mode ", mode)
+	sail_color = 2
+	_apply_sail()
+	print("SELFTEST sails ", get_tree().get_nodes_in_group("sail").size(), " colour ", SAILS[sail_color][0])
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
