@@ -17,6 +17,7 @@ var stop_range: float = 1.2
 var alive: bool = true
 var stun_timer: float = 0.0
 var full_hp: int = 0
+var boss_guard: float = 0.0
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
@@ -289,6 +290,11 @@ func take_hit(amount: int, attacker = null) -> void:
 		return
 	if attacker != null:
 		last_attacker = attacker
+	if big > 1.6:
+		# A boss shrugs off blows that land in the same instant, so a big crew cannot flatten it at once
+		if boss_guard > 0.0:
+			return
+		boss_guard = 0.22
 	hp -= amount
 	model.scale = model.scale * 1.15
 	if hp <= 0:
@@ -340,6 +346,7 @@ func _physics_process(delta: float) -> void:
 	if not alive:
 		return
 	anim_time += delta
+	boss_guard -= delta
 	attack_timer -= delta
 	velocity.x = 0.0
 	velocity.z = 0.0

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.13"
+const VERSION = "8.14"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1370,6 +1370,27 @@ func _show_title() -> void:
 	hud.show_menu(text)
 
 
+# The ending gets its own screen and waits for E, so there is time to read it.
+func _show_ending() -> void:
+	menu_open = true
+	title_open = true
+	menu_items = []
+	var text: String = "THE FIRST CAPTAIN'S CROWN IS YOURS!\n\n\n"
+	text += "Captain Max and Biscuit are the greatest\ntreasure hunters on the sea!\n\n"
+	text += "Treasure found: " + str(total_found()) + "     Gold: " + str(gold) + "     Day " + str(day_number) + "\n\n\n"
+	text += "This game was made for Max, with love.\n\n\n"
+	text += "The voyage is not over. Look at your chart:\na secret island, Starfall Atoll, has appeared!\n\n\n"
+	text += "Press E to keep exploring"
+	hud.show_menu(text)
+	hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! A secret island, Starfall Atoll, has appeared on the chart!", 12.0)
+
+
+func _more_ship_note() -> String:
+	if crew_slots() >= 6:
+		return ""
+	return " (a bigger ship carries more)"
+
+
 func _open_menu() -> void:
 	menu_open = true
 	menu_sold = {}
@@ -1398,11 +1419,11 @@ func _refresh_menu() -> void:
 		text += "\n[" + str(menu_items.size()) + "]  Hire a deckhand  -  " + str(DECKHAND_COST) + " gold.  Press G to send them. Have " + str(deckhands) + " of " + str(crew_slots()) + ("   HIRED!" if menu_sold.has("deckhand") else "")
 	elif menu_sold.has("deckhand"):
 		menu_items.append("sold")
-		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  HIRED! The ship is full (a bigger ship carries more)"
+		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  HIRED! The ship is full" + _more_ship_note()
 	else:
 		# Always takes number 2, so the numbers below never move
 		menu_items.append("sold")
-		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  the ship is full (a bigger ship carries more)"
+		text += "\n[" + str(menu_items.size()) + "]  Deckhands: " + str(deckhands) + " of " + str(crew_slots()) + "  -  the ship is full" + _more_ship_note()
 	var more_later: int = 0
 	# Ships come first so Max can always see how to get a bigger one
 	var shop: Array = []
@@ -1943,7 +1964,7 @@ func on_delivered(treasure) -> void:
 		return
 	if treasure.tname == "The First Captain's Crown":
 		fireworks_left = 25.0
-		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! This game was made for Max, with love. And look at your chart: a secret island, Starfall Atoll, has appeared!", 25.0)
+		_show_ending()
 	elif island_id == "starfall" and island_found() >= island_total():
 		fireworks_left = 25.0
 		gold += 200
