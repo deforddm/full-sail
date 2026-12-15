@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.3"
+const VERSION = "8.4"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1904,6 +1904,7 @@ func on_delivered(treasure) -> void:
 
 
 func on_creature_defeated(creature) -> void:
+	dog.hit_recent = 0.0
 	defeated += 1
 	gold += 3
 	defeated_total += 1
@@ -2233,6 +2234,10 @@ func _selftest() -> void:
 		dog.recall()
 		dog.fight_back(foe)
 		print("SELFTEST whistle wins ", dog.target == null, " state ", dog.state)
+		foe.last_attacker = null
+		foe.global_position = dog.global_position + Vector3(2, 0, 0)
+		foe.home = foe.global_position
+		print("SELFTEST whistle escape ", foe._pick_victim() != dog)
 	else:
 		print("SELFTEST fights back skipped: no creature")
 	print("SELFTEST OK")

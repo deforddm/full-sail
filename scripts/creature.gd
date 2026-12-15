@@ -315,9 +315,10 @@ func _pick_victim():
 	var dog = main.dog
 	var player = main.player
 	if last_attacker != null and is_instance_valid(last_attacker) and last_attacker.can_be_hit():
-		if last_attacker.state == "fight" and last_attacker.target == self:
+		if last_attacker.state == "fight" and last_attacker.target == self and last_attacker.no_defend < 1.5:
 			return last_attacker
-	if dog != null and dog.can_be_hit():
+	# A whistled Biscuit gets a few seconds to slip away
+	if dog != null and dog.can_be_hit() and dog.no_defend < 1.5:
 		var dd: float = global_position.distance_to(dog.global_position)
 		if dd < best_d and dog.global_position.distance_to(home) < 18.0:
 			best = dog
