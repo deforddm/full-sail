@@ -224,7 +224,35 @@ static func islands() -> Array:
 			"recruits": [],
 		},
 		final_island(),
+		secret_island(),
 	]
+
+
+# A bonus island that only appears on the chart after the First Captain's Crown is found.
+static func secret_island() -> Dictionary:
+	return {
+		"id": "starfall", "name": "Starfall Atoll", "sea_pos": Vector2(-430, -70), "radius": 54.0,
+		"locked": false, "ship": 3, "secret": true, "seed": 7777, "trees": 14, "rocks": 30, "bushes": 26, "shells": 80,
+		"sand": Color(0.32, 0.3, 0.5), "grass": Color(0.2, 0.25, 0.5), "leaf": Color(0.5, 0.4, 0.9),
+		"lava": [],
+		"treasures": [
+			["Fallen Star Core", Vector3(-12, 0, 28), "none", false, Color(1.0, 0.95, 0.5)],
+			["Comet Tail Ribbon", Vector3(24, 0, 16), "mound", false, Color(0.5, 0.9, 1.0)],
+			["Moon Moth Lantern", Vector3(-30, 0, 4), "none", true, Color(0.8, 0.9, 1.0)],
+			["Stargazer's Telescope", Vector3(32, 0, -10), "boulder", false, Color(0.9, 0.7, 0.3)],
+			["Constellation Map", Vector3(-20, 0, -24), "mound", false, Color(0.6, 0.6, 1.0)],
+			["Wishing Stone", Vector3(14, 0, -32), "none", true, Color(1.0, 0.6, 0.9)],
+			["The Sleeping Sun", Vector3(0, 0, -42), "none", false, Color(1.0, 0.75, 0.1), 5],
+		],
+		"creatures": [
+			["wisp", Vector3(-10, 0, 25)], ["alpha", Vector3(26, 0, 13)], ["wisp", Vector3(-28, 0, 1)],
+			["storm", Vector3(30, 0, -7)], ["gloom", Vector3(-18, 0, -21)], ["wisp", Vector3(12, 0, -29)],
+			["alpha", Vector3(-5, 0, -38)], ["alpha", Vector3(5, 0, -38)],
+		],
+		"signs": [[Vector3(6, 0, 35), "STARFALL ATOLL\nWhere the shooting stars land.\nOnly legends find this place.\nThe Sleeping Sun needs 5 deckhands."]],
+		"stone_rings": [Vector3(-30, 0, 4), Vector3(14, 0, -32)],
+		"recruits": [],
+	}
 
 
 static func final_island() -> Dictionary:

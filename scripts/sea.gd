@@ -106,7 +106,7 @@ func haul_sunk() -> void:
 func _add_bottles() -> void:
 	var brng: RandomNumberGenerator = RandomNumberGenerator.new()
 	for def in Data.islands():
-		if main.bottles.has(def["id"]):
+		if main.bottles.has(def["id"]) or def.has("secret"):
 			continue
 		brng.seed = int(def["seed"]) + 900
 		var sp: Vector2 = def["sea_pos"]

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.4"
+const VERSION = "5.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -771,7 +771,8 @@ func _check_badges() -> void:
 		_badge("Bottle Hunter")
 	var all_count: int = 0
 	for def in Data.islands():
-		all_count += def["treasures"].size()
+		if not def.has("secret"):
+			all_count += def["treasures"].size()
 		if found.get(def["id"], []).size() >= def["treasures"].size():
 			_badge("Island Master")
 	if total_found() >= all_count:
@@ -910,8 +911,14 @@ func open_islands() -> Array:
 	for def in Data.islands():
 		if def.has("needs") and not crew.has(def["needs"]):
 			continue
+		if def.has("secret") and not has_crown():
+			continue
 		result.append(def)
 	return result
+
+
+func has_crown() -> bool:
+	return found.get("kraken", []).has("The First Captain's Crown")
 
 
 func creature_near(pos: Vector3, max_dist: float) -> bool:
@@ -1219,6 +1226,8 @@ func _show_title() -> void:
 		var have: int = 0
 		var all_count: int = 0
 		for def in Data.islands():
+			if def.has("secret") and not has_crown():
+				continue
 			all_count += def["treasures"].size()
 			have += found.get(def["id"], []).size()
 		text += "Welcome back! Rank: " + rank_name(have) + ".  Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
@@ -1720,7 +1729,7 @@ func on_delivered(treasure) -> void:
 		return
 	if treasure.tname == "The First Captain's Crown":
 		fireworks_left = 25.0
-		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! This game was made for Max, with love. (You can keep exploring.)", 25.0)
+		hud.message("THE FIRST CAPTAIN'S CROWN IS YOURS! Captain Max and Biscuit are the greatest treasure hunters on the sea! This game was made for Max, with love. And look at your chart: a secret island, Starfall Atoll, has appeared!", 25.0)
 	elif island_found() >= island_total():
 		fireworks_left = 8.0
 		gold += 50
@@ -1945,6 +1954,14 @@ func _selftest() -> void:
 		print("SELFTEST gamepad menu closed ", not menu_open)
 	else:
 		print("SELFTEST gamepad menu skipped, mode ", mode)
+	var open_before: int = open_islands().size()
+	if not found.has("kraken"):
+		found["kraken"] = []
+	found["kraken"].append("The First Captain's Crown")
+	print("SELFTEST secret island hidden then shown ", open_before, " -> ", open_islands().size(), " crown ", has_crown())
+	_enter_island("starfall")
+	await get_tree().create_timer(1.0).timeout
+	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()

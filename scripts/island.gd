@@ -287,6 +287,8 @@ func _scatter_decor() -> void:
 			_mushroom(pos, size, Color(0.4, 1.0, 0.9) if pick < 0.5 else Color(0.8, 0.5, 1.0), 1.4)
 		elif id == "frost":
 			_crystal(pos, size * 1.3, Color(0.6, 0.9, 1.0), 0.6)
+		elif id == "starfall":
+			_crystal(pos, size, Color(1.0, 0.9, 0.4), 1.2)
 		elif id == "kraken":
 			_crystal(pos, size, Color(0.6, 0.4, 0.9), 0.8)
 		elif id == "jungle" and pick < 0.3:
