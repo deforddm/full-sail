@@ -15,6 +15,7 @@ var max_speed: float = 20.0
 var near = null  # the island definition the ship is next to, or null
 var crates: Array = []
 var dolphins: Array = []
+var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
 var bite_cooldown: float = 0.0
@@ -208,6 +209,7 @@ func _build_island_model(def: Dictionary) -> void:
 	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 52.0, 0), 128, Color(1.0, 0.95, 0.7))
 	title_label.pixel_size = 0.06
 	title_label.visibility_range_begin = 130.0
+	island_labels.append(title_label)
 
 
 func _physics_process(delta: float) -> void:
@@ -254,6 +256,15 @@ func _physics_process(delta: float) -> void:
 	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed
 
 	_update_sea_life(delta, pos, fwd)
+	# Island names stay out of the HUD text in the top corners
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	for l in island_labels:
+		var shown: bool = not camera.is_position_behind(l.global_position)
+		if shown:
+			var at: Vector2 = camera.unproject_position(l.global_position)
+			if (at.y < view.y * 0.45 and at.x < view.x * 0.36) or (at.y < view.y * 0.3 and at.x > view.x * 0.7):
+				shown = false
+		l.visible = shown
 	for i in range(bottle_nodes.size() - 1, -1, -1):
 		var b: Node3D = bottle_nodes[i][0]
 		b.position.y = sin(bob * 1.5 + float(i)) * 0.4
