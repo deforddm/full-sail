@@ -252,7 +252,7 @@ static func secret_island() -> Dictionary:
 			["storm", Vector3(30, 0, -7)], ["gloom", Vector3(-18, 0, -21)], ["wisp", Vector3(12, 0, -29)],
 			["wisp", Vector3(-9, 0, -33)], ["starboss", Vector3(0, 0, -38)],
 		],
-		"signs": [[Vector3(6, 0, 35), "STARFALL ATOLL\nWhere the shooting stars land.\nThe Star Guardian watches\nover the Sleeping Sun.\nBring 5 deckhands to lift it."]],
+		"signs": [[Vector3(6, 0, 35), "STARFALL ATOLL\nWhere the shooting stars land.\nBeat the Star Guardian\nto win the Sleeping Sun.\nBring 5 deckhands to lift it."]],
 		"stone_rings": [Vector3(-30, 0, 4), Vector3(14, 0, -32)],
 		"recruits": [],
 	}

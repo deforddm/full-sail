@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.21"
+const VERSION = "8.22"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1750,6 +1750,8 @@ func guardian_of(target):
 		want = "boss"
 	elif target.tname == "The Tempest Trident":
 		want = "stormking"
+	elif target.tname == "The Sleeping Sun":
+		want = "starboss"
 	if want == "":
 		return null
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -2039,7 +2041,7 @@ func on_creature_defeated(creature) -> void:
 		gold += 97
 		fireworks_left = maxf(fireworks_left, 10.0)
 		sfx.play("fanfare")
-		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 8.0, 6.0)
+		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 9.0, 7.5)
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
 

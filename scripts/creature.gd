@@ -108,7 +108,7 @@ func _ready() -> void:
 		model.scale = Vector3(2.2, 2.2, 2.2)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
-		hp = 60
+		hp = 90
 		speed = 6.5
 		damage = 2
 		hit_range = 3.2
@@ -146,6 +146,15 @@ func _ready() -> void:
 	zlabel = U.label3d(self, "z z z", Vector3(0, 1.7, 0), 72, Color(0.8, 0.9, 1.0))
 	zlabel.visible = false
 	wander_target = home
+
+
+# Puts the label over the creature's head back to its everyday look after a red !
+func _calm_label() -> void:
+	zlabel.text = "z z z"
+	zlabel.modulate = Color(0.8, 0.9, 1.0)
+	zlabel.font_size = 72
+	zlabel.position.y = 1.7
+	zlabel.no_depth_test = false
 
 
 func _build_frost() -> void:
@@ -362,8 +371,9 @@ func _physics_process(delta: float) -> void:
 	if stun_timer > 0.0:
 		# Dizzy from the big bark
 		stun_timer -= delta
-		alert_timer = 0.0
-		zlabel.modulate = Color(0.8, 0.9, 1.0)
+		if alert_timer > 0.0:
+			alert_timer = 0.0
+			_calm_label()
 		zlabel.text = "@ @ @"
 		zlabel.visible = true
 		model.rotation.y += delta * 9.0
@@ -383,16 +393,18 @@ func _physics_process(delta: float) -> void:
 		var victim = _pick_victim()
 		# A red ! pops up the moment a creature starts coming for Max, so he sees trouble coming
 		if victim == main.player and not chasing_max and kind != "goldbug":
-			alert_timer = 1.4
+			alert_timer = 1.8
 			zlabel.text = "!"
-			zlabel.modulate = Color(1.0, 0.2, 0.15)
+			zlabel.modulate = Color(1.0, 0.15, 0.1)
+			zlabel.font_size = 190
+			zlabel.position.y = 2.9
+			zlabel.no_depth_test = true
 		chasing_max = victim == main.player
 		if alert_timer > 0.0:
 			alert_timer -= delta
 			zlabel.visible = true
 			if alert_timer <= 0.0:
-				zlabel.text = "z z z"
-				zlabel.modulate = Color(0.8, 0.9, 1.0)
+				_calm_label()
 				zlabel.visible = false
 		if kind == "goldbug":
 			# Never fights: scurries away from Max and Biscuit
@@ -421,6 +433,12 @@ func _physics_process(delta: float) -> void:
 			var d: float = _go(victim.global_position, speed, stop_range, delta)
 			if d < hit_range and attack_timer <= 0.0:
 				attack_timer = 1.3
+				if kind == "starboss":
+					# Starburst: every deckhand crowding the Guardian feels it, so the crew tires and must be rested or re-sent
+					main.sfx.play("thunder")
+					for h in main.helpers:
+						if is_instance_valid(h) and h != victim and h.global_position.distance_to(global_position) < 5.0:
+							h.take_hit(1, global_position)
 				if victim == main.player:
 					victim.take_hit(damage, global_position, display_name())
 					# Biscuit stands up for Max
