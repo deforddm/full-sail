@@ -139,6 +139,8 @@ func fight_back(attacker) -> void:
 		return
 	if attacker.big > 1.6:
 		return  # a boss is Max's call: Biscuit waits for the click
+	if main.tutorial_step < 7:
+		return  # the crab lesson has to be Max's own click
 	command(attacker)
 
 

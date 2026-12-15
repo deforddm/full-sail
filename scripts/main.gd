@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.24"
+const VERSION = "8.25"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -73,6 +73,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
 var beetles: int = 0  # Gold Beetles caught
@@ -358,7 +359,7 @@ func set_sail() -> void:
 	sea.start_id = island_id
 	add_child(sea)
 	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
-	hud.set_hint("Steer the Marlin toward an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
+	hud.set_hint("A and D steer the Marlin, W speeds up, S slows down. Sail to an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
@@ -1158,7 +1159,7 @@ func _tutorial_text() -> String:
 	if tutorial_step == 7:
 		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all " + str(island_total()) + " to clear the cove.  (" + str(island_found()) + "/" + str(island_total()) + ")"
 	if tutorial_step == 8:
-		return "You're ready to sail, Captain! Go to SHIP CARGO and press E to buy upgrades or set sail for a new island."
+		return "You're ready to sail, Captain! Follow the tall blue beam to SHIP CARGO and press E to buy upgrades or set sail for a new island."
 	var left: int = island_total() - island_found()
 	if left <= 0:
 		return "Every treasure on this island is aboard! Press E at SHIP CARGO to set sail."
@@ -1200,6 +1201,13 @@ func _update_tutorial() -> void:
 		if is_instance_valid(guide_beam):
 			guide_beam.queue_free()
 		guide_beam = null
+	# A tall blue beam over SHIP CARGO once Max has his sailing papers, so the ship is easy to find, even at night
+	if tutorial_step == 8 and (ship_beam == null or not is_instance_valid(ship_beam)) and island != null:
+		ship_beam = U.mesh(island, U.cyl(0.5, 0.5, 26.0), Color(0.4, 0.8, 1.0), cargo_pos + Vector3(0, 13.5, 0), Vector3.ZERO, 2.5)
+	elif tutorial_step != 8 and ship_beam != null:
+		if is_instance_valid(ship_beam):
+			ship_beam.queue_free()
+		ship_beam = null
 
 
 func _update_hud() -> void:

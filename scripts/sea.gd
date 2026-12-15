@@ -349,7 +349,7 @@ func _physics_process(delta: float) -> void:
 		elif stick.y > 0.5:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
-	heading += turn * 0.85 * delta
+	heading += turn * 0.7 * delta
 	boat.rotation.y = heading
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	var pos: Vector3 = boat.position + fwd * speed_now * delta
@@ -434,6 +434,7 @@ func chart_text() -> String:
 	var needs_ship: bool = false
 	var text: String = ""
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
+	var suggested: bool = false
 	for def in main.open_islands():
 		var sp: Vector2 = def["sea_pos"]
 		var to: Vector2 = Vector2(sp.x - boat.position.x, sp.y - boat.position.z)
@@ -453,6 +454,10 @@ func chart_text() -> String:
 		if not main.can_land(def):
 			text += "  (bigger ship needed)"
 			needs_ship = true
+		elif not suggested and str(def["id"]) != "cove" and main.found.get(def["id"], []).size() < def["treasures"].size():
+			# Points a new captain at the first island that still has treasure
+			suggested = true
+			text += "  <- a good next stop"
 	if gates.size() > 0:
 		if race_next >= 0:
 			text += "\nRace gate " + str(race_next) + "/" + str(gates.size() - 1) + ": " + str(int(RACE_LIMIT - race_time)) + " s, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
