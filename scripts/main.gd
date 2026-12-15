@@ -1037,7 +1037,7 @@ func _show_pause() -> void:
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
 	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
-	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle,\nRB bark, D-pad up snack, down pet, left ride, right use ship; Start pauses. Menus use the keyboard.\n"
+	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle,\nRB bark, D-pad up snack, down pet, left ride, right use ship,\nStart pauses. Menus use the keyboard.\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
