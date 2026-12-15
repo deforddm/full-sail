@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.6"
+const VERSION = "5.7"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -231,7 +231,7 @@ func _update_sky() -> void:
 	else:
 		arc = lerpf(0.25, PI - 0.25, (time_of_day - NIGHT_START) / (1.0 - NIGHT_START))
 	sun.rotation = Vector3(-arc, 0.6, 0.0)
-	sun.light_energy = lerpf(0.25, 1.3, daylight)
+	sun.light_energy = lerpf(0.25, 1.3, daylight) + flash * 2.0
 	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.96, 0.88), daylight)
 	env.ambient_light_color = Color(0.3, 0.36, 0.62).lerp(Color(0.8, 0.84, 0.92), daylight)
 	env.ambient_light_energy = lerpf(0.6, 0.9, daylight) + flash * 2.5
@@ -445,12 +445,17 @@ func _update_rain(delta: float) -> void:
 	if on_island:
 		rain.global_position = player.global_position + Vector3(0, 16, 0)
 	# Lightning flickers over Thunder Reef
-	flash = move_toward(flash, 0.0, delta * 5.0)
+	flash = move_toward(flash, 0.0, delta * 2.2)
 	if on_island and island_id == "thunder":
 		flash_wait -= delta
 		if flash_wait <= 0.0:
 			flash_wait = randf_range(7.0, 18.0)
-			flash = 1.0
+			lightning()
+
+
+func lightning() -> void:
+	flash = 1.0
+	sfx.play("thunder")
 
 
 # Save when the window is closed, so shells and gold are never lost.
@@ -1972,6 +1977,9 @@ func _selftest() -> void:
 	var stars0: int = star_shards.size()
 	await get_tree().create_timer(0.3).timeout
 	print("SELFTEST starfall daytime star ", star_shards.size() - stars0, " night ", is_night)
+	lightning()
+	await get_tree().process_frame
+	print("SELFTEST lightning flash ", flash > 0.5, " ambient ", snappedf(env.ambient_light_energy, 0.1))
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")

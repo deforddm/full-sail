@@ -27,6 +27,7 @@ func _ready() -> void:
 	sounds["defeat"] = _make([[600.0, 900.0, 0.08, "square"], [900.0, 1400.0, 0.12, "square"]])
 	sounds["fanfare"] = _make([[523.0, 523.0, 0.11, "square"], [659.0, 659.0, 0.11, "square"], [784.0, 784.0, 0.11, "square"], [1047.0, 1047.0, 0.32, "square"]])
 	sounds["sail"] = _make([[392.0, 392.0, 0.14, "sine"], [523.0, 523.0, 0.14, "sine"], [659.0, 659.0, 0.3, "sine"]])
+	sounds["thunder"] = _make([[95.0, 50.0, 0.5, "square"], [70.0, 38.0, 0.9, "sine"]])
 	sounds["night"] = _make([[440.0, 330.0, 0.35, "sine"], [330.0, 262.0, 0.45, "sine"]])
 
 
