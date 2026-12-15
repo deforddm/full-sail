@@ -54,7 +54,14 @@ func _ready() -> void:
 		hp = 1
 		speed = 7.5
 		_build_crab(Color(1.0, 0.8, 0.1))
-		big = 0.7
+		big = 0.9
+		var glow: OmniLight3D = OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.8, 0.2)
+		glow.light_energy = 1.5
+		glow.omni_range = 5.0
+		glow.position.y = 1.0
+		add_child(glow)
+		U.mesh(model, U.sphere(0.22), Color(1.0, 0.9, 0.3), Vector3(0, 1.5, 0), Vector3.ZERO, 3.0)
 	elif kind == "boss":
 		hp = 28
 		speed = 5.0

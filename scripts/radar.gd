@@ -30,7 +30,10 @@ func _draw() -> void:
 			continue
 		var at: Vector2 = _spot(node.global_position, c, k)
 		if node.has_method("stun"):
-			if node.alive:
+			if node.alive and node.kind == "goldbug":
+				draw_circle(at, 4.5, Color(0.2, 0.15, 0.0))
+				draw_circle(at, 3.0, Color(1.0, 0.6, 0.0))
+			elif node.alive:
 				draw_circle(at, 3.0, Color(0.9, 0.15, 0.1) if node.is_awake() else Color(0.45, 0.45, 0.5))
 		elif node.is_targetable():
 			if node.target_kind() == "carry":
