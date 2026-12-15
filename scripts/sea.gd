@@ -94,9 +94,9 @@ func _add_race() -> void:
 		gate.position = at
 		add_child(gate)
 		var col: Color = Color(1.0, 0.45, 0.05)
-		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(-9, 6, 0), Vector3.ZERO, 0.8)
-		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(9, 6, 0), Vector3.ZERO, 0.8)
-		U.mesh(gate, U.box(Vector3(18.0, 1.2, 0.5)), col, Vector3(0, 13, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(-16, 6, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(16, 6, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.box(Vector3(32.0, 1.2, 0.5)), col, Vector3(0, 13, 0), Vector3.ZERO, 0.8)
 		var tag: String = "RACE START" if i == 0 else str(i)
 		var sign_label: Label3D = U.label3d(gate, tag, Vector3(0, 19, 0), 160, Color(1.0, 0.8, 0.3))
 		sign_label.pixel_size = 0.04
@@ -122,7 +122,7 @@ func _update_race(delta: float, pos: Vector3) -> void:
 	var target: int = maxi(race_next, 0)
 	var gate: Node3D = gates[target]
 	gate.rotation.y = camera.global_rotation.y
-	if Vector2(gate.position.x - pos.x, gate.position.z - pos.z).length() > 13.0:
+	if Vector2(gate.position.x - pos.x, gate.position.z - pos.z).length() > 20.0:
 		return
 	if race_next < 0:
 		race_next = 1
@@ -446,7 +446,7 @@ func chart_text() -> String:
 		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
 	if gates.size() > 0:
 		if race_next >= 0:
-			text += "\nRace: gate " + str(race_next) + " of " + str(gates.size() - 1) + ", " + str(int(RACE_LIMIT - race_time)) + " s left, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
+			text += "\nRace gate " + str(race_next) + "/" + str(gates.size() - 1) + ": " + str(int(RACE_LIMIT - race_time)) + " s, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
 		else:
 			text += "\nRace start: " + _where(Vector2(gates[0].position.x - boat.position.x, gates[0].position.z - boat.position.z), fwd)
 			if main.race_best > 0.0:

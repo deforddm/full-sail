@@ -41,7 +41,8 @@ func _ready() -> void:
 	cross_label.text = "+"
 
 	target_label = _label(22, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(target_label, 0.0, 0.5, 1.0, 0.5, 0.0, 30.0, 0.0, 70.0)
+	_place(target_label, 0.3, 0.5, 0.7, 0.5, 0.0, 30.0, 0.0, 70.0)
+	target_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	target_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
 
 	message_label = _label(30, HORIZONTAL_ALIGNMENT_CENTER)
