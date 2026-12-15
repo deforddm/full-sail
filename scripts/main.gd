@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.8"
+const VERSION = "6.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1140,20 +1140,26 @@ func _update_log() -> void:
 	if menu_open:
 		return
 	var text: String = "TREASURE LOG\n"
+	var others: String = ""
 	for def in open_islands():
 		if def["locked"]:
 			continue
 		var got: Array = found.get(def["id"], [])
-		text += "\n" + str(def["name"]) + "  (" + str(got.size()) + "/" + str(def["treasures"].size()) + ")"
-		if def["id"] == island_id or got.size() > 0:
-			for row in def["treasures"]:
-				if got.has(row[0]):
-					text += "\n[X]  " + str(row[0])
-				elif row.size() > 6 and not bottles.has(def["id"]):
-					text += "\n[  ]  A secret! Find this island's bottle at sea."
-				else:
-					text += "\n[  ]  ? ? ?"
+		var head: String = str(def["name"]) + "  (" + str(got.size()) + "/" + str(def["treasures"].size()) + ")"
+		if def["id"] != island_id:
+			others += "\n" + head
+			continue
+		# Only the island Max is on (or last visited) is listed in full, so the log always fits
+		text += "\n" + head
+		for row in def["treasures"]:
+			if got.has(row[0]):
+				text += "\n[X]  " + str(row[0])
+			elif row.size() > 6 and not bottles.has(def["id"]):
+				text += "\n[  ]  A secret! Find this island's bottle at sea."
+			else:
+				text += "\n[  ]  ? ? ?"
 		text += "\n"
+	text += others + "\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
