@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.10"
+const VERSION = "8.11"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1767,9 +1767,6 @@ func toggle_ride() -> void:
 func big_bark() -> int:
 	if mode != "island" or menu_open:
 		return 0
-	if dog.state == "tired":
-		hud.message("Biscuit is too worn out to bark. Toss a snack with F!", 2.5)
-		return 0
 	if bark_cooldown > 0.0:
 		hud.message("Biscuit is catching his breath. " + str(int(ceil(bark_cooldown))) + " seconds.", 1.5)
 		return 0
@@ -1876,6 +1873,17 @@ func player_knocked_out() -> void:
 	elif player.last_cause != "":
 		by = " by the " + player.last_cause
 	hud.message_now("Max got knocked out" + by + " and woke up back at the ship. Hearts are full again.", 5.0)
+	# The whole crew comes back with him, rested
+	var spot: int = 0
+	for mate in [dog] + helpers:
+		if mate == null or not is_instance_valid(mate):
+			continue
+		mate.recall()
+		mate.hp = mate.max_hp
+		if mate.state == "tired":
+			mate.state = "follow"
+		mate.global_position = player.global_position + Vector3(-2.0 + 1.2 * float(spot), 0.5, 2.5)
+		spot += 1
 
 
 func clamp_to_island(body: Node3D) -> void:

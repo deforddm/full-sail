@@ -172,8 +172,10 @@ func can_be_hit() -> bool:
 func take_hit(amount: int, _from_pos: Vector3) -> void:
 	if state == "tired":
 		return
-	if not is_helper and hit_recent > 1.7:
+	if not is_helper and hit_recent > 1.3:
 		return  # a pack cannot bite him more than once in the same moment
+	if not is_helper:
+		amount = mini(amount, 1)  # like Max, one point at a time even from the big ones
 	hp -= amount
 	hit_recent = 2.5
 	if hp <= 0:
