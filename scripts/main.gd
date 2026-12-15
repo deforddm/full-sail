@@ -417,7 +417,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				menu_cursor = maxi(0, menu_cursor - 1)
 				_refresh_menu()
 			elif event.button_index == JOY_BUTTON_DPAD_DOWN:
-				menu_cursor += 1
+				menu_cursor = mini(menu_cursor + 1, menu_items.size() - 1)
 				_refresh_menu()
 			elif event.button_index == JOY_BUTTON_A:
 				_menu_choice(menu_cursor)
@@ -1819,7 +1819,7 @@ func _selftest() -> void:
 	print("SELFTEST gamepad buttons handled, paused ", paused, " riding ", player.riding, " scale ", Engine.time_scale)
 	if mode == "island":
 		_open_menu()
-		for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP]:
+		for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
 			var ev2: InputEventJoypadButton = InputEventJoypadButton.new()
 			ev2.button_index = b
 			ev2.pressed = true
