@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.7"
+const VERSION = "7.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -200,13 +200,16 @@ func _ready() -> void:
 	else:
 		hud.message("Welcome back, Captain Max!", 4.0)
 
-	if not selftest and start_at == "":
+	if not selftest and (start_at == "" or start_at == "new"):
+		# "--start=new" is a brand new game on the test save, exactly as a first-time player sees it
 		_show_title()
 	if selftest:
 		print("SELFTEST music ", sfx.music != null, " toggle ", sfx.toggle_music(), " ", sfx.toggle_music())
 		_selftest()
 	elif start_at == "sea":
 		set_sail()
+	elif start_at == "new":
+		pass
 	elif start_at != "":
 		tutorial_step = 9
 		gold = 500
