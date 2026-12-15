@@ -75,9 +75,9 @@ func _add_sunk() -> void:
 	add_child(sunk)
 	for i in range(8):
 		var a: float = TAU * float(i) / 8.0
-		var bubble: MeshInstance3D = U.mesh(sunk, U.sphere(0.9), Color(1.0, 0.85, 0.2), Vector3(cos(a) * 5.0, 0, sin(a) * 5.0), Vector3.ZERO, 2.5)
+		var bubble: MeshInstance3D = U.mesh(sunk, U.sphere(1.3), Color(1.0, 0.8, 0.1), Vector3(cos(a) * 6.0, 0, sin(a) * 6.0), Vector3.ZERO, 2.5)
 		bubble.set_meta("a", a)
-	U.mesh(sunk, U.cyl(0.25, 0.25, 9.0), Color(1.0, 0.9, 0.4), Vector3(0, 4.5, 0), Vector3.ZERO, 2.5)
+	U.mesh(sunk, U.cyl(0.45, 0.45, 16.0), Color(1.0, 0.8, 0.1), Vector3(0, 8.0, 0), Vector3.ZERO, 2.5)
 	_move_sunk()
 
 
@@ -86,7 +86,11 @@ func _move_sunk() -> void:
 		var a: float = randf_range(0.0, TAU)
 		var d: float = randf_range(120.0, 460.0)
 		var pos: Vector3 = Vector3(cos(a) * d, 0, sin(a) * d)
-		if _clear_of_islands(pos, 45.0) and (boat == null or pos.distance_to(boat.position) > 110.0):
+		var free: bool = _clear_of_islands(pos, 45.0) and (boat == null or pos.distance_to(boat.position) > 110.0)
+		for row in bottle_nodes:
+			if row[0].position.distance_to(pos) < 60.0:
+				free = false
+		if free:
 			sunk.position = pos
 			break
 	sunk.visible = true
