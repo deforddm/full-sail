@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.4"
+const VERSION = "3.5"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1480,6 +1480,10 @@ func _selftest() -> void:
 		while sea.bottle_nodes.size() > 0:
 			sea.take_bottle(0)
 		print("SELFTEST bottles found ", bottles.size(), " afloat ", sea.bottle_nodes.size())
+		gold = 50
+		sea.boat.position = sea.serpents[0][0].position
+		await get_tree().create_timer(0.4).timeout
+		print("SELFTEST serpent bite gold ", gold, " cooldown ", sea.bite_cooldown > 0.0, " msg ", hud.message_label.text.left(34), " moved ", int(sea.boat.position.distance_to(sea.serpents[0][0].position)))
 	if sea != null:
 		print("SELFTEST sea life dolphins ", sea.dolphins.size(), " serpents ", sea.serpents.size())
 	print("SELFTEST mode ", mode, " sea ok ", sea != null, " prompt '", sea.prompt(), "'")

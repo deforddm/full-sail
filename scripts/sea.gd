@@ -156,7 +156,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 		for seg in node.get_children():
 			if seg.has_meta("j"):
 				seg.position.y = sin(bob * 3.0 + float(seg.get_meta("j")) * 0.9) * 0.8
-		if bite_cooldown <= 0.0 and node.position.distance_to(ship_pos) < 11.0:
+		if bite_cooldown <= 0.0 and Vector2(node.position.x - ship_pos.x, node.position.z - ship_pos.z).length() < 15.0:
 			bite_cooldown = 5.0
 			speed_now = -max_speed * 0.8
 			var away: Vector3 = ship_pos - node.position
