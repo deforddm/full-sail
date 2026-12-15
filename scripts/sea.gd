@@ -161,6 +161,8 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			speed_now = -max_speed * 0.8
 			var away: Vector3 = ship_pos - node.position
 			away.y = 0.0
+			if away.length() < 0.5:
+				away = -fwd
 			boat.position += away.normalized() * 14.0
 			U.sparkle(self, ship_pos + Vector3(0, 3.0, 0), Color(1.0, 0.4, 0.3))
 			var lost: int = mini(10, main.gold)

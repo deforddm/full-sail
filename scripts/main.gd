@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.5"
+const VERSION = "3.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -58,6 +58,7 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
+var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
 var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
 var badge_queue: Array = []
@@ -369,6 +370,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode
+	if key == KEY_F11:
+		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		else:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
 	if naming != "":
 		if key == KEY_ESCAPE:
 			naming = ""
@@ -387,6 +394,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start_naming("ship")
 		elif key == KEY_M:
 			sfx.toggle_music()
+		elif key == KEY_EQUAL or key == KEY_KP_ADD:
+			mouse_speed = mini(9, mouse_speed + 1)
+			save_game()
+			_show_pause()
+		elif key == KEY_MINUS or key == KEY_KP_SUBTRACT:
+			mouse_speed = maxi(1, mouse_speed - 1)
+			save_game()
+			_show_pause()
 		return
 	if key == KEY_TAB or key == KEY_L:
 		if not menu_open:
@@ -875,7 +890,7 @@ func _show_pause() -> void:
 	text += "[P]  Back to the adventure\n"
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
-	text += "[M]  Music on or off\n"
+	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
@@ -1127,6 +1142,7 @@ func save_game() -> void:
 		"version": 1,
 		"badges": badges.keys(),
 		"dog_xp": dog_xp,
+		"mouse_speed": mouse_speed,
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -1172,6 +1188,7 @@ func load_game() -> void:
 		badges[str(b)] = true
 	defeated_total = int(parsed.get("defeated_total", 0))
 	dog_xp = int(parsed.get("dog_xp", 0))
+	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
