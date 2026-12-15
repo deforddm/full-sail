@@ -16,6 +16,7 @@ var hit_range: float = 1.6
 var stop_range: float = 1.2
 var alive: bool = true
 var stun_timer: float = 0.0
+var full_hp: int = 0
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
@@ -64,7 +65,7 @@ func _ready() -> void:
 		add_child(glow)
 		U.mesh(model, U.sphere(0.22), Color(1.0, 0.9, 0.3), Vector3(0, 1.5, 0), Vector3.ZERO, 3.0)
 	elif kind == "boss":
-		hp = 28
+		hp = 40
 		speed = 5.0
 		damage = 2
 		hit_range = 3.4
@@ -77,7 +78,7 @@ func _ready() -> void:
 		speed = 7.0
 		_build_frost()
 	elif kind == "alpha":
-		hp = 18
+		hp = 32
 		speed = 6.0
 		damage = 2
 		hit_range = 2.8
@@ -91,7 +92,7 @@ func _ready() -> void:
 		_build_crab(Color(0.5, 0.3, 0.8))
 		U.mesh(model, U.cyl(0.0, 0.14, 0.7), Color(1.0, 0.95, 0.3), Vector3(0, 1.2, 0.1), Vector3.ZERO, 2.0)
 	elif kind == "stormking":
-		hp = 22
+		hp = 50
 		speed = 5.5
 		damage = 2
 		hit_range = 3.0
@@ -104,7 +105,7 @@ func _ready() -> void:
 		model.scale = Vector3(2.2, 2.2, 2.2)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
-		hp = 26
+		hp = 60
 		speed = 6.5
 		damage = 2
 		hit_range = 3.2
@@ -138,6 +139,7 @@ func _ready() -> void:
 		hp = 6
 		speed = 7.5
 		_build_gloom()
+	full_hp = hp
 	zlabel = U.label3d(self, "z z z", Vector3(0, 1.7, 0), 72, Color(0.8, 0.9, 1.0))
 	zlabel.visible = false
 	wander_target = home
@@ -264,6 +266,9 @@ func target_label() -> String:
 	if not is_awake():
 		extra = " (asleep)"
 	var shown: String = display_name()
+	if big > 1.6:
+		# Bosses show how much fight is left in them
+		extra += "  (strength " + str(hp) + " of " + str(full_hp) + ")"
 	return shown.left(1).to_upper() + shown.substr(1) + extra + "  -  left-click: send Biscuit to fight"
 
 

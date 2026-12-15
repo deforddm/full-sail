@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.12"
+const VERSION = "8.13"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -408,7 +408,7 @@ func command_crew() -> void:
 
 
 # With nothing under the +, G sends the deckhands to the closest thing they can work on.
-func nearest_job():
+func nearest_job(allow_heavy: bool = false):
 	var best = null
 	var best_d: float = 16.0
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -417,7 +417,7 @@ func nearest_job():
 		if n.has_method("stun"):
 			if not n.is_awake() or n.kind == "goldbug":
 				continue
-		elif n.target_kind() == "carry" and n.weight > 0:
+		elif n.target_kind() == "carry" and n.weight > 0 and not allow_heavy:
 			continue
 		var d: float = n.global_position.distance_to(player.global_position)
 		if d < best_d:
@@ -1710,7 +1710,7 @@ func add_gold(amount: int, text: String) -> void:
 func command_dog() -> void:
 	if current_target == null:
 		# A click with nothing under the + still sends Biscuit to the closest job
-		current_target = nearest_job()
+		current_target = nearest_job(true)
 	if current_target == null:
 		hud.message("Aim the + at treasure, a dig spot, or a creature first.", 2.5)
 		return
@@ -1980,8 +1980,10 @@ func on_creature_defeated(creature) -> void:
 		U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.2))
 		hud.message("Biscuit caught the Gold Beetle!  +30 gold" + extra, 5.0)
 	elif creature.big > 1.6:
-		gold += 37
-		hud.message("Biscuit chased off " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +40 gold" + extra, 6.0)
+		gold += 97
+		fireworks_left = maxf(fireworks_left, 10.0)
+		sfx.play("fanfare")
+		hud.message_now("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 8.0)
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
 
