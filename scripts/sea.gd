@@ -290,7 +290,7 @@ func _physics_process(delta: float) -> void:
 			flat = flat / d * (r + 12.0)
 			pos.x = sp.x + flat.x
 			pos.z = sp.y + flat.y
-			speed_now *= 0.9
+			speed_now = maxf(speed_now * 0.97, minf(speed_now, max_speed * 0.45))
 		if d < r + 30.0:
 			near = def
 	var from_center: Vector2 = Vector2(pos.x, pos.z)
@@ -367,7 +367,19 @@ func chart_text() -> String:
 			else:
 				where = "to the left"
 		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
+	if sunk != null and sunk.visible:
+		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	return text
+
+
+func _where(to: Vector2, fwd: Vector3) -> String:
+	var angle: float = rad_to_deg(atan2(fwd.x * to.y - fwd.z * to.x, fwd.x * to.x + fwd.z * to.y))
+	var where: String = "behind you"
+	if absf(angle) < 25.0:
+		where = "straight ahead"
+	elif absf(angle) < 150.0:
+		where = "to the right" if angle > 0.0 else "to the left"
+	return str(int(to.length())) + " m " + where
 
 
 func prompt() -> String:

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.9"
+const VERSION = "5.0"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1687,6 +1687,7 @@ func _selftest() -> void:
 		var was: Vector3 = sea.sunk.position
 		sea.boat.position = sea.sunk.position + Vector3(4, 0, 0)
 		await get_tree().create_timer(0.3).timeout
+		print("SELFTEST chart has bubbles ", sea.chart_text().contains("Golden bubbles"))
 		print("SELFTEST sunken chest gold ", gold, " hidden ", not sea.sunk.visible)
 		sea.sunk_wait = 0.1
 		await get_tree().create_timer(0.4).timeout
