@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.0"
+const VERSION = "7.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1153,7 +1153,7 @@ func _update_log() -> void:
 		text += "\n" + head
 		for row in def["treasures"]:
 			if got.has(row[0]):
-				text += "\n[X]  " + str(row[0])
+				text += "\n[X]  " + str(row[0]) + ".  " + Data.lore(row[0])
 			elif row.size() > 6 and not bottles.has(def["id"]):
 				text += "\n[  ]  A secret! Find this island's bottle at sea."
 			else:
@@ -1777,7 +1777,7 @@ func on_delivered(treasure) -> void:
 		save_game()
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!  +50 gold bonus", 10.0)
 	else:
-		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold", 4.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold\n" + Data.lore(treasure.tname), 6.0)
 
 
 func on_creature_defeated(creature) -> void:
@@ -2055,6 +2055,12 @@ func _selftest() -> void:
 		print("SELFTEST gold beetle missing")
 	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
+	var with_lore: int = 0
+	for def in Data.islands():
+		for row in def["treasures"]:
+			if Data.lore(row[0]) != "":
+				with_lore += 1
+	print("SELFTEST treasure lore lines ", with_lore, " of 76")
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
