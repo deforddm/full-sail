@@ -402,13 +402,13 @@ func _scatter_shells() -> void:
 
 
 # Spins the shells and returns the indexes of any the player just walked over.
-func collect_shells(delta: float, ppos: Vector3) -> Array:
+func collect_shells(delta: float, ppos: Vector3, reach: float = 1.3) -> Array:
 	var got: Array = []
 	for i in range(shell_nodes.size() - 1, -1, -1):
 		var shell: Node3D = shell_nodes[i]
 		shell.rotation.y += delta * 2.0
 		var flat: Vector2 = Vector2(shell.position.x - ppos.x, shell.position.z - ppos.z)
-		if flat.length() < 1.3 and ppos.y < 1.5:
+		if flat.length() < reach and ppos.y < 1.5:
 			got.append(int(shell.get_meta("index")))
 			shell_nodes.remove_at(i)
 			shell.queue_free()

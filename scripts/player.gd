@@ -15,6 +15,8 @@ var arm: SpringArm3D
 var camera: Camera3D
 var model: Node3D
 var feather: Node3D
+var parrot: Node3D
+var parrot_time: float = 0.0
 var yaw: float = 0.0
 var pitch: float = -0.35
 var hearts: int = 3
@@ -77,6 +79,35 @@ func _build_model() -> void:
 	U.mesh(model, U.cyl(0.42, 0.42, 0.06), dark, Vector3(0, 1.8, 0))
 	U.mesh(model, U.cyl(0.24, 0.28, 0.22), dark, Vector3(0, 1.93, 0))
 	U.mesh(model, U.box(Vector3(0.12, 0.12, 0.02)), Color(0.95, 0.8, 0.2), Vector3(0, 1.93, -0.27))
+
+
+# Pip the parrot circles Max's head and fetches shells.
+func set_parrot(on: bool) -> void:
+	if parrot == null:
+		parrot = Node3D.new()
+		add_child(parrot)
+		var green: Color = Color(0.15, 0.8, 0.25)
+		var body: MeshInstance3D = U.mesh(parrot, U.sphere(0.2), green, Vector3.ZERO)
+		body.scale = Vector3(0.8, 1.0, 1.3)
+		U.mesh(parrot, U.sphere(0.14), Color(0.95, 0.2, 0.15), Vector3(0, 0.16, -0.2))
+		U.mesh(parrot, U.cyl(0.0, 0.05, 0.14), Color(1.0, 0.8, 0.1), Vector3(0, 0.14, -0.36), Vector3(-90, 0, 0))
+		U.mesh(parrot, U.box(Vector3(0.1, 0.03, 0.4)), Color(0.1, 0.4, 0.9), Vector3(0, -0.05, 0.4))
+		parrot.set_meta("wings", [
+			U.mesh(parrot, U.box(Vector3(0.4, 0.03, 0.22)), Color(0.1, 0.6, 0.9), Vector3(-0.3, 0.05, 0)),
+			U.mesh(parrot, U.box(Vector3(0.4, 0.03, 0.22)), Color(0.1, 0.6, 0.9), Vector3(0.3, 0.05, 0)),
+		])
+	parrot.visible = on
+
+
+func _process(delta: float) -> void:
+	if parrot != null and parrot.visible:
+		parrot_time += delta
+		var a: float = parrot_time * 1.6
+		parrot.position = Vector3(cos(a) * 1.3, 2.5 + sin(parrot_time * 2.3) * 0.2, sin(a) * 1.3)
+		parrot.rotation.y = -a
+		var wings: Array = parrot.get_meta("wings")
+		wings[0].rotation.z = sin(parrot_time * 14.0) * 0.7
+		wings[1].rotation.z = -sin(parrot_time * 14.0) * 0.7
 
 
 # The golden feather upgrade: a tall plume on the captain's hat.

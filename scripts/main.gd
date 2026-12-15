@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.1"
+const VERSION = "6.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -959,7 +959,7 @@ func _update_time(delta: float) -> void:
 
 
 func _update_shells(delta: float) -> void:
-	var got: Array = island.collect_shells(delta, player.global_position)
+	var got: Array = island.collect_shells(delta, player.global_position, 5.5 if upgrades.has("parrot") else 1.3)
 	if got.size() > 0:
 		if not shells_taken.has(island_id):
 			shells_taken[island_id] = []
@@ -1394,6 +1394,7 @@ func _apply_upgrades() -> void:
 		player.MAX_HEARTS = 5
 	player.hearts = player.MAX_HEARTS
 	player.set_feather(upgrades.has("feather"))
+	player.set_parrot(upgrades.has("parrot"))
 
 
 func _erase_game() -> void:
@@ -1999,6 +2000,11 @@ func _selftest() -> void:
 	print("SELFTEST lightning flash ", flash > 0.5, " ambient ", snappedf(env.ambient_light_energy, 0.1))
 	upgrades["feather"] = true
 	player.set_feather(upgrades.has("feather"))
+	upgrades["parrot"] = true
+	player.set_parrot(true)
+	var shells0: int = shells
+	await get_tree().create_timer(0.3).timeout
+	print("SELFTEST parrot shown ", player.parrot.visible, " shells fetched nearby ", shells - shells0)
 	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
