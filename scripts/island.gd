@@ -359,9 +359,11 @@ func _pine(pos: Vector3, h: float) -> void:
 func _rock(pos: Vector3, size: float) -> void:
 	var rock: MeshInstance3D = U.mesh(self, U.sphere(size), Color(0.55, 0.55, 0.58), pos + Vector3(0, size * 0.35, 0))
 	rock.scale = Vector3(1.0, 0.75, 1.0)
-	var shape: SphereShape3D = SphereShape3D.new()
-	shape.radius = size
-	U.solid(self, shape, pos + Vector3(0, size * 0.3, 0))
+	# A straight-sided shape, so Max slides around rocks instead of getting perched on top
+	var shape: CylinderShape3D = CylinderShape3D.new()
+	shape.radius = size * 0.9
+	shape.height = 3.0
+	U.solid(self, shape, pos + Vector3(0, 1.5, 0))
 
 
 func _scatter_shells() -> void:

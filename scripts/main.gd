@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "4.5"
+const VERSION = "4.6"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -561,10 +561,7 @@ func _update_stars(delta: float) -> void:
 			star_shards.remove_at(i)
 			continue
 		shard.rotation.y += delta * 2.5
-		if not is_night:
-			star_shards.remove_at(i)
-			shard.queue_free()
-		elif shard.global_position.distance_to(player.global_position) < 1.8:
+		if shard.global_position.distance_to(player.global_position) < 1.8:
 			star_shards.remove_at(i)
 			U.sparkle(self, shard.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.4))
 			shard.queue_free()
@@ -602,7 +599,7 @@ func spawn_star() -> void:
 	# A tall beam so Max can spot it from far away
 	U.mesh(shard, U.cyl(0.05, 0.05, 14.0), Color(1.0, 0.95, 0.5, 0.35), Vector3(0, 7.0, 0), Vector3.ZERO, 1.5)
 	star_shards.append(shard)
-	hud.message("A shooting star landed on the island! Look for its glow.", 4.0)
+	hud.message("A shooting star landed on the island! Look for its glow.", 7.0)
 
 
 # A hint that shows only once, the first time it matters.

@@ -78,9 +78,10 @@ func _ready() -> void:
 		# Dark cracks so it reads as breakable
 		U.mesh(cover_node, U.box(Vector3(0.08, 1.4, 0.08)), Color(0.1, 0.1, 0.1), Vector3(0.3, 1.0, 1.2), Vector3(0, 0, 25))
 		U.mesh(cover_node, U.box(Vector3(0.08, 0.9, 0.08)), Color(0.1, 0.1, 0.1), Vector3(-0.2, 1.2, 1.22), Vector3(0, 0, -35))
-		var shape: SphereShape3D = SphereShape3D.new()
-		shape.radius = 1.3
-		U.solid(cover_node, shape, Vector3(0, 0.9, 0))
+		var shape: CylinderShape3D = CylinderShape3D.new()
+		shape.radius = 1.2
+		shape.height = 3.0
+		U.solid(cover_node, shape, Vector3(0, 1.5, 0))
 
 
 func _process(delta: float) -> void:
