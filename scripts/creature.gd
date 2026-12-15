@@ -393,6 +393,10 @@ func _physics_process(delta: float) -> void:
 				if victim == main.player:
 					# Gives Max a moment to run or send Biscuit before the next bite
 					rest_timer = 1.6
+				else:
+					attack_timer = 1.7
+					if victim.has_method("fight_back"):
+						victim.fight_back(self)
 		else:
 			wander_timer -= delta
 			if wander_timer <= 0.0:

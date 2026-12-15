@@ -9,7 +9,7 @@ var go_prev: Vector3 = Vector3.ZERO  # for noticing when something blocks the wa
 var go_stuck: float = 0.0
 var go_dodge: float = 0.0
 var go_side: float = 1.0
-const BASE_HP = 5
+const BASE_HP = 6
 const GRAVITY = 22.0
 
 var main
@@ -23,6 +23,7 @@ var work_timer: float = 0.0
 var attack_timer: float = 0.0
 var anim_time: float = 0.0
 var sniffing: bool = false
+var no_defend: float = 0.0  # after a whistle he does not turn round to fight
 var hit_recent: float = 0.0  # seconds since a creature last bit him, counted down
 var model: Node3D
 var bark: Label3D
@@ -132,7 +133,15 @@ func command(new_target) -> void:
 	state = "goto"
 
 
+# A creature bit Biscuit while he was just following: he stands up for himself.
+func fight_back(attacker) -> void:
+	if is_helper or state != "follow" or no_defend > 0.0 or main.player.riding:
+		return
+	command(attacker)
+
+
 func recall() -> void:
+	no_defend = 5.0  # called back: he comes, even if something is nipping at him
 	if carrying != null:
 		_drop()
 	target = null
@@ -244,6 +253,7 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 func _physics_process(delta: float) -> void:
 	anim_time += delta
 	hit_recent = maxf(0.0, hit_recent - delta)
+	no_defend = maxf(0.0, no_defend - delta)
 	attack_timer -= delta
 	velocity.x = 0.0
 	velocity.z = 0.0

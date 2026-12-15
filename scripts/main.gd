@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.2"
+const VERSION = "8.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2218,5 +2218,22 @@ func _selftest() -> void:
 	dog.state = "follow"
 	print("SELFTEST dog label ", dog.status_text().begins_with("under attack"))
 	dog.hit_recent = 0.0
+	dog.no_defend = 0.0
+	dog.hp = dog.max_hp
+	dog.state = "follow"
+	dog.target = null
+	var foe = null
+	for n in get_tree().get_nodes_in_group("targetable"):
+		if n.has_method("stun") and n.alive and n.kind != "goldbug":
+			foe = n
+			break
+	if foe != null:
+		dog.fight_back(foe)
+		print("SELFTEST fights back ", dog.target == foe, " state ", dog.state)
+		dog.recall()
+		dog.fight_back(foe)
+		print("SELFTEST whistle wins ", dog.target == null, " state ", dog.state)
+	else:
+		print("SELFTEST fights back skipped: no creature")
 	print("SELFTEST OK")
 	get_tree().quit()

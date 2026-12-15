@@ -219,7 +219,7 @@ func recruit_near(pos: Vector3):
 func _sign(pos: Vector3, text: String) -> void:
 	var wood: Color = Color(0.5, 0.32, 0.16)
 	U.mesh(self, U.cyl(0.08, 0.08, 1.6), wood, pos + Vector3(0, 0.8, 0))
-	U.mesh(self, U.box(Vector3(2.9, 1.4, 0.1)), wood, pos + Vector3(0, 1.9, 0))
+	U.mesh(self, U.box(Vector3(3.7, 1.5, 0.1)), wood, pos + Vector3(0, 1.9, 0))
 	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), 34, Color.WHITE, false)
 	sign_label.visibility_range_end = 20.0
 	sign_labels.append(sign_label)
