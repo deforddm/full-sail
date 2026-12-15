@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.2"
+const VERSION = "5.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -53,6 +53,8 @@ var daylight: float = 1.0
 var rain: CPUParticles3D
 var rain_timer: float = 150.0  # seconds until the weather changes
 var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
+var flash: float = 0.0  # lightning brightness on Thunder Reef
+var flash_wait: float = 6.0
 var is_night: bool = false
 
 # Saved progress
@@ -231,7 +233,7 @@ func _update_sky() -> void:
 	sun.light_energy = lerpf(0.25, 1.3, daylight)
 	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.96, 0.88), daylight)
 	env.ambient_light_color = Color(0.3, 0.36, 0.62).lerp(Color(0.8, 0.84, 0.92), daylight)
-	env.ambient_light_energy = lerpf(0.6, 0.9, daylight)
+	env.ambient_light_energy = lerpf(0.6, 0.9, daylight) + flash * 2.5
 	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
@@ -404,7 +406,7 @@ func _update_rain(delta: float) -> void:
 	if rain == null:
 		rain = CPUParticles3D.new()
 		var drop: BoxMesh = BoxMesh.new()
-		drop.size = Vector3(0.04, 0.7, 0.04)
+		drop.size = Vector3(0.025, 0.6, 0.025)
 		rain.mesh = drop
 		rain.material_override = U.mat(Color(0.75, 0.85, 1.0), 0.0, true)
 		rain.amount = 500
@@ -418,6 +420,7 @@ func _update_rain(delta: float) -> void:
 		rain.initial_velocity_min = 22.0
 		rain.initial_velocity_max = 28.0
 		rain.emitting = false
+		rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(rain)
 	var on_island: bool = mode == "island" and island != null and player != null and not title_open
 	var want: bool = false
@@ -440,6 +443,13 @@ func _update_rain(delta: float) -> void:
 	rain_amount = move_toward(rain_amount, 1.0 if want else 0.0, delta * 0.4)
 	if on_island:
 		rain.global_position = player.global_position + Vector3(0, 16, 0)
+	# Lightning flickers over Thunder Reef
+	flash = move_toward(flash, 0.0, delta * 5.0)
+	if on_island and island_id == "thunder":
+		flash_wait -= delta
+		if flash_wait <= 0.0:
+			flash_wait = randf_range(7.0, 18.0)
+			flash = 1.0
 
 
 # Save when the window is closed, so shells and gold are never lost.
@@ -1874,7 +1884,7 @@ func _selftest() -> void:
 		print("SELFTEST rain started ", rain != null and rain.emitting, " on ", island_id, " amount>0 ", rain_amount > 0.0)
 		rain_timer = 0.0
 		await get_tree().create_timer(0.2).timeout
-		print("SELFTEST rain stopped ", not rain.emitting)
+		print("SELFTEST rain stopped ", not rain.emitting, " shadows off ", rain.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	if mode == "island":
 		_open_menu()
 		for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
