@@ -96,6 +96,8 @@ func _ready() -> void:
 		U.mesh(model, U.cyl(0.0, 0.25, 0.7), Color(0.4, 1.0, 0.9), Vector3(0, 0.45, 0), Vector3(180, 0, 0), 1.5)
 		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(-0.14, 1.05, -0.36))
 		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(0.14, 1.05, -0.36))
+		big = 1.5
+		model.scale = Vector3(1.5, 1.5, 1.5)
 	else:
 		hp = 6
 		speed = 7.5
@@ -106,18 +108,18 @@ func _ready() -> void:
 
 
 func _build_frost() -> void:
-	var fur: Color = Color(0.85, 0.92, 1.0)
+	var fur: Color = Color(0.35, 0.5, 0.8)  # blue-grey so it shows against snow
 	U.mesh(model, U.box(Vector3(0.7, 0.6, 1.4)), fur, Vector3(0, 0.7, 0))
 	U.mesh(model, U.box(Vector3(0.55, 0.5, 0.6)), fur, Vector3(0, 1.0, -0.85))
-	U.mesh(model, U.box(Vector3(0.3, 0.22, 0.4)), Color(0.6, 0.75, 0.9), Vector3(0, 0.9, -1.25))
+	U.mesh(model, U.box(Vector3(0.3, 0.22, 0.4)), Color(0.15, 0.22, 0.4), Vector3(0, 0.9, -1.25))
 	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(-0.18, 1.4, -0.8))
 	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(0.18, 1.4, -0.8))
-	U.mesh(model, U.sphere(0.07), Color(0.2, 0.9, 1.0), Vector3(-0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
-	U.mesh(model, U.sphere(0.07), Color(0.2, 0.9, 1.0), Vector3(0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
+	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(-0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
+	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
 	U.mesh(model, U.cyl(0.05, 0.14, 0.7), fur, Vector3(0, 0.95, 0.9), Vector3(-50, 0, 0))
 	for x in [-0.25, 0.25]:
 		for z in [-0.5, 0.5]:
-			U.mesh(model, U.box(Vector3(0.18, 0.5, 0.18)), Color(0.7, 0.8, 0.95), Vector3(x, 0.25, z))
+			U.mesh(model, U.box(Vector3(0.18, 0.5, 0.18)), Color(0.15, 0.22, 0.4), Vector3(x, 0.25, z))
 	for z in [-0.3, 0.1, 0.5]:
 		U.mesh(model, U.cyl(0.0, 0.1, 0.35), Color(0.6, 0.9, 1.0), Vector3(0, 1.15, z), Vector3.ZERO, 1.0)
 

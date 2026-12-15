@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "3.1"
+const VERSION = "3.2"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -799,7 +799,7 @@ func _update_hud() -> void:
 		if upgrades.has("compass"):
 			text += "\nCompass: " + compass_text()
 		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
-		text += "\nBiscuit Lv " + str(dog_level()) + ": " + dog.status_text() + "  (energy " + str(dog.hp) + "/" + str(dog.max_hp) + ")"
+		text += "\nBiscuit Lv " + str(dog_level()) + ": " + dog.status_text() + "  (" + str(dog.hp) + "/" + str(dog.max_hp) + ")"
 		text += _crew_line()
 		if deckhands > 0:
 			text += "\nDeckhands: " + str(helpers.size()) + "  (G sends them)"
@@ -1431,7 +1431,7 @@ func on_creature_defeated(creature) -> void:
 	if snacks < max_snacks and rng.randf() < 0.35:
 		snacks += 1
 		extra = "  It dropped a snack!"
-	if creature.big > 1.5:
+	if creature.big > 1.6:
 		gold += 37
 		hud.message("Biscuit chased off " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +40 gold" + extra, 6.0)
 	else:
