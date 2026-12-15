@@ -101,6 +101,23 @@ func _ready() -> void:
 		U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 0.95, 0.3), Vector3(0.4, 1.05, 0.1), Vector3(0, 0, -25), 2.0)
 		big = 2.2
 		model.scale = Vector3(2.2, 2.2, 2.2)
+	elif kind == "starboss":
+		# The Star Guardian of Starfall Atoll: a giant golden wisp
+		hp = 26
+		speed = 6.5
+		damage = 2
+		hit_range = 3.2
+		stop_range = 2.4
+		var star_gold: Color = Color(1.0, 0.85, 0.25)
+		U.mesh(model, U.sphere(0.45), star_gold, Vector3(0, 1.0, 0), Vector3.ZERO, 2.5)
+		U.mesh(model, U.cyl(0.0, 0.28, 0.8), star_gold, Vector3(0, 0.4, 0), Vector3(180, 0, 0), 1.5)
+		for spike in range(5):
+			var sa: float = TAU * float(spike) / 5.0
+			U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 1.0, 0.7), Vector3(cos(sa) * 0.55, 1.0 + sin(sa) * 0.55, 0), Vector3(0, 0, rad_to_deg(sa) - 90.0), 3.0)
+		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(-0.16, 1.06, -0.4))
+		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(0.16, 1.06, -0.4))
+		big = 2.6
+		model.scale = Vector3(2.6, 2.6, 2.6)
 	elif kind == "wisp":
 		hp = 3
 		speed = 9.0
@@ -210,6 +227,8 @@ func display_name() -> String:
 		return "the Storm King"
 	if kind == "goldbug":
 		return "Gold Beetle"
+	if kind == "starboss":
+		return "the Star Guardian"
 	if kind == "wisp":
 		return "Marsh Wisp"
 	return "Gloomspike"
@@ -218,7 +237,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss":
 		return true
 	return main.is_night
 

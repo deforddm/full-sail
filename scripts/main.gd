@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "7.2"
+const VERSION = "7.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1184,8 +1184,7 @@ func _set_paused(on: bool) -> void:
 
 
 func _show_pause() -> void:
-	var text: String = "P A U S E D     (the game saves by itself; Alt+F4 quits)\n"
-	text += "[P]  Back to the adventure\n"
+	var text: String = "P A U S E D     (P goes back.  The game saves by itself.  Alt+F4 quits.)\n"
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
 	text += "[G]  Gentle mode: " + ("ON, creatures leave Max alone much longer after a bump" if gentle else "off  (turn on if the creatures feel too rough)") + "\n"
@@ -2062,6 +2061,11 @@ func _selftest() -> void:
 	else:
 		print("SELFTEST gold beetle missing")
 	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
+	var guardian: String = ""
+	for node in get_tree().get_nodes_in_group("targetable"):
+		if node.has_method("is_awake") and node.kind == "starboss":
+			guardian = node.display_name() + " hp " + str(node.hp) + " awake " + str(node.is_awake())
+	print("SELFTEST star guardian: ", guardian)
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	var with_lore: int = 0
 	for def in Data.islands():
