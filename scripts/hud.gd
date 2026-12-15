@@ -12,6 +12,10 @@ var keys_label: Label
 var log_panel: PanelContainer
 var log_label: Label
 var message_timer: float = 0.0
+var message_age: float = 0.0
+var message_queue: Array = []
+var queue_messages: bool = true
+const MESSAGE_MIN = 1.6
 var help_shown: bool = true
 var full_keys: String = ""
 var dog_name: String = "Biscuit"
@@ -133,10 +137,15 @@ func _place(c: Control, al: float, at: float, ar: float, ab: float,
 
 
 func _process(delta: float) -> void:
+	message_age += delta
 	if message_timer > 0.0:
 		message_timer -= delta
 		if message_timer <= 0.0:
 			message_label.text = ""
+	# Show the next waiting message once the current one has had its moment
+	if message_queue.size() > 0 and (message_timer <= 0.0 or message_age >= MESSAGE_MIN):
+		var next: Array = message_queue.pop_front()
+		_show_message(next[0], next[1])
 
 
 func set_stats(text: String) -> void:
@@ -155,9 +164,27 @@ func set_target(text: String) -> void:
 	target_label.text = n(text)
 
 
+# Messages that arrive on top of each other wait their turn, so none is missed.
 func message(text: String, seconds: float = 3.0) -> void:
-	message_label.text = n(text)
+	var shown: String = n(text)
+	if queue_messages and message_timer > 0.0:
+		if message_label.text == shown:
+			message_timer = maxf(message_timer, seconds)
+			return
+		if message_age < MESSAGE_MIN or message_queue.size() > 0:
+			for row in message_queue:
+				if row[0] == shown:
+					return
+			if message_queue.size() < 4:
+				message_queue.append([shown, seconds])
+				return
+	_show_message(shown, seconds)
+
+
+func _show_message(shown: String, seconds: float) -> void:
+	message_label.text = shown
 	message_timer = seconds
+	message_age = 0.0
 
 
 func set_log(text: String) -> void:

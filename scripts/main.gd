@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.9"
+const VERSION = "7.0"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1813,6 +1813,13 @@ func on_creature_defeated(creature) -> void:
 # Walks through every mode and prints markers to the log, then quits.
 func _selftest() -> void:
 	print("SELFTEST start version ", VERSION)
+	hud.message("one", 3.0)
+	hud.message("two", 3.0)
+	hud.message("two", 3.0)
+	hud.message("three", 3.0)
+	print("SELFTEST message queue shows ", hud.message_label.text, " waiting ", hud.message_queue.size())
+	hud.message_queue.clear()
+	hud.queue_messages = false
 	await get_tree().create_timer(1.0).timeout
 	print("SELFTEST island ", island_id, " treasures ", treasures.size(), " shells ", island.shell_nodes.size())
 	gold = 1999
