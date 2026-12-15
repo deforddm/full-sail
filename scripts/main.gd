@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.0"
+const VERSION = "5.1"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -27,6 +27,8 @@ var mode: String = "island"  # "island" or "sea"
 var menu_open: bool = false
 var title_open: bool = false
 var menu_items: Array = []
+var menu_cursor: int = 0
+var pad_used: bool = false  # the menu shows a cursor once a gamepad is used
 var erase_armed: bool = false
 var paused: bool = false
 var naming: String = ""  # "dog" or "ship" while Max types a name
@@ -408,6 +410,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_use()
 		elif paused:
 			return
+		elif menu_open and not title_open:
+			pad_used = true
+			get_viewport().set_input_as_handled()
+			if event.button_index == JOY_BUTTON_DPAD_UP:
+				menu_cursor = maxi(0, menu_cursor - 1)
+				_refresh_menu()
+			elif event.button_index == JOY_BUTTON_DPAD_DOWN:
+				menu_cursor += 1
+				_refresh_menu()
+			elif event.button_index == JOY_BUTTON_A:
+				_menu_choice(menu_cursor)
+				if menu_open:
+					_refresh_menu()
+			elif event.button_index == JOY_BUTTON_B or event.button_index == JOY_BUTTON_DPAD_RIGHT:
+				_close_menu()
 		elif event.button_index == JOY_BUTTON_DPAD_RIGHT or (title_open and event.button_index == JOY_BUTTON_A):
 			_use()
 		elif event.button_index == JOY_BUTTON_BACK and not menu_open:
@@ -1037,7 +1054,7 @@ func _show_pause() -> void:
 	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
 	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
 	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
-	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle,\nRB bark, D-pad up snack, down pet, left ride, right use ship,\nStart pauses. Menus use the keyboard.\n"
+	text += "Gamepad: sticks move and look, A jump, X send dog, Y send crew, B clacker, LB whistle,\nRB bark, D-pad up snack, down pet, left ride, right use ship,\nStart pauses. In the ship menu: D-pad picks, A chooses, B closes.\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
@@ -1178,6 +1195,10 @@ func _refresh_menu() -> void:
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
 	text += "\n\nPress a number to choose. E closes this menu."
+	if pad_used and menu_items.size() > 0:
+		menu_cursor = clampi(menu_cursor, 0, menu_items.size() - 1)
+		text = text.replace("\n[" + str(menu_cursor + 1) + "]", "\n>> [" + str(menu_cursor + 1) + "]")
+		text += "\nGamepad: D-pad up and down to pick, A to choose, B to close."
 	hud.show_menu(text)
 
 
@@ -1684,10 +1705,10 @@ func _selftest() -> void:
 		print("SELFTEST serpent bite gold ", gold, " cooldown ", sea.bite_cooldown > 0.0, " msg ", hud.message_label.text.left(34), " moved ", int(sea.boat.position.distance_to(sea.serpents[0][0].position)))
 	if sea != null:
 		gold = 0
+		print("SELFTEST chart has bubbles ", sea.chart_text().contains("Golden bubbles"))
 		var was: Vector3 = sea.sunk.position
 		sea.boat.position = sea.sunk.position + Vector3(4, 0, 0)
 		await get_tree().create_timer(0.3).timeout
-		print("SELFTEST chart has bubbles ", sea.chart_text().contains("Golden bubbles"))
 		print("SELFTEST sunken chest gold ", gold, " hidden ", not sea.sunk.visible)
 		sea.sunk_wait = 0.1
 		await get_tree().create_timer(0.4).timeout
@@ -1796,6 +1817,25 @@ func _selftest() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 	print("SELFTEST gamepad buttons handled, paused ", paused, " riding ", player.riding, " scale ", Engine.time_scale)
+	if mode == "island":
+		_open_menu()
+		for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP]:
+			var ev2: InputEventJoypadButton = InputEventJoypadButton.new()
+			ev2.button_index = b
+			ev2.pressed = true
+			Input.parse_input_event(ev2)
+			await get_tree().process_frame
+			await get_tree().process_frame
+		print("SELFTEST gamepad menu cursor ", menu_cursor, " marked ", hud.log_label.text.contains(">> [2]"), " items ", menu_items.size())
+		var ev3: InputEventJoypadButton = InputEventJoypadButton.new()
+		ev3.button_index = JOY_BUTTON_B
+		ev3.pressed = true
+		Input.parse_input_event(ev3)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("SELFTEST gamepad menu closed ", not menu_open)
+	else:
+		print("SELFTEST gamepad menu skipped, mode ", mode)
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
 	get_tree().quit()
