@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.8"
+const VERSION = "8.9"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1785,13 +1785,15 @@ func big_bark() -> int:
 	var count: int = 0
 	for node in get_tree().get_nodes_in_group("targetable"):
 		if node.has_method("stun") and node.is_awake():
-			if node.global_position.distance_to(dog.global_position) < bark_reach:
+			# Counts from Biscuit or from Max, whoever is closer, so a bark always helps the one in trouble
+			var bark_d: float = minf(node.global_position.distance_to(dog.global_position), node.global_position.distance_to(player.global_position))
+			if bark_d < bark_reach:
 				node.stun(bark_time)
 				count += 1
 	if count > 0:
 		hud.message("WOOF! " + str(count) + " dizzy! Send the crew in!", 2.5)
 	else:
-		hud.message("WOOF! Nothing close enough to Biscuit to scare.", 2.0)
+		hud.message("WOOF! Nothing close enough to scare.", 2.0)
 	return count
 
 
@@ -1868,7 +1870,12 @@ func throw_decoy() -> void:
 
 func player_knocked_out() -> void:
 	player.respawn()
-	hud.message("Max got knocked out and woke up back at the ship.", 4.0)
+	var by: String = ""
+	if player.last_cause == "lava":
+		by = " by the lava"
+	elif player.last_cause != "":
+		by = " by the " + player.last_cause
+	hud.message_now("Max got knocked out" + by + " and woke up back at the ship. Hearts are full again.", 5.0)
 
 
 func clamp_to_island(body: Node3D) -> void:

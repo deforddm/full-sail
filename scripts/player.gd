@@ -21,6 +21,7 @@ var yaw: float = 0.0
 var pitch: float = -0.35
 var hearts: int = 3
 var invuln: float = 0.0
+var last_cause: String = ""  # what hurt Max last, for the knock-out message
 var knock: Vector3 = Vector3.ZERO
 var walked: float = 0.0
 var riding: bool = false
@@ -254,7 +255,8 @@ func _physics_process(delta: float) -> void:
 func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 	if invuln > 0.0:
 		return
-	hearts -= amount
+	hearts -= 1  # never more than one heart at a time, even from the big ones
+	last_cause = cause
 	invuln = 7.0 if main.gentle else 3.5
 	riding = false
 	main.sfx.play("hit")
