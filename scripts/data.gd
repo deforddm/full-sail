@@ -16,6 +16,8 @@ static func upgrades() -> Array:
 		["coat", "Captain's coat", 120, "Max gets 5 hearts instead of 3"],
 		["compass", "Treasure compass", 80, "Points the way to the nearest treasure on an island"],
 		["bark2", "Biscuit: thunder bark", 100, "The big bark reaches much further and lasts longer"],
+		["lucky", "Lucky shell charm", 150, "Every shell is worth double"],
+		["feather", "Golden hat feather", 200, "A grand golden feather for Max's hat. Just for show!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 		["galleon", "The mighty Galleon", 400, "The greatest ship afloat. Only it can reach Kraken's Rest"],
 	]

@@ -14,6 +14,7 @@ var pivot: Node3D
 var arm: SpringArm3D
 var camera: Camera3D
 var model: Node3D
+var feather: Node3D
 var yaw: float = 0.0
 var pitch: float = -0.35
 var hearts: int = 3
@@ -76,6 +77,17 @@ func _build_model() -> void:
 	U.mesh(model, U.cyl(0.42, 0.42, 0.06), dark, Vector3(0, 1.8, 0))
 	U.mesh(model, U.cyl(0.24, 0.28, 0.22), dark, Vector3(0, 1.93, 0))
 	U.mesh(model, U.box(Vector3(0.12, 0.12, 0.02)), Color(0.95, 0.8, 0.2), Vector3(0, 1.93, -0.27))
+
+
+# The golden feather upgrade: a tall plume on the captain's hat.
+func set_feather(on: bool) -> void:
+	if feather == null:
+		feather = Node3D.new()
+		model.add_child(feather)
+		var gold_col: Color = Color(1.0, 0.82, 0.15)
+		U.mesh(feather, U.box(Vector3(0.05, 0.6, 0.16)), gold_col, Vector3(0.22, 2.25, 0.05), Vector3(0, 0, -18), 1.2)
+		U.mesh(feather, U.box(Vector3(0.05, 0.3, 0.22)), gold_col.lightened(0.3), Vector3(0.28, 2.42, 0.05), Vector3(0, 0, -30), 1.2)
+	feather.visible = on
 
 
 func _unhandled_input(event: InputEvent) -> void:

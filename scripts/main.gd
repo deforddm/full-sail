@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "5.7"
+const VERSION = "5.8"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -185,6 +185,9 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--doglevel="):
 				dog_xp = DOG_LEVELS[clampi(int(a.substr(11)) - 1, 0, 5)]
+				_apply_upgrades()
+			if a.begins_with("--own="):
+				upgrades[a.substr(6)] = true
 				_apply_upgrades()
 		_enter_island(start_at)
 
@@ -965,7 +968,7 @@ func _update_shells(delta: float) -> void:
 				hud.message("A golden shell!  +10 gold", 2.5)
 				U.sparkle(self, player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
 		shells += got.size()
-		gold += got.size()
+		gold += got.size() * (2 if upgrades.has("lucky") else 1)
 		sfx.play("shell")
 
 
@@ -1388,6 +1391,7 @@ func _apply_upgrades() -> void:
 	if upgrades.has("coat"):
 		player.MAX_HEARTS = 5
 	player.hearts = player.MAX_HEARTS
+	player.set_feather(upgrades.has("feather"))
 
 
 func _erase_game() -> void:
@@ -1980,6 +1984,9 @@ func _selftest() -> void:
 	lightning()
 	await get_tree().process_frame
 	print("SELFTEST lightning flash ", flash > 0.5, " ambient ", snappedf(env.ambient_light_energy, 0.1))
+	upgrades["feather"] = true
+	player.set_feather(upgrades.has("feather"))
+	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
 	print("SELFTEST OK")
