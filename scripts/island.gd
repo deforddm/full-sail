@@ -146,6 +146,16 @@ func _spawn_creatures() -> void:
 		c.home = row[1]
 		c.position = row[1] + Vector3(0, 0.2, 0)
 		add_child(c)
+	# One shy Gold Beetle scurries about each island after the tutorial
+	if main.tutorial_step >= 9:
+		var ga: float = randf_range(0.0, TAU)
+		var gd: float = randf_range(0.2, 0.5) * radius
+		var bug = CreatureScript.new()
+		bug.main = main
+		bug.kind = "goldbug"
+		bug.home = Vector3(cos(ga) * gd, 0, sin(ga) * gd - 6.0)
+		bug.position = bug.home + Vector3(0, 0.2, 0)
+		add_child(bug)
 
 
 func _spawn_crew() -> void:

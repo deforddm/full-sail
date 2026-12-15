@@ -50,6 +50,11 @@ func _ready() -> void:
 		hp = 5
 		speed = 8.2
 		_build_ember()
+	elif kind == "goldbug":
+		hp = 1
+		speed = 7.5
+		_build_crab(Color(1.0, 0.8, 0.1))
+		big = 0.7
 	elif kind == "boss":
 		hp = 28
 		speed = 5.0
@@ -196,6 +201,8 @@ func display_name() -> String:
 		return "Stormcrab"
 	if kind == "stormking":
 		return "the Storm King"
+	if kind == "goldbug":
+		return "Gold Beetle"
 	if kind == "wisp":
 		return "Marsh Wisp"
 	return "Gloomspike"
@@ -204,7 +211,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug":
 		return true
 	return main.is_night
 
@@ -218,6 +225,8 @@ func target_kind() -> String:
 
 
 func target_label() -> String:
+	if kind == "goldbug":
+		return "Gold Beetle  -  it runs away! Left-click: send Biscuit to catch it"
 	var extra: String = ""
 	if not is_awake():
 		extra = " (asleep)"
@@ -311,7 +320,28 @@ func _physics_process(delta: float) -> void:
 	if awake:
 		model.position.y = absf(sin(anim_time * 6.0)) * 0.08
 		var victim = _pick_victim()
-		if main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
+		if kind == "goldbug":
+			# Never fights: scurries away from Max and Biscuit
+			var scare = null
+			var scare_d: float = 10.0
+			for who in [main.player, main.dog]:
+				if who != null and global_position.distance_to(who.global_position) < scare_d:
+					scare = who
+					scare_d = global_position.distance_to(who.global_position)
+			if scare != null:
+				var away: Vector3 = global_position - scare.global_position
+				away.y = 0.0
+				if away.length() < 0.1:
+					away = Vector3(1, 0, 0)
+				_go(global_position + away.normalized() * 6.0, speed, 0.2, delta)
+			else:
+				wander_timer -= delta
+				if wander_timer <= 0.0:
+					wander_timer = main.rng.randf_range(2.0, 5.0)
+					var wa: float = main.rng.randf_range(0.0, TAU)
+					wander_target = home + Vector3(cos(wa), 0, sin(wa)) * main.rng.randf_range(0.5, 5.0)
+				_go(wander_target, speed * 0.4, 0.4, delta)
+		elif main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
 			_go(main.decoy_pos, speed, 1.2, delta)
 		elif victim != null:
 			var d: float = _go(victim.global_position, speed, stop_range, delta)

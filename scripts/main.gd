@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "6.2"
+const VERSION = "6.3"
 const CYCLE_SECONDS = 420.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -936,7 +936,7 @@ func has_crown() -> bool:
 func creature_near(pos: Vector3, max_dist: float) -> bool:
 	var nodes: Array = get_tree().get_nodes_in_group("targetable")
 	for n in nodes:
-		if n.has_method("is_awake") and n.alive and n.is_awake():
+		if n.has_method("is_awake") and n.alive and n.is_awake() and n.kind != "goldbug":
 			if n.global_position.distance_to(pos) < max_dist:
 				return true
 	return false
@@ -1774,7 +1774,11 @@ func on_creature_defeated(creature) -> void:
 	if snacks < max_snacks and rng.randf() < 0.35:
 		snacks += 1
 		extra = "  It dropped a snack!"
-	if creature.big > 1.6:
+	if creature.kind == "goldbug":
+		gold += 27
+		U.sparkle(self, creature.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.2))
+		hud.message("Biscuit caught the Gold Beetle!  +30 gold" + extra, 5.0)
+	elif creature.big > 1.6:
 		gold += 37
 		hud.message("Biscuit chased off " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +40 gold" + extra, 6.0)
 	else:
@@ -2005,6 +2009,21 @@ func _selftest() -> void:
 	var shells0: int = shells
 	await get_tree().create_timer(0.3).timeout
 	print("SELFTEST parrot shown ", player.parrot.visible, " shells fetched nearby ", shells - shells0)
+	var bug = null
+	for node in get_tree().get_nodes_in_group("targetable"):
+		if node.has_method("is_awake") and node.kind == "goldbug":
+			bug = node
+	if bug != null:
+		var bug_at: Vector3 = bug.global_position
+		player.global_position = bug_at + Vector3(3, 0.5, 0)
+		await get_tree().create_timer(0.6).timeout
+		var fled: float = bug.global_position.distance_to(bug_at)
+		var gold1: int = gold
+		bug.take_hit(1, null)
+		await get_tree().process_frame
+		print("SELFTEST gold beetle fled ", fled > 1.0, " caught gold +", gold - gold1)
+	else:
+		print("SELFTEST gold beetle missing")
 	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	print("SELFTEST rank ", rank_name(0), " / ", rank_name(30), " / ", rank_name(69), " now ", rank_name(total_found()))
