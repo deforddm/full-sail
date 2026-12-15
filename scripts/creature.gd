@@ -349,7 +349,9 @@ func _pick_victim():
 		if last_attacker.state == "fight" and last_attacker.target == self and last_attacker.no_defend < 1.5:
 			return last_attacker
 	# A whistled Biscuit gets a few seconds to slip away
-	if dog != null and dog.can_be_hit() and dog.no_defend < 1.5:
+	# In the crab lesson the crabs leave Biscuit alone until Max sends him, so there is time to read
+	var dog_fair: bool = main.tutorial_step >= 7 or (dog != null and dog.target == self)
+	if dog != null and dog.can_be_hit() and dog.no_defend < 1.5 and dog_fair:
 		var dd: float = global_position.distance_to(dog.global_position)
 		if dd < best_d and dog.global_position.distance_to(home) < 18.0:
 			best = dog

@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.25"
+const VERSION = "8.26"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1134,7 +1134,7 @@ func _update_decoy(delta: float) -> void:
 
 
 func _update_restock() -> void:
-	if player.global_position.distance_to(cargo_pos) < 5.0:
+	if player.global_position.distance_to(cargo_pos) < 9.5:
 		if snacks < max_snacks or player.hearts < player.MAX_HEARTS:
 			snacks = max_snacks
 			player.hearts = player.MAX_HEARTS
@@ -1203,7 +1203,7 @@ func _update_tutorial() -> void:
 		guide_beam = null
 	# A tall blue beam over SHIP CARGO once Max has his sailing papers, so the ship is easy to find, even at night
 	if tutorial_step == 8 and (ship_beam == null or not is_instance_valid(ship_beam)) and island != null:
-		ship_beam = U.mesh(island, U.cyl(0.5, 0.5, 26.0), Color(0.4, 0.8, 1.0), cargo_pos + Vector3(0, 13.5, 0), Vector3.ZERO, 2.5)
+		ship_beam = U.mesh(island, U.cyl(0.5, 0.5, 26.0), Color(0.1, 0.35, 1.0), cargo_pos + Vector3(0, 13.5, 0), Vector3.ZERO, 2.5)
 	elif tutorial_step != 8 and ship_beam != null:
 		if is_instance_valid(ship_beam):
 			ship_beam.queue_free()
