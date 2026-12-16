@@ -121,8 +121,11 @@ func _ready() -> void:
 		for spike in range(5):
 			var sa: float = TAU * float(spike) / 5.0
 			U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 1.0, 0.7), Vector3(cos(sa) * 0.55, 1.0 + sin(sa) * 0.55, 0), Vector3(0, 0, rad_to_deg(sa) - 90.0), 3.0)
-		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(-0.16, 1.06, -0.4))
-		U.mesh(model, U.sphere(0.08), Color.BLACK, Vector3(0.16, 1.06, -0.4))
+		_eyes(Vector3(0, 1.08, -0.38), 0.16, 0.09, Color.WHITE, 0.0, 1.0)
+		U.mesh(model, U.sphere(0.25), Color(1.0, 1.0, 0.85), Vector3(0, 1.0, 0.05), Vector3.ZERO, 4.0)
+		for spike in range(5):
+			var sb: float = TAU * (float(spike) + 0.5) / 5.0
+			U.mesh(model, U.cyl(0.0, 0.06, 0.3), star_gold, Vector3(cos(sb) * 0.5, 1.0 + sin(sb) * 0.5, 0.08), Vector3(0, 0, rad_to_deg(sb) - 90.0), 2.0)
 		big = 3.4
 		model.scale = Vector3(3.4, 3.4, 3.4)
 		var aura: OmniLight3D = OmniLight3D.new()
@@ -136,8 +139,10 @@ func _ready() -> void:
 		speed = 9.0
 		U.mesh(model, U.sphere(0.4), Color(0.4, 1.0, 0.9), Vector3(0, 1.0, 0), Vector3.ZERO, 2.5)
 		U.mesh(model, U.cyl(0.0, 0.25, 0.7), Color(0.4, 1.0, 0.9), Vector3(0, 0.45, 0), Vector3(180, 0, 0), 1.5)
-		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(-0.14, 1.05, -0.36))
-		U.mesh(model, U.sphere(0.07), Color.BLACK, Vector3(0.14, 1.05, -0.36))
+		_eyes(Vector3(0, 1.06, -0.34), 0.14, 0.08, Color.WHITE, 0.0, 0.0)
+		U.mesh(model, U.sphere(0.2), Color(0.85, 1.0, 1.0), Vector3(0, 1.0, 0.05), Vector3.ZERO, 3.5)
+		for side in [-1.0, 1.0]:
+			U.mesh(model, U.cyl(0.0, 0.1, 0.34), Color(0.4, 1.0, 0.9), Vector3(0.42 * side, 0.95, 0), Vector3(0, 0, -75.0 * side), 2.0)
 		big = 1.5
 		model.scale = Vector3(1.5, 1.5, 1.5)
 	else:
@@ -159,76 +164,149 @@ func _calm_label() -> void:
 	zlabel.no_depth_test = false
 
 
+# One part of a creature model: mesh, colour, place, turn (degrees), stretch, glow.
+func _p(m: Mesh, color: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, stretch: Vector3 = Vector3.ONE, glow: float = 0.0) -> MeshInstance3D:
+	var mi: MeshInstance3D = U.mesh(model, m, color, pos, rot, glow)
+	mi.scale = stretch
+	return mi
+
+
+# A pair of eyes looking forward (-Z). mood 1 = angry brows, 0 = none.
+func _eyes(center: Vector3, gap: float, r: float, iris: Color, glow: float = 0.0, mood: float = 1.0) -> void:
+	for side in [-1.0, 1.0]:
+		var at: Vector3 = center + Vector3(gap * side, 0, 0)
+		_p(U.sphere(r), Color(1.0, 1.0, 0.96) if glow == 0.0 else iris, at, Vector3.ZERO, Vector3.ONE, glow)
+		_p(U.sphere(r * 0.55), Color(0.06, 0.05, 0.08), at + Vector3(-side * r * 0.12, -r * 0.05, -r * 0.62))
+		_p(U.sphere(r * 0.2), Color.WHITE, at + Vector3(side * r * 0.2, r * 0.3, -r * 0.95), Vector3.ZERO, Vector3.ONE, 1.0)
+		if mood > 0.0:
+			_p(U.box(Vector3(r * 2.2, r * 0.45, r * 0.6)), Color(0.1, 0.08, 0.12), at + Vector3(0, r * 0.95, -r * 0.55), Vector3(0, 0, -22.0 * side))
+
+
 func _build_frost() -> void:
-	var fur: Color = Color(0.35, 0.5, 0.8)  # blue-grey so it shows against snow
-	U.mesh(model, U.box(Vector3(0.7, 0.6, 1.4)), fur, Vector3(0, 0.7, 0))
-	U.mesh(model, U.box(Vector3(0.55, 0.5, 0.6)), fur, Vector3(0, 1.0, -0.85))
-	U.mesh(model, U.box(Vector3(0.3, 0.22, 0.4)), Color(0.15, 0.22, 0.4), Vector3(0, 0.9, -1.25))
-	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(-0.18, 1.4, -0.8))
-	U.mesh(model, U.cyl(0.0, 0.12, 0.3), fur, Vector3(0.18, 1.4, -0.8))
-	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(-0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
-	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(0.15, 1.1, -1.16), Vector3.ZERO, 2.5)
-	U.mesh(model, U.cyl(0.05, 0.14, 0.7), fur, Vector3(0, 0.95, 0.9), Vector3(-50, 0, 0))
-	for x in [-0.25, 0.25]:
-		for z in [-0.5, 0.5]:
-			U.mesh(model, U.box(Vector3(0.18, 0.5, 0.18)), Color(0.15, 0.22, 0.4), Vector3(x, 0.25, z))
-	for z in [-0.3, 0.1, 0.5]:
-		U.mesh(model, U.cyl(0.0, 0.1, 0.35), Color(0.6, 0.9, 1.0), Vector3(0, 1.15, z), Vector3.ZERO, 1.0)
+	var fur: Color = Color(0.36, 0.52, 0.82)  # blue-grey so it shows against snow
+	var pale: Color = Color(0.82, 0.9, 1.0)
+	var dark: Color = Color(0.14, 0.2, 0.38)
+	var ice: Color = Color(0.6, 0.9, 1.0)
+	_p(U.sphere(0.5), fur, Vector3(0, 0.78, 0.05), Vector3.ZERO, Vector3(0.85, 0.78, 1.5))
+	_p(U.sphere(0.45), fur, Vector3(0, 0.86, -0.45), Vector3.ZERO, Vector3(0.95, 0.95, 0.9))
+	_p(U.sphere(0.36), pale, Vector3(0, 0.66, -0.5), Vector3.ZERO, Vector3(0.9, 0.8, 0.9))
+	_p(U.sphere(0.36), fur, Vector3(0, 1.12, -0.9), Vector3.ZERO, Vector3(1.0, 0.92, 1.0))
+	_p(U.sphere(0.2), pale, Vector3(0, 1.0, -1.2), Vector3.ZERO, Vector3(0.95, 0.75, 1.3))
+	_p(U.sphere(0.08), dark, Vector3(0, 1.06, -1.45))
+	_p(U.box(Vector3(0.26, 0.05, 0.3)), dark, Vector3(0, 0.9, -1.25))
+	for side in [-1.0, 1.0]:
+		_p(U.cyl_low(0.0, 0.13, 0.36, 5), fur, Vector3(0.2 * side, 1.5, -0.84), Vector3(10, 0, -14.0 * side))
+		_p(U.cyl_low(0.0, 0.07, 0.22, 5), Color(0.95, 0.7, 0.8), Vector3(0.2 * side, 1.46, -0.89), Vector3(10, 0, -14.0 * side))
+		_p(U.cyl_low(0.0, 0.035, 0.14, 5), Color.WHITE, Vector3(0.09 * side, 0.9, -1.36), Vector3(180, 0, 0))
+		for z in [-0.42, 0.5]:
+			_p(U.cyl_low(0.1, 0.085, 0.52, 7), fur, Vector3(0.26 * side, 0.3, z))
+			_p(U.sphere(0.12), dark, Vector3(0.26 * side, 0.08, z - 0.05), Vector3.ZERO, Vector3(1.0, 0.65, 1.3))
+	_eyes(Vector3(0, 1.2, -1.14), 0.16, 0.085, Color(1.0, 0.9, 0.2), 2.5)
+	_p(U.sphere(0.2), fur, Vector3(0, 1.0, 0.85), Vector3(-40, 0, 0), Vector3(0.8, 0.8, 2.0))
+	_p(U.sphere(0.13), pale, Vector3(0, 1.22, 1.12), Vector3(-40, 0, 0), Vector3(0.8, 0.8, 1.4))
+	for z in [-0.45, -0.1, 0.25, 0.55]:
+		_p(U.cyl_low(0.0, 0.1, 0.42 - absf(z) * 0.2, 5), ice, Vector3(0, 1.28 - absf(z) * 0.12, z), Vector3(18, 0, 0), Vector3.ONE, 1.0)
 
 
 func _build_crab(red: Color = Color(0.9, 0.25, 0.15)) -> void:
-	var body: MeshInstance3D = U.mesh(model, U.sphere(0.6), red, Vector3(0, 0.5, 0))
-	body.scale = Vector3(1.3, 0.6, 1.0)
-	U.mesh(model, U.sphere(0.09), Color.WHITE, Vector3(-0.2, 0.95, -0.35))
-	U.mesh(model, U.sphere(0.09), Color.WHITE, Vector3(0.2, 0.95, -0.35))
-	U.mesh(model, U.sphere(0.045), Color.BLACK, Vector3(-0.2, 0.96, -0.43))
-	U.mesh(model, U.sphere(0.045), Color.BLACK, Vector3(0.2, 0.96, -0.43))
-	U.mesh(model, U.box(Vector3(0.35, 0.25, 0.45)), red, Vector3(-0.85, 0.55, -0.5))
-	U.mesh(model, U.box(Vector3(0.35, 0.25, 0.45)), red, Vector3(0.85, 0.55, -0.5))
-	for x in [-0.7, 0.7]:
-		for z in [-0.1, 0.25]:
-			U.mesh(model, U.box(Vector3(0.4, 0.08, 0.08)), red, Vector3(x, 0.25, z))
+	var deep: Color = red.darkened(0.3)
+	var belly: Color = red.lerp(Color(1.0, 0.92, 0.75), 0.6)
+	_p(U.sphere(0.6), red, Vector3(0, 0.52, 0), Vector3.ZERO, Vector3(1.3, 0.62, 1.0))
+	_p(U.sphere(0.55), belly, Vector3(0, 0.42, -0.02), Vector3.ZERO, Vector3(1.2, 0.45, 0.95))
+	for spot in [Vector3(-0.3, 0.83, 0.15), Vector3(0.28, 0.84, 0.2), Vector3(0.0, 0.88, 0.0), Vector3(-0.5, 0.74, -0.05), Vector3(0.5, 0.74, 0.0)]:
+		_p(U.sphere(0.1), deep, spot, Vector3.ZERO, Vector3(1.0, 0.35, 1.0))
+	for side in [-1.0, 1.0]:
+		# eye on a stalk
+		_p(U.cyl_low(0.04, 0.05, 0.3, 6), red, Vector3(0.22 * side, 0.88, -0.36))
+		# claw: arm, then a pincer with two fingers
+		_p(U.cyl_low(0.09, 0.11, 0.5, 7), red, Vector3(0.74 * side, 0.52, -0.38), Vector3(70, -35.0 * side, 0))
+		_p(U.sphere(0.24), red, Vector3(0.9 * side, 0.6, -0.66), Vector3.ZERO, Vector3(0.9, 0.8, 1.2))
+		_p(U.cyl_low(0.0, 0.12, 0.4, 6), deep, Vector3(0.96 * side, 0.7, -0.95), Vector3(-80, 0, 0), Vector3(1.0, 1.0, 0.7))
+		_p(U.cyl_low(0.0, 0.09, 0.32, 6), deep, Vector3(0.84 * side, 0.52, -0.92), Vector3(-95, 0, 0), Vector3(1.0, 1.0, 0.7))
+		# three jointed legs a side
+		for z in [-0.12, 0.14, 0.4]:
+			_p(U.cyl_low(0.045, 0.055, 0.38, 6), red, Vector3((0.78 + 0.02) * side, 0.42, z), Vector3(0, 0, 60.0 * side))
+			_p(U.cyl_low(0.02, 0.045, 0.4, 6), deep, Vector3(1.0 * side, 0.2, z), Vector3(0, 0, -18.0 * side))
+	_eyes(Vector3(0, 1.06, -0.36), 0.22, 0.11, Color.WHITE, 0.0, 1.0)
+	_p(U.box(Vector3(0.22, 0.04, 0.05)), Color(0.2, 0.05, 0.05), Vector3(0, 0.5, -0.6))
 
 
 func _build_gloom() -> void:
-	var purple: Color = Color(0.4, 0.2, 0.6)
-	U.mesh(model, U.sphere(0.6), purple, Vector3(0, 0.65, 0))
-	var spike_dirs: Array = [
-		Vector3(0, 0, 0), Vector3(60, 0, 0), Vector3(-60, 0, 0),
-		Vector3(0, 0, 60), Vector3(0, 0, -60), Vector3(45, 0, 45), Vector3(-45, 0, -45)
-	]
-	for rot in spike_dirs:
-		var holder: Node3D = Node3D.new()
-		holder.position = Vector3(0, 0.65, 0)
-		holder.rotation_degrees = rot
-		model.add_child(holder)
-		U.mesh(holder, U.cyl(0.0, 0.14, 0.6), Color(0.25, 0.1, 0.4), Vector3(0, 0.8, 0))
-	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(-0.2, 0.75, -0.52), Vector3.ZERO, 2.0)
-	U.mesh(model, U.sphere(0.1), Color(1.0, 0.9, 0.2), Vector3(0.2, 0.75, -0.52), Vector3.ZERO, 2.0)
+	var purple: Color = Color(0.42, 0.22, 0.62)
+	var dark: Color = Color(0.22, 0.09, 0.38)
+	_p(U.sphere(0.6), purple, Vector3(0, 0.68, 0), Vector3.ZERO, Vector3(1.0, 0.92, 1.0))
+	_p(U.sphere(0.5), Color(0.62, 0.45, 0.8), Vector3(0, 0.5, -0.12), Vector3.ZERO, Vector3(0.95, 0.7, 0.9))
+	var n: int = 0
+	for ring in [[78.0, 1], [52.0, 6], [26.0, 8]]:
+		for k in range(int(ring[1])):
+			var yaw: float = 360.0 * float(k) / float(ring[1]) + 20.0 * float(n)
+			# no spikes on the face
+			var front: float = absf(wrapf(yaw, -180.0, 180.0))
+			if float(ring[0]) < 60.0 and front > 140.0:
+				continue
+			var holder: Node3D = Node3D.new()
+			holder.position = Vector3(0, 0.68, 0)
+			holder.rotation_degrees = Vector3(0, yaw, 0)
+			model.add_child(holder)
+			var tilt: Node3D = Node3D.new()
+			tilt.rotation_degrees = Vector3(90.0 - float(ring[0]), 0, 0)
+			holder.add_child(tilt)
+			U.mesh(tilt, U.cyl_low(0.0, 0.11, 0.55, 6), dark, Vector3(0, 0.78, 0))
+			U.mesh(tilt, U.cyl_low(0.0, 0.035, 0.16, 5), Color(0.85, 0.6, 1.0), Vector3(0, 1.0, 0), Vector3.ZERO, 1.2)
+		n += 1
+	_eyes(Vector3(0, 0.8, -0.5), 0.2, 0.12, Color(1.0, 0.9, 0.2), 2.2)
+	for x in [-0.15, -0.05, 0.05, 0.15]:
+		_p(U.cyl_low(0.0, 0.04, 0.12, 5), Color.WHITE, Vector3(x, 0.5, -0.56), Vector3(180, 0, 0))
+	for side in [-1.0, 1.0]:
+		_p(U.sphere(0.16), dark, Vector3(0.28 * side, 0.1, -0.1), Vector3.ZERO, Vector3(1.0, 0.6, 1.3))
 
 
 func _build_ember() -> void:
 	var orange: Color = Color(1.0, 0.45, 0.05)
-	U.mesh(model, U.sphere(0.5), orange, Vector3(0, 0.6, 0), Vector3.ZERO, 1.5)
-	U.mesh(model, U.cyl(0.0, 0.3, 0.8), Color(1.0, 0.8, 0.1), Vector3(0, 1.3, 0), Vector3.ZERO, 2.0)
-	U.mesh(model, U.cyl(0.0, 0.18, 0.5), Color(1.0, 0.8, 0.1), Vector3(-0.3, 1.1, 0.1), Vector3(0, 0, 25), 2.0)
-	U.mesh(model, U.cyl(0.0, 0.18, 0.5), Color(1.0, 0.8, 0.1), Vector3(0.3, 1.1, 0.1), Vector3(0, 0, -25), 2.0)
-	U.mesh(model, U.sphere(0.09), Color.BLACK, Vector3(-0.18, 0.7, -0.44))
-	U.mesh(model, U.sphere(0.09), Color.BLACK, Vector3(0.18, 0.7, -0.44))
+	var yellow: Color = Color(1.0, 0.82, 0.15)
+	var coal: Color = Color(0.2, 0.1, 0.08)
+	_p(U.sphere(0.5), orange, Vector3(0, 0.62, 0), Vector3.ZERO, Vector3(1.0, 1.05, 1.0), 1.4)
+	_p(U.sphere(0.36), yellow, Vector3(0, 0.5, -0.2), Vector3.ZERO, Vector3(1.0, 0.9, 0.8), 1.8)
+	_p(U.cyl_low(0.0, 0.3, 0.85, 7), yellow, Vector3(0, 1.32, 0.02), Vector3(8, 0, 0), Vector3.ONE, 2.0)
+	_p(U.cyl_low(0.0, 0.16, 0.5, 6), Color(1.0, 1.0, 0.7), Vector3(0, 1.2, -0.05), Vector3(8, 0, 0), Vector3.ONE, 2.6)
+	for side in [-1.0, 1.0]:
+		_p(U.cyl_low(0.0, 0.2, 0.55, 6), orange, Vector3(0.3 * side, 1.12, 0.1), Vector3(0, 0, -28.0 * side), Vector3.ONE, 2.0)
+		_p(U.cyl_low(0.0, 0.13, 0.4, 6), yellow, Vector3(0.18 * side, 1.2, 0.28), Vector3(-25, 0, -12.0 * side), Vector3.ONE, 2.0)
+		_p(U.cyl_low(0.0, 0.1, 0.36, 6), orange, Vector3(0.52 * side, 0.66, 0.0), Vector3(0, 0, -70.0 * side), Vector3.ONE, 1.6)
+		_p(U.sphere(0.14), coal, Vector3(0.22 * side, 0.1, -0.05), Vector3.ZERO, Vector3(1.0, 0.6, 1.3))
+	_p(U.cyl_low(0.0, 0.16, 0.5, 6), orange, Vector3(0, 0.95, 0.42), Vector3(-55, 0, 0), Vector3.ONE, 1.8)
+	_eyes(Vector3(0, 0.74, -0.42), 0.18, 0.1, Color.WHITE, 0.0, 1.0)
+	_p(U.box(Vector3(0.2, 0.05, 0.05)), coal, Vector3(0, 0.5, -0.5))
 
 
 func _build_thorn() -> void:
-	var green: Color = Color(0.25, 0.45, 0.15)
-	U.mesh(model, U.box(Vector3(1.3, 0.8, 1.7)), green, Vector3(0, 0.6, 0))
-	U.mesh(model, U.box(Vector3(0.8, 0.6, 0.6)), green, Vector3(0, 0.7, -1.05))
-	U.mesh(model, U.sphere(0.08), Color(1.0, 0.2, 0.1), Vector3(-0.22, 0.85, -1.36), Vector3.ZERO, 2.0)
-	U.mesh(model, U.sphere(0.08), Color(1.0, 0.2, 0.1), Vector3(0.22, 0.85, -1.36), Vector3.ZERO, 2.0)
-	for z in [-0.6, -0.1, 0.4]:
-		for x in [-0.35, 0.35]:
-			U.mesh(model, U.cyl(0.0, 0.16, 0.7), Color(0.75, 0.7, 0.4), Vector3(x, 1.3, z))
-	for x in [-0.45, 0.45]:
-		for z in [-0.5, 0.5]:
-			U.mesh(model, U.box(Vector3(0.25, 0.4, 0.25)), green, Vector3(x, 0.2, z))
+	var green: Color = Color(0.27, 0.48, 0.17)
+	var deep: Color = Color(0.17, 0.32, 0.12)
+	var belly: Color = Color(0.72, 0.74, 0.42)
+	var horn: Color = Color(0.86, 0.8, 0.55)
+	_p(U.sphere(0.6), green, Vector3(0, 0.72, 0.05), Vector3.ZERO, Vector3(1.15, 0.85, 1.55))
+	_p(U.sphere(0.55), belly, Vector3(0, 0.55, 0.0), Vector3.ZERO, Vector3(1.05, 0.6, 1.45))
+	_p(U.sphere(0.42), green, Vector3(0, 0.78, -1.0), Vector3.ZERO, Vector3(1.05, 0.9, 1.0))
+	_p(U.sphere(0.3), green, Vector3(0, 0.66, -1.34), Vector3.ZERO, Vector3(1.0, 0.75, 1.0))
+	_p(U.cyl_low(0.0, 0.1, 0.34, 6), horn, Vector3(0, 0.95, -1.5), Vector3(-20, 0, 0))
+	for side in [-1.0, 1.0]:
+		_p(U.sphere(0.04), Color(0.08, 0.1, 0.05), Vector3(0.09 * side, 0.7, -1.62))
+		_p(U.cyl_low(0.0, 0.07, 0.3, 6), horn, Vector3(0.32 * side, 1.16, -0.86), Vector3(15, 0, -30.0 * side))
+		for z in [-0.5, 0.55]:
+			_p(U.cyl_low(0.17, 0.15, 0.5, 7), deep, Vector3(0.48 * side, 0.26, z))
+			for toe in [-0.08, 0.0, 0.08]:
+				_p(U.cyl_low(0.0, 0.035, 0.12, 5), horn, Vector3(0.48 * side + toe, 0.05, z - 0.17), Vector3(-90, 0, 0))
+	# shell plates and two rows of thorns down the back
+	var i: int = 0
+	for z in [-0.55, -0.15, 0.25, 0.62]:
+		var w: float = 1.0 - absf(z - 0.05) * 0.5
+		_p(U.sphere(0.3), deep, Vector3(0, 1.1 - absf(z - 0.05) * 0.14, z), Vector3.ZERO, Vector3(1.5 * w, 0.4, 0.75))
+		for side in [-1.0, 1.0]:
+			_p(U.cyl_low(0.0, 0.13, 0.5 + 0.1 * float(i % 2), 6), horn, Vector3(0.28 * side * w, 1.4 - absf(z - 0.05) * 0.16, z), Vector3(0, 0, -14.0 * side))
+		i += 1
+	_p(U.sphere(0.22), green, Vector3(0, 0.7, 1.05), Vector3(-15, 0, 0), Vector3(0.9, 0.8, 1.8))
+	_p(U.sphere(0.18), horn, Vector3(0, 0.82, 1.42), Vector3.ZERO, Vector3(1.4, 1.0, 1.0))
+	_eyes(Vector3(0, 0.92, -1.3), 0.22, 0.085, Color(1.0, 0.25, 0.1), 2.0)
 
 
 func display_name() -> String:
