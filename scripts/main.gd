@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.26"
+const VERSION = "8.27"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -103,6 +103,7 @@ var max_snacks: int = 5
 var uncovered: int = 0
 var defeated: int = 0
 var support_used: bool = false
+var tricks_tried: Dictionary = {}
 var decoy_timer: float = 0.0
 var decoy_cooldown: float = 0.0
 var decoy_pos: Vector3 = Vector3.ZERO
@@ -1155,7 +1156,16 @@ func _tutorial_text() -> String:
 	if tutorial_step == 5:
 		return "Snapper Crabs guard the next treasure, and Max has no weapon. Aim at a crab and left-click to send Biscuit. If he gets worn out, press F to toss a snack."
 	if tutorial_step == 6:
-		return "Try your captain's tricks: right-click throws a clacker that distracts creatures, C makes Biscuit bark so creatures near him go dizzy, and Q whistles Biscuit back."
+		var left: Array = []
+		if not tricks_tried.has("clacker"):
+			left.append("right-click throws a clacker that distracts creatures")
+		if not tricks_tried.has("bark"):
+			left.append("C makes Biscuit bark so creatures near him go dizzy")
+		if not tricks_tried.has("whistle"):
+			left.append("Q whistles Biscuit back")
+		if tricks_tried.size() == 1:
+			return "Nice trick! Now try one more: " + " or ".join(PackedStringArray(left)) + "."
+		return "Try two of your captain's tricks: " + ", ".join(PackedStringArray(left)) + "."
 	if tutorial_step == 7:
 		return "Explore! Night changes the island. Find 5 treasures to earn your sailing papers, or all " + str(island_total()) + " to clear the cove.  (" + str(island_found()) + "/" + str(island_total()) + ")"
 	if tutorial_step == 8:
@@ -1181,12 +1191,13 @@ func _update_tutorial() -> void:
 	elif tutorial_step == 5:
 		done = defeated >= 1 or island_found() >= 5
 	elif tutorial_step == 6:
-		done = support_used
+		done = tricks_tried.size() >= 2
 	elif tutorial_step == 7:
 		done = island_found() >= 5
 	if done:
 		tutorial_step += 1
 		support_used = false
+		tricks_tried = {}
 		if tutorial_step == 8:
 			hud.set_help(false)
 			hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
@@ -1854,6 +1865,7 @@ func big_bark() -> int:
 		return 0
 	bark_cooldown = 12.0
 	support_used = true
+	tricks_tried["bark"] = true
 	var bark_reach: float = 13.0
 	var bark_time: float = 4.0
 	if upgrades.has("bark2"):
@@ -1904,6 +1916,7 @@ func whistle() -> void:
 		if is_instance_valid(h):
 			h.recall()
 	support_used = true
+	tricks_tried["whistle"] = true
 	sfx.play("whistle")
 	hud.message("Fweeet! Biscuit, come!", 1.5)
 
@@ -1945,6 +1958,7 @@ func throw_decoy() -> void:
 	decoy_timer = 6.0
 	decoy_cooldown = 9.0
 	support_used = true
+	tricks_tried["clacker"] = true
 
 
 func player_knocked_out() -> void:
