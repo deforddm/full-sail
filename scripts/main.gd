@@ -2352,24 +2352,6 @@ func _zoo() -> void:
 		get_viewport().get_texture().get_image().save_png("user://shots/zoo_" + str(r + 1) + ".png")
 		for c in made:
 			c.queue_free()
-	# and one of every treasure shape
-	var tscript = load("res://scripts/treasure.gd")
-	var names: Array = ["Coral Crown", "Smuggler's Lockbox", "Jeweled Goblet", "Glowfish Lamp", "Icicle Sword", "The Tempest Trident", "Old Sea Chart", "Jade Monkey Idol", "Sunstone Mask", "Storm Giant's Ring", "Moon Pearl", "Fire Opal"]
-	var shown: Array = []
-	for i in range(names.size()):
-		var t = tscript.new()
-		t.main = self
-		t.tname = names[i]
-		t.color = Color.from_hsv(float(i) / float(names.size()), 0.75, 1.0)
-		t.position = Vector3((float(i) - float(names.size() - 1) * 0.5) * 1.5, 40.0, 0.0)
-		add_child(t)
-		shown.append(t)
-	cam.global_position = Vector3(0, 41.6, -13.0)
-	cam.look_at(Vector3(0, 40.5, 0))
-	await get_tree().create_timer(0.8).timeout
-	get_viewport().get_texture().get_image().save_png("user://shots/zoo_3.png")
-	for t in shown:
-		t.queue_free()
 	print("ZOO END")
 	get_tree().quit()
 
