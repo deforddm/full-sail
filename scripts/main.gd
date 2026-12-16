@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.0c"
+const VERSION = "9.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -230,6 +230,10 @@ func _ready() -> void:
 		_selftest()
 	elif start_at == "sea":
 		set_sail()
+		if args.has("--night"):
+			time_of_day = NIGHT_START + 0.06
+		if args.has("--autoplay"):
+			_autoplay()
 	elif start_at == "new":
 		pass
 	elif start_at != "":

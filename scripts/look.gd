@@ -171,16 +171,21 @@ static func tufts(parent: Node, spots: Array, color: Color, rng: RandomNumberGen
 		var h: float = 0.2 + 0.07 * float(b % 3)
 		var root: Vector3 = out * 0.04
 		var tip: Vector3 = out * (0.1 + 0.04 * float(b % 2)) + Vector3(0, h, 0)
-		for corner in [[root - side * 0.03, 0.72], [root + side * 0.03, 0.72], [tip, 1.0]]:
-			st.set_normal(Vector3.UP)
-			var shade: float = corner[1]
-			st.set_color(Color(shade, shade, shade))
-			st.add_vertex(corner[0])
+		# Each blade is drawn twice, once for each side, both with the normal up: a blade seen
+		# from behind would otherwise be lit from below and turn black
+		var corners: Array = [[root - side * 0.035, 0.8], [root + side * 0.035, 0.8], [tip, 1.12]]
+		for order in [[0, 1, 2], [1, 0, 2]]:
+			for idx in order:
+				var corner: Array = corners[idx]
+				st.set_normal(Vector3.UP)
+				var shade: float = corner[1]
+				st.set_color(Color(shade, shade, shade))
+				st.add_vertex(corner[0])
 	var blade: ArrayMesh = st.commit()
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_BACK
 	m.roughness = 1.0
 	m.metallic_specular = 0.0
 	blade.surface_set_material(0, m)

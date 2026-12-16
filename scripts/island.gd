@@ -375,7 +375,7 @@ func _scatter_grass() -> void:
 			continue
 		for b in range(grng.randi_range(2, 5)):
 			spots.append(c + Vector3(grng.randf_range(-0.5, 0.5), 0.0, grng.randf_range(-0.5, 0.5)))
-	var tuft_col: Color = Color(grass_col.r * 0.66, grass_col.g * 0.66, grass_col.b * 0.66).lerp(def["leaf"], 0.2)
+	var tuft_col: Color = Color(grass_col.r * 0.8, grass_col.g * 0.8, grass_col.b * 0.8).lerp(def["leaf"], 0.2)
 	if snowy:
 		tuft_col = Color(0.55, 0.68, 0.6)
 	Look.tufts(self, spots, tuft_col, grng)
