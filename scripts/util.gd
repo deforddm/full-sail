@@ -378,3 +378,24 @@ static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 	parent.add_child(p)
 	p.emitting = true
 	parent.get_tree().create_timer(2.5).timeout.connect(p.queue_free)
+
+
+# A few little glints that keep rising off something precious.
+static func twinkle(parent: Node, pos: Vector3, color: Color) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.mesh = ball(0.05, 6)
+	p.material_override = mat(color, 3.0, true)
+	p.amount = 7
+	p.lifetime = 1.5
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.55
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 30.0
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	p.position = pos
+	parent.add_child(p)
+	return p

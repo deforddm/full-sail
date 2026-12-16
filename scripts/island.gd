@@ -54,6 +54,17 @@ func _build_ground() -> void:
 	ground_mesh.position = Vector3(0, -2.0, 0)
 	ground_mesh.material_override = Look.ground_material(def["sand"], def["grass"], radius * 0.75, radius)
 	add_child(ground_mesh)
+	# The beach slopes gently into the sea, so waves and foam have somewhere to roll
+	var beach: CylinderMesh = U.cyl(radius + 2.6, radius + 14.0, 1.9)
+	beach.radial_segments = 128
+	beach.cap_top = false
+	beach.cap_bottom = false
+	var beach_mesh: MeshInstance3D = MeshInstance3D.new()
+	beach_mesh.mesh = beach
+	beach_mesh.position = Vector3(0, -0.96, 0)
+	beach_mesh.material_override = ground_mesh.material_override
+	beach_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(beach_mesh)
 	# A shallow sandy shelf under the water all round, so the sea turns turquoise near the beach
 	var shelf: CylinderMesh = U.cyl(radius + 15.0, radius + 21.0, 1.2)
 	shelf.radial_segments = 96
@@ -241,9 +252,13 @@ func recruit_near(pos: Vector3):
 
 
 func _sign(pos: Vector3, text: String) -> void:
-	var wood: Color = Color(0.5, 0.32, 0.16)
-	U.mesh(self, U.cyl(0.08, 0.08, 1.6), wood, pos + Vector3(0, 0.8, 0))
+	var wood: Color = Color(0.56, 0.36, 0.18)
+	var dark_wood: Color = Color(0.36, 0.2, 0.1)
+	U.mesh(self, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, pos + Vector3(-1.2, 0.85, 0))
+	U.mesh(self, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, pos + Vector3(1.2, 0.85, 0))
 	U.mesh(self, U.box(Vector3(3.7, 1.5, 0.1)), wood, pos + Vector3(0, 1.9, 0))
+	U.mesh(self, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, pos + Vector3(0, 2.68, 0))
+	U.mesh(self, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, pos + Vector3(0, 1.12, 0))
 	var longest: int = 1
 	for line in text.split("\n"):
 		longest = maxi(longest, line.length())
@@ -252,9 +267,13 @@ func _sign(pos: Vector3, text: String) -> void:
 		sign_font = int(34.0 * 23.0 / float(longest))  # long lines shrink to stay on the board
 	if text.split("\n").size() > 4:
 		sign_font = mini(sign_font, 29)
-	var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08), sign_font, Color.WHITE, false)
-	sign_label.visibility_range_end = 20.0
-	sign_labels.append(sign_label)
+	# The words are painted on both sides, so a sign is never a blank board
+	for facing in [1.0, -1.0]:
+		var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08 * facing), sign_font, Color(1.0, 0.97, 0.88), false)
+		if facing < 0.0:
+			sign_label.rotation_degrees = Vector3(0, 180, 0)
+		sign_label.visibility_range_end = 38.0
+		sign_labels.append(sign_label)
 	reserved.append([pos, 2.5])
 
 
@@ -327,7 +346,9 @@ func _scatter_scenery() -> void:
 				var tone: Color = leaf.lightened(0.16) if b % 2 == 0 else leaf.darkened(0.06)
 				decor.append([U.ball(br, 8), tone, U.xf(pos3 + off, Vector3.ZERO, Vector3(1.0, 0.78, 1.0))])
 	_scatter_decor()
+	_scatter_ferns()
 	_scatter_grass()
+	_build_far()
 	if decor.size() > 0:
 		U.baked(self, U.merge(decor))
 
@@ -339,16 +360,16 @@ func _scatter_grass() -> void:
 	var grass_col: Color = def["grass"]
 	var snowy: bool = grass_col.get_luminance() > 0.8
 	var spots: Array = []
-	var clumps: int = int(radius * radius * 0.2)
+	var clumps: int = int(radius * radius * 0.55)
 	for i in range(clumps):
 		var angle: float = grng.randf_range(0.0, TAU)
 		var dist: float = sqrt(grng.randf()) * radius * 0.7
 		var c: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist - 4.0)
 		if not _plain_ground(c):
 			continue
-		for b in range(grng.randi_range(3, 6)):
-			spots.append(c + Vector3(grng.randf_range(-0.35, 0.35), 0.0, grng.randf_range(-0.35, 0.35)))
-	var tuft_col: Color = grass_col.lerp(def["leaf"], 0.45)
+		for b in range(grng.randi_range(2, 5)):
+			spots.append(c + Vector3(grng.randf_range(-0.5, 0.5), 0.0, grng.randf_range(-0.5, 0.5)))
+	var tuft_col: Color = grass_col.lerp(def["leaf"], 0.5).darkened(0.3)
 	if snowy:
 		tuft_col = Color(0.55, 0.68, 0.6)
 	Look.tufts(self, spots, tuft_col, grng)
@@ -365,6 +386,80 @@ func _scatter_grass() -> void:
 			decor.append([pebble_mesh, sand_col.darkened(0.25 + 0.12 * float(grng.randi_range(0, 2))), U.xf(c2 + Vector3(0, pr * 0.3, 0), Vector3(0, grng.randf_range(0, 360), 0), Vector3(pr, pr * 0.6, pr * 1.3))])
 		else:
 			decor.append([U.cyl_low(0.06, 0.08, grng.randf_range(0.8, 1.6), 6), Color(0.62, 0.52, 0.4), U.xf(c2 + Vector3(0, 0.07, 0), Vector3(90, grng.randf_range(0, 360), 0))])
+
+
+# Leafy ferns under the trees.
+func _scatter_ferns() -> void:
+	var id: String = def["id"]
+	if id == "frost" or id == "ember" or id == "thunder":
+		return
+	var frng: RandomNumberGenerator = RandomNumberGenerator.new()
+	frng.seed = int(def["seed"]) + 1300
+	var leaf: Color = def["leaf"]
+	var tones: Array = [leaf.darkened(0.12), leaf.lightened(0.08)]
+	for i in range(int(radius * 1.1)):
+		var angle: float = frng.randf_range(0.0, TAU)
+		var dist: float = sqrt(frng.randf()) * radius * 0.7
+		var pos: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist - 4.0)
+		if not _is_free(pos, 0.8) or not _plain_ground(pos) or _in_landing_lane(pos):
+			continue
+		var size: float = frng.randf_range(0.7, 1.25)
+		var tone: Color = tones[i % 2]
+		for k in range(6):
+			var cur: Transform3D = U.xf(pos, Vector3(0, 60.0 * float(k) + float(i) * 17.0, 0))
+			for j in range(3):
+				cur = cur * U.xf(Vector3.ZERO, Vector3(-48.0 + 38.0 * float(j), 0, 0))
+				var piece: float = 0.36 * size
+				decor.append([U.box(Vector3((0.26 - 0.07 * float(j)) * size, 0.04, piece + 0.04)), tone, cur * U.xf(Vector3(0, 0, piece * 0.5))])
+				cur = cur * U.xf(Vector3(0, 0, piece))
+
+
+# Rocky islets out in the water, so the horizon is never empty.
+func _build_far() -> void:
+	var frng: RandomNumberGenerator = RandomNumberGenerator.new()
+	frng.seed = int(def["seed"]) + 2100
+	var stone: Color = Color(0.45, 0.44, 0.48)
+	if def["id"] == "ember" or def["id"] == "thunder":
+		stone = Color(0.2, 0.18, 0.2)
+	elif def["id"] == "frost":
+		stone = Color(0.78, 0.86, 0.95)
+	var parts: Array = []
+	var count: int = 9
+	for i in range(count):
+		var angle: float = TAU * (float(i) + frng.randf_range(-0.3, 0.3)) / float(count)
+		# Keep the water in front of the ship clear
+		if absf(angle_difference(angle, PI * 0.5)) < 0.75:
+			continue
+		var dist: float = radius + frng.randf_range(42.0, 95.0)
+		var c: Vector3 = Vector3(cos(angle) * dist, -0.6, sin(angle) * dist)
+		var lumps: int = frng.randi_range(2, 4)
+		for k in range(lumps):
+			var w: float = frng.randf_range(3.0, 8.5)
+			var tall: float = w * frng.randf_range(0.9, 2.3)
+			var off: Vector3 = Vector3(frng.randf_range(-6.0, 6.0), tall * 0.25, frng.randf_range(-6.0, 6.0))
+			parts.append([rock_meshes[k % 4], stone.darkened(0.08 * float(k % 3)), U.xf(c + off, Vector3(0, frng.randf_range(0.0, 360.0), 0), Vector3(w, tall, w))])
+			# A cap of green (or snow) on the taller ones
+			if tall > 7.0 and def["id"] != "ember" and def["id"] != "thunder":
+				var cap: Color = def["grass"]
+				parts.append([U.ball(1.0, 8), cap.darkened(0.25), U.xf(c + off + Vector3(0, tall * 0.78, 0), Vector3.ZERO, Vector3(w * 0.62, tall * 0.2, w * 0.62))])
+	if parts.size() > 0:
+		var far: MeshInstance3D = U.baked(self, U.merge(parts))
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Barrels and a lantern by the landing
+	var barrel: Color = Color(0.5, 0.3, 0.14)
+	for spot in [Vector3(4.6, 0.55, 2.6), Vector3(5.6, 0.55, 1.6), Vector3(-4.4, 0.55, 2.4)]:
+		U.mesh(self, U.cyl_low(0.42, 0.42, 1.1, 12), barrel, cargo_pos + spot)
+		U.mesh(self, U.cyl_low(0.45, 0.45, 0.1, 12), Color(0.25, 0.25, 0.28), cargo_pos + spot + Vector3(0, 0.3, 0))
+		U.mesh(self, U.cyl_low(0.45, 0.45, 0.1, 12), Color(0.25, 0.25, 0.28), cargo_pos + spot + Vector3(0, -0.3, 0))
+	U.mesh(self, U.cyl_low(0.07, 0.09, 3.0, 8), Color(0.36, 0.2, 0.1), cargo_pos + Vector3(-3.6, 1.5, -1.6))
+	U.mesh(self, U.box(Vector3(0.7, 0.08, 0.08)), Color(0.36, 0.2, 0.1), cargo_pos + Vector3(-3.3, 2.9, -1.6))
+	U.mesh(self, U.sphere(0.24), Color(1.0, 0.85, 0.4), cargo_pos + Vector3(-3.0, 2.6, -1.6), Vector3.ZERO, 2.4)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.8, 0.45)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 9.0
+	lamp.position = cargo_pos + Vector3(-3.0, 2.6, -1.6)
+	add_child(lamp)
 
 
 # Ground with nothing special on it: no lava, no volcano.
@@ -573,7 +668,8 @@ func _scatter_shells() -> void:
 			m = U.mesh(shell, U.sphere(0.4), Color(1.0, 0.82, 0.15), Vector3(0, 0.15, 0), Vector3.ZERO, 1.6)
 		else:
 			m = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO)
-			m.material_override = U.mat(shell_color, 0.0, true)  # unshaded, so the pink never washes out to white
+			m.material_override = U.mat(shell_color, 0.5)  # a soft glow, so the pink never washes out to white
+			U.mesh(shell, U.ball(0.09, 6), Color(1.0, 0.95, 0.97), Vector3(0, 0.12, 0), Vector3.ZERO, 0.3)
 		m.scale = Vector3(1.0, 0.6, 0.8)
 		shell_nodes.append(shell)
 

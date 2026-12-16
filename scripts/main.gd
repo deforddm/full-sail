@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.0a"
+const VERSION = "9.0b"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -36,6 +36,8 @@ var menu_sold: Dictionary = {}  # upgrades bought since the ship menu was opened
 var pad_used: bool = false  # the menu shows a cursor once a gamepad is used
 var erase_armed: bool = false
 var paused: bool = false
+var bug_image: Image = null
+var bug_was_paused: bool = false
 var naming: String = ""  # "dog" or "ship" while Max types a name
 var save_path: String = "user://save.json"
 
@@ -47,6 +49,8 @@ var cloud_mat: StandardMaterial3D
 var star_root: Node3D
 var star_mat: StandardMaterial3D
 var fireflies: CPUParticles3D
+var gulls: Array = []
+var gull_time: float = 0.0
 var marker: MeshInstance3D
 var decoy: Node3D
 
@@ -179,10 +183,13 @@ func _ready() -> void:
 	star_root = star_parts[0]
 	star_mat = star_parts[1]
 	fireflies = Look.fireflies(self)
+	for g in range(5):
+		gulls.append(Look.gull(self))
 
 	hud = HudScript.new()
 	add_child(hud)
 	hud.name_edit.text_submitted.connect(_on_name_entered)
+	hud.menu_key.connect(_on_menu_key)
 	hud.radar.main = self
 	sfx = SfxScript.new()
 	add_child(sfx)
@@ -260,14 +267,15 @@ func _build_sky() -> void:
 	env.glow_hdr_threshold = 1.05
 	env.ssao_enabled = true
 	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.4
+	env.ssao_intensity = 3.2
+	env.ssao_power = 1.8
 	env.fog_enabled = true
 	env.fog_density = 0.0011
 	env.fog_aerial_perspective = 0.75
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.15
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.16
+	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.05
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
@@ -304,10 +312,13 @@ func _update_sky() -> void:
 	else:
 		arc = lerpf(0.25, PI - 0.25, (time_of_day - NIGHT_START) / (1.0 - NIGHT_START))
 	sun.rotation = Vector3(-arc, 0.6, 0.0)
-	sun.light_energy = lerpf(0.4, 1.3, daylight) + flash * 2.0
-	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.96, 0.88), daylight)
-	env.ambient_light_color = Color(0.36, 0.42, 0.68).lerp(Color(0.8, 0.84, 0.92), daylight)
-	env.ambient_light_energy = lerpf(0.78, 0.9, daylight) + flash * 2.5
+	sun.light_energy = lerpf(0.4, 1.35, daylight) + flash * 2.0
+	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.93, 0.8), daylight)
+	# Cool sky light in the shade and warm sunlight give the day its depth
+	env.ambient_light_color = Color(0.36, 0.42, 0.68).lerp(Color(0.62, 0.74, 0.96), daylight)
+	env.ambient_light_energy = lerpf(0.78, 0.62, daylight) + flash * 2.5
+	if sea_mat != null:
+		sea_mat.set_shader_parameter("night", 1.0 - daylight)
 	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
@@ -339,6 +350,23 @@ func _update_look(delta: float) -> void:
 		fireflies.emitting = night_out
 	if night_out and player != null:
 		fireflies.global_position = player.global_position + Vector3(0, 1.6, 0)
+	# Seagulls wheel overhead by day
+	gull_time += delta
+	for i in range(gulls.size()):
+		var bird: Node3D = gulls[i]
+		bird.visible = daylight > 0.35 and rain_amount < 0.5
+		if not bird.visible:
+			continue
+		var f: float = float(i)
+		var a: float = gull_time * (0.22 + f * 0.03) + f * 1.9
+		var wide: float = 22.0 + f * 9.0
+		bird.position = Vector3(at.x + cos(a) * wide, 17.0 + f * 3.0 + sin(gull_time * 0.5 + f) * 2.0, at.z + sin(a) * wide * 0.8 - 14.0)
+		bird.rotation.y = -a + PI
+		bird.rotation.z = 0.25
+		var flap: float = sin(gull_time * (5.0 + f * 0.6) + f) * 0.55
+		var wings: Array = bird.get_meta("wings")
+		wings[0].rotation.z = -flap
+		wings[1].rotation.z = flap
 
 
 # ---------------------------------------------------------------- islands and sea
@@ -643,9 +671,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if naming != "":
 		if key == KEY_ESCAPE:
+			var was_bug: bool = naming == "bug"
 			naming = ""
 			hud.stop_asking()
-			_show_pause()
+			if was_bug and not bug_was_paused:
+				_set_paused(false)
+			else:
+				_show_pause()
+		return
+	if key == KEY_F2 and not title_open:
+		_start_bug_report()
 		return
 	if key == KEY_P and not title_open and (paused or not menu_open):
 		_set_paused(not paused)
@@ -1276,31 +1311,36 @@ func _update_tutorial() -> void:
 
 
 func _update_hud() -> void:
-	var text: String = ""
+	var d: Dictionary = {"mode": mode, "gold": gold}
+	var lines: Array = []
 	if mode == "island":
-		var hearts_text: String = ""
-		for i in range(player.MAX_HEARTS):
-			if i < player.hearts:
-				hearts_text += "<3 "
-			else:
-				hearts_text += "--  "
-		text = str(Data.island(island_id)["name"])
-		text += "\nTreasure: " + str(island_found()) + " / " + str(island_total())
-		text += "\nGold: " + str(gold)
-		text += "\nHearts: " + hearts_text
-		text += "\nRank: " + rank_name(total_found())
+		d["title"] = str(Data.island(island_id)["name"])
+		d["hearts"] = player.hearts
+		d["max_hearts"] = player.MAX_HEARTS
+		d["found"] = island_found()
+		d["total"] = island_total()
+		d["snacks"] = snacks
+		d["max_snacks"] = max_snacks
+		d["dog"] = "Biscuit  Lv " + str(dog_level())
+		d["dog_hp"] = dog.hp
+		d["dog_max"] = dog.max_hp
+		d["dog_status"] = dog.status_text().capitalize().left(1) + dog.status_text().substr(1)
+		lines.append("Rank: " + rank_name(total_found()))
 		if upgrades.has("compass"):
-			text += "\nCompass: " + compass_text()
-		text += "\nSnacks: " + str(snacks) + " / " + str(max_snacks)
-		text += "\nBiscuit Lv " + str(dog_level()) + ": " + dog.status_text() + "  (" + str(dog.hp) + "/" + str(dog.max_hp) + ")"
-		text += _crew_line()
+			lines.append("Compass: " + compass_text())
+		var crew_text: String = _crew_line().strip_edges()
+		if crew_text != "":
+			lines.append(crew_text)
 		if deckhands > 0:
-			text += "\nDeckhands: " + str(helpers.size()) + "  (G sends them)"
+			lines.append("Deckhands: " + str(helpers.size()) + "  (G sends them)")
 	else:
-		text = "The open sea\nGold: " + str(gold) + "\n"
+		d["title"] = "The open sea"
 		if sea != null:
-			text += sea.chart_text()
-	hud.set_stats(text)
+			for row in sea.chart_text().split("\n"):
+				if row.strip_edges() != "":
+					lines.append(row)
+	d["lines"] = lines
+	hud.set_status(d)
 	var part: String = "Night"
 	if time_of_day < 0.2:
 		part = "Morning"
@@ -1370,11 +1410,15 @@ func _set_paused(on: bool) -> void:
 
 
 func _show_pause() -> void:
-	var text: String = "P A U S E D     (P goes back.  The game saves by itself.  Alt+F4 quits.)\n"
-	text += "[N]  Name your dog  (now: " + hud.dog_name + ")\n"
-	text += "[B]  Name your ship  (now: the " + hud.ship_name + ")\n"
-	text += "[G]  Gentle mode: " + ("ON, creatures leave Max alone much longer after a bump" if gentle else "off  (turn on if the creatures feel too rough)") + "\n"
-	text += "[M]  Music on or off        [+] [-]  Mouse speed: " + str(mouse_speed) + "        F11  full screen\n"
+	var text: String = "P A U S E D     (P or E goes back.  The game saves by itself.  Alt+F4 quits.)\n"
+	text += "[N]  Name your dog  -  now: " + hud.dog_name + "\n"
+	text += "[B]  Name your ship  -  now: the " + hud.ship_name + "\n"
+	text += "[G]  Gentle mode  -  " + ("ON. Creatures leave Max alone much longer after a bump" if gentle else "off. Turn it on if the creatures feel too rough") + "\n"
+	text += "[M]  Music  -  on or off\n"
+	text += "[+]  Mouse speed up  -  now " + str(mouse_speed) + " of 9\n"
+	text += "[-]  Mouse speed down\n"
+	text += "[F11]  Full screen  -  on or off\n"
+	text += "[F2]  Report a bug  -  type what went wrong. A picture of the screen is saved too\n"
 	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause,\nD-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
@@ -1382,9 +1426,7 @@ func _show_pause() -> void:
 			text += "\n[X]  " + str(row[0])
 		else:
 			text += "\n[  ]  " + str(row[0]) + ": " + str(row[1])
-	hud.log_label.text = text
-	hud.log_panel.visible = true
-	hud._set_world_text_visible(false)
+	hud.show_menu(text)
 
 
 func _start_naming(what: String) -> void:
@@ -1394,12 +1436,96 @@ func _start_naming(what: String) -> void:
 	if what == "ship":
 		text = "What is your ship called?"
 		current = hud.ship_name
-	hud.log_label.text = text + "\n\nType a name and press Enter.\nEsc goes back.\n\n\n\n\n\n\n\n"
-	hud.ask_name(current)
+	hud.ask_text(text + "\n\nType a name and press Enter.\nEsc goes back.", current, 14)
+
+
+# A menu row was clicked: do what its key would do.
+func _on_menu_key(code: int) -> void:
+	var ev: InputEventKey = InputEventKey.new()
+	ev.physical_keycode = code as Key
+	ev.keycode = code as Key
+	ev.pressed = true
+	_unhandled_input(ev)
+
+
+# F2: Max or a grown-up types what went wrong. The game saves the note, a picture of
+# the screen and what was going on, in a bug-reports folder next to the game.
+func _start_bug_report() -> void:
+	bug_image = null
+	if DisplayServer.get_name() != "headless":
+		bug_image = get_viewport().get_texture().get_image()
+	bug_was_paused = paused
+	if not paused:
+		_set_paused(true)
+	naming = "bug"
+	hud.ask_text("REPORT A BUG\n\nWhat went wrong? Type it here and press Enter.\nA picture of the screen is saved with your note.\nEsc goes back without saving.", "", 240)
+
+
+func bug_folder() -> String:
+	if save_path != "user://save.json":
+		return "user://bug-reports-test"
+	var beside: String = OS.get_executable_path().get_base_dir().path_join("bug-reports")
+	if DirAccess.make_dir_recursive_absolute(beside) == OK:
+		return beside
+	return "user://bug-reports"
+
+
+func file_bug(note: String) -> String:
+	var folder: String = bug_folder()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder) if folder.begins_with("user://") else folder)
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var base: String = folder.path_join("bug-" + stamp)
+	var text: String = "FULL SAIL BUG REPORT\n"
+	text += "Note: " + (note.strip_edges() if note.strip_edges() != "" else "(no note typed)") + "\n"
+	text += "When: " + Time.get_datetime_string_from_system() + "\n"
+	text += "Version: " + VERSION + "\n"
+	text += "Mode: " + mode + "   Island: " + island_id + "   Day " + str(day_number) + "  time " + str(snappedf(time_of_day, 0.01)) + "\n"
+	text += "Tutorial step: " + str(tutorial_step) + "   Gentle: " + str(gentle) + "   Gamepad used: " + str(pad_used) + "\n"
+	text += "Gold: " + str(gold) + "   Snacks: " + str(snacks) + "/" + str(max_snacks) + "   Deckhands: " + str(deckhands) + "\n"
+	if player != null and is_instance_valid(player):
+		text += "Max: hearts " + str(player.hearts) + "  at " + str(player.global_position.snapped(Vector3(0.1, 0.1, 0.1))) + "  riding " + str(player.riding) + "\n"
+	if dog != null and is_instance_valid(dog):
+		text += "Biscuit: level " + str(dog_level()) + "  energy " + str(dog.hp) + "/" + str(dog.max_hp) + "  doing: " + str(dog.state) + "  at " + str(dog.global_position.snapped(Vector3(0.1, 0.1, 0.1))) + "\n"
+	text += "Upgrades: " + str(upgrades.keys()) + "\n"
+	text += "Crew: " + str(crew.keys()) + "\n"
+	var counts: String = ""
+	for key in found.keys():
+		counts += str(key) + " " + str(found[key].size()) + ", "
+	text += "Treasure found: " + counts + "\n"
+	text += "Goal text: " + hud.hint_label.text + "\n"
+	text += "Aim text: " + hud.target_label.text + "\n"
+	text += "Status: " + hud.stats_label.text.replace("\n", " | ") + "\n"
+	text += "Window: " + str(DisplayServer.window_get_size()) + "  mode " + str(DisplayServer.window_get_mode()) + "  frames per second " + str(Engine.get_frames_per_second()) + "\n"
+	text += "Graphics: " + RenderingServer.get_video_adapter_name() + "\n"
+	text += "Last messages, oldest first:\n"
+	for line in hud.history:
+		text += "  " + str(line) + "\n"
+	var f: FileAccess = FileAccess.open(base + ".txt", FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_string(text)
+	f.close()
+	if bug_image != null:
+		bug_image.save_png(base + ".png")
+		bug_image = null
+	return base + ".txt"
 
 
 func _on_name_entered(text: String) -> void:
 	if naming == "":
+		return
+	if naming == "bug":
+		var saved: String = file_bug(text)
+		naming = ""
+		hud.stop_asking()
+		if bug_was_paused:
+			_show_pause()
+		else:
+			_set_paused(false)
+		if saved != "":
+			hud.message_now("Thank you! Your bug report was saved.", 4.0)
+		else:
+			hud.message_now("Sorry, the bug report could not be saved.", 4.0)
 		return
 	set_pet_name(naming, text)
 	naming = ""
@@ -2137,6 +2263,37 @@ func on_creature_defeated(creature) -> void:
 
 # ---------------------------------------------------------------- autoplay test
 
+# Test hook --uishots: saves a picture of every menu to user://shots (ui_*.png).
+func _ui_shots() -> void:
+	var names: Array = ["title", "ship", "pause", "log", "bug", "sea"]
+	for which in names:
+		if which == "title":
+			_show_title()
+		elif which == "ship":
+			_open_menu()
+		elif which == "pause":
+			_set_paused(true)
+		elif which == "log":
+			_update_log()
+			hud.toggle_log()
+		elif which == "bug":
+			_start_bug_report()
+		await get_tree().create_timer(0.6, true, false, true).timeout
+		get_viewport().get_texture().get_image().save_png("user://shots/ui_" + str(which) + ".png")
+		if which == "title" or which == "ship":
+			_close_menu()
+		elif which == "pause":
+			_set_paused(false)
+		elif which == "log":
+			hud.toggle_log()
+		elif which == "bug":
+			naming = ""
+			hud.stop_asking()
+			_set_paused(false)
+		await get_tree().create_timer(0.2, true, false, true).timeout
+	print("AUTOPLAY ui shots saved")
+
+
 # Run with:  FullSail.exe -- --start=<island> --autoplay
 # The game plays itself the way a child would (walk to the boss or the nearest treasure, bark,
 # click, send the crew, toss snacks), prints a line a second, and saves a picture every few
@@ -2149,6 +2306,8 @@ func _autoplay() -> void:
 	var shots: bool = DisplayServer.get_name() != "headless"
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	if shots and OS.get_cmdline_user_args().has("--uishots"):
+		await _ui_shots()
 	var t: float = 0.0
 	var shot: int = 0
 	var start_found: int = total_found()
@@ -2241,7 +2400,7 @@ func _autoplay() -> void:
 			var boss_text: String = "none"
 			if boss != null:
 				boss_text = str(boss.hp) + "/" + str(boss.full_hp) + " at " + str(int(boss.global_position.distance_to(player.global_position))) + "m"
-			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " msg=", hud.message_label.text.replace("\n", " ").left(90))
+			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " fps=", int(Engine.get_frames_per_second()), " msg=", hud.message_label.text.replace("\n", " ").left(90))
 		if shots and int(t * 2.0) % 8 == 0:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
@@ -2574,5 +2733,13 @@ func _selftest() -> void:
 		dog.take_hit(1, Vector3.ZERO)
 		print("SELFTEST pack bites ", dog.max_hp - dog.hp)
 		dog.hp = dog.max_hp
+	var bug_path: String = file_bug("selftest report")
+	print("SELFTEST bug report saved ", bug_path != "" and FileAccess.file_exists(bug_path), " in ", bug_folder())
+	_set_paused(true)
+	print("SELFTEST hud pause rows ", hud.menu_box.get_child_count(), " keys ", hud.keys_grid.get_child_count(), " card ", hud.card_title.text != "")
+	_start_bug_report()
+	_on_name_entered("typed from the self-test")
+	print("SELFTEST bug typed, paused ", paused, " naming ", naming == "")
+	_set_paused(false)
 	print("SELFTEST OK")
 	get_tree().quit()

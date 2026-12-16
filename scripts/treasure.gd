@@ -53,6 +53,7 @@ func _ready() -> void:
 	light.omni_range = 5.0
 	light.position = Vector3(0, 1.0, 0)
 	gem.add_child(light)
+	U.twinkle(gem, Vector3(0, 0.8, 0), color.lightened(0.6))
 	if weight > 0:
 		gem.scale = Vector3(2.3, 2.3, 2.3)
 		# Readable from far off, so Max knows to bring deckhands
@@ -84,8 +85,8 @@ func _ready() -> void:
 		gem.visible = false
 		cover_node = Node3D.new()
 		add_child(cover_node)
-		var rock: MeshInstance3D = U.mesh(cover_node, U.sphere(1.3), Color(0.5, 0.5, 0.55), Vector3(0, 0.9, 0))
-		rock.scale = Vector3(1.0, 0.9, 1.0)
+		var rock: MeshInstance3D = U.mesh(cover_node, U.rock_mesh(5.0, 0.16), Color(0.5, 0.5, 0.55), Vector3(0, 0.9, 0))
+		rock.scale = Vector3(1.3, 1.17, 1.3)
 		# Dark cracks so it reads as breakable
 		U.mesh(cover_node, U.box(Vector3(0.08, 1.4, 0.08)), Color(0.1, 0.1, 0.1), Vector3(0.3, 1.0, 1.2), Vector3(0, 0, 25))
 		U.mesh(cover_node, U.box(Vector3(0.08, 0.9, 0.08)), Color(0.1, 0.1, 0.1), Vector3(-0.2, 1.2, 1.22), Vector3(0, 0, -35))

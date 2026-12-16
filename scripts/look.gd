@@ -4,65 +4,80 @@ extends RefCounted
 const U = preload("res://scripts/util.gd")
 
 const NOISE_CODE = """
-float hash21(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+vec2 ghash(vec2 p) {
+	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+	return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
 }
+// Smooth gradient noise, 0..1, with no blocky look
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = dot(ghash(i), f);
+	float b = dot(ghash(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+	float c = dot(ghash(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+	float d = dot(ghash(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+	return clamp(0.5 + 0.75 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y), 0.0, 1.0);
 }
 float fbm(vec2 p) {
-	return vnoise(p) * 0.5 + vnoise(p * 2.1 + 17.0) * 0.3 + vnoise(p * 4.3 + 41.0) * 0.2;
+	mat2 turn = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8));
+	float v = vnoise(p) * 0.5;
+	p = turn * p * 2.03 + 17.0;
+	v += vnoise(p) * 0.3;
+	p = turn * p * 2.01 + 41.0;
+	v += vnoise(p) * 0.2;
+	return v;
 }
 """
 
 const WATER_CODE = """
 shader_type spatial;
-uniform vec3 shallow : source_color = vec3(0.16, 0.74, 0.76);
-uniform vec3 deep : source_color = vec3(0.03, 0.27, 0.55);
+uniform vec3 shallow : source_color = vec3(0.2, 0.8, 0.78);
+uniform vec3 deep : source_color = vec3(0.03, 0.25, 0.52);
 uniform vec3 foam_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform float night = 0.0;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 """ + NOISE_CODE + """
 float swell(vec2 p, float t) {
 	float h = sin(p.x * 0.33 + t * 1.1) * 0.5 + sin(p.y * 0.27 + t * 0.9 + 1.3) * 0.5;
 	h += sin((p.x + p.y) * 0.71 + t * 1.6) * 0.25;
-	h += (vnoise(p * 0.9 + vec2(t * 0.35, t * 0.2)) + vnoise(p * 2.3 - vec2(t * 0.5, t * 0.3)) * 0.5) * 0.7;
+	h += (vnoise(p * 0.5 + vec2(t * 0.25, t * 0.15)) + vnoise(p * 1.3 - vec2(t * 0.4, t * 0.25)) * 0.5) * 0.9;
 	return h * 0.16;
 }
 void fragment() {
 	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = wpos.xz;
 	float t = TIME;
+	float away = smoothstep(50.0, 260.0, length(VERTEX));
 	float e = 0.35;
 	float h0 = swell(p, t);
 	float hx = swell(p + vec2(e, 0.0), t);
 	float hz = swell(p + vec2(0.0, e), t);
 	vec3 n = normalize(vec3(h0 - hx, e, h0 - hz));
+	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), away * 0.85));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// How much water lies straight below this spot
 	float depth_raw = texture(depth_tex, SCREEN_UV).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth_raw, 1.0);
 	behind.xyz /= behind.w;
-	float gap = max(0.0, VERTEX.z - behind.z);
-	float water_depth = clamp(gap / 7.0, 0.0, 1.0);
+	vec3 floor_pos = (INV_VIEW_MATRIX * vec4(behind.xyz, 1.0)).xyz;
+	float down = max(0.0, wpos.y - floor_pos.y);
+	float water_depth = clamp(down / 3.2, 0.0, 1.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, water_depth));
-	col = mix(col, vec3(0.7, 0.88, 1.0), fres * 0.4);
-	// White foam where the water meets land, sliding in and out
-	float shore = 1.0 - clamp(gap / 1.6, 0.0, 1.0);
-	float lace = vnoise(p * 1.7 + vec2(t * 0.4, -t * 0.3));
-	float foam = smoothstep(0.45, 0.8, shore + lace * 0.45 - 0.2 + sin(t * 1.4 + shore * 9.0) * 0.1);
-	// A few bright crests out on the open water
-	float crest = smoothstep(0.8, 0.97, vnoise(p * 0.45 + vec2(t * 0.2, 0.0)) * 0.6 + vnoise(p * 2.9 - vec2(0.0, t * 0.6)) * 0.5);
-	col = mix(col, foam_color, clamp(foam + crest * 0.3, 0.0, 1.0));
-	ALBEDO = col;
-	ALPHA = clamp(mix(0.62, 0.97, water_depth) + foam, 0.0, 1.0);
-	ROUGHNESS = 0.07;
+	col = mix(col, vec3(0.72, 0.9, 1.0), fres * 0.45);
+	// Foam: a solid white lip at the sand, then lines of foam rolling in to shore
+	float near_shore = 1.0 - smoothstep(0.0, 1.1, down);
+	float lace = vnoise(p * 1.4 + vec2(t * 0.3, -t * 0.25));
+	float rolling = sin((down * 5.5 + t * 0.9) * 2.0 + lace * 2.5) * 0.5 + 0.5;
+	float foam = near_shore * smoothstep(0.55, 0.9, rolling * 0.7 + lace * 0.5);
+	foam = max(foam, 1.0 - smoothstep(0.03, 0.14, down + lace * 0.05));
+	// A few soft crests out on the open water
+	float crest = smoothstep(0.72, 0.9, vnoise(p * 0.3 + vec2(t * 0.15, 0.0)) * 0.6 + vnoise(p * 1.1 - vec2(0.0, t * 0.4)) * 0.5) * (1.0 - away);
+	col = mix(col, foam_color, clamp(foam + crest * 0.22, 0.0, 1.0));
+	ALBEDO = col * mix(1.0, 0.3, night);
+	ALPHA = clamp(mix(0.55, 0.97, water_depth) + foam, 0.0, 1.0);
+	ROUGHNESS = mix(0.08, 0.3, away);
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
 }
@@ -72,6 +87,7 @@ const GROUND_CODE = """
 shader_type spatial;
 uniform vec3 sand : source_color = vec3(0.93, 0.85, 0.6);
 uniform vec3 grass : source_color = vec3(0.4, 0.7, 0.3);
+uniform float grass_gain = 0.62;
 uniform float grass_radius = 40.0;
 uniform float isle_radius = 57.0;
 uniform vec2 grass_center = vec2(0.0, -4.0);
@@ -83,28 +99,36 @@ void vertex() {
 void fragment() {
 	vec2 p = lpos.xz;
 	float d = length(p - grass_center);
-	float edge = d + (fbm(p * 0.22) - 0.5) * 7.0 + (vnoise(p * 1.3) - 0.5) * 1.4;
-	float g = 1.0 - smoothstep(grass_radius - 1.4, grass_radius + 0.8, edge);
-	float big = fbm(p * 0.11);
-	float mid = vnoise(p * 1.6);
-	float fine = vnoise(p * 9.0);
-	vec3 gcol = grass * mix(0.74, 1.16, big);
-	gcol = mix(gcol, grass * vec3(1.14, 1.1, 0.78), smoothstep(0.55, 0.85, mid) * 0.4);
-	gcol *= mix(0.9, 1.07, fine);
-	vec3 scol = sand * mix(0.88, 1.07, big) * mix(0.95, 1.04, fine);
-	// Little ripples in the sand
-	scol *= 1.0 + sin(p.x * 2.6 + vnoise(p * 0.5) * 6.0) * 0.025;
+	float edge = d + (fbm(p * 0.16) - 0.5) * 9.0;
+	float g = 1.0 - smoothstep(grass_radius - 1.6, grass_radius + 0.6, edge);
+	vec3 gbase = grass * grass_gain;
+	// Broad light and dark meadow patches
+	float big = fbm(p * 0.06);
+	vec3 gcol = mix(gbase * 0.6, gbase * 1.12, smoothstep(0.3, 0.7, big));
+	// Sunny yellow-green clover patches
+	float clover = smoothstep(0.56, 0.7, fbm(p * 0.17 + 31.0));
+	gcol = mix(gcol, gbase * vec3(1.32, 1.2, 0.62), clover * 0.55);
+	// Dark tufty speckle and fine blade streaks
+	gcol *= mix(0.8, 1.1, vnoise(p * 2.7));
+	float streak = vnoise(vec2(p.x * 13.0 + vnoise(p * 1.9) * 4.0, p.y * 2.4));
+	gcol *= mix(0.88, 1.08, streak);
+	// Sand: soft dunes, ripples and grains
+	float dune = fbm(p * 0.09 + 9.0);
+	vec3 scol = sand * 0.9 * mix(0.84, 1.06, dune);
+	scol *= 1.0 + sin(p.x * 2.3 + p.y * 0.8 + vnoise(p * 0.4) * 7.0) * 0.035;
+	scol *= mix(0.93, 1.03, vnoise(p * 17.0));
+	scol = mix(scol, sand * 0.55, smoothstep(0.78, 0.9, vnoise(p * 6.0)) * 0.35);
 	float r = length(p);
-	float wet = smoothstep(isle_radius + 0.8, isle_radius + 3.2, r);
-	scol = mix(scol, sand * vec3(0.66, 0.63, 0.6), wet);
+	float wet = smoothstep(isle_radius + 3.4, isle_radius + 5.4, r);
+	scol = mix(scol, sand * vec3(0.6, 0.58, 0.55), wet);
 	vec3 col = mix(scol, gcol, g);
-	// A darker band of soil where grass meets sand
+	// A darker band of soil and dry grass where meadow meets sand
 	float band = smoothstep(0.0, 0.5, g) * (1.0 - smoothstep(0.5, 1.0, g));
-	col = mix(col, col * 0.78, band * 0.6);
-	float top = step(0.7, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
-	ALBEDO = mix(sand * 0.7, col, top);
+	col = mix(col, mix(scol, gcol, 0.5) * 0.7, band * 0.75);
+	float top = step(0.6, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	SPECULAR = 0.15;
 }
 """
 
@@ -131,34 +155,48 @@ static func ground_material(sand: Color, grass: Color, grass_radius: float, isle
 	m.set_shader_parameter("grass_radius", grass_radius)
 	m.set_shader_parameter("isle_radius", isle_radius)
 	m.set_shader_parameter("grass_center", Vector2(0.0, -4.0))
+	m.set_shader_parameter("grass_gain", 0.95 if grass.get_luminance() > 0.8 else 0.62)
 	return m
 
 
 # Thousands of little grass tufts, drawn in one go. spots: Array of Vector3.
 static func tufts(parent: Node, spots: Array, color: Color, rng: RandomNumberGenerator) -> MultiMeshInstance3D:
-	var blade: CylinderMesh = CylinderMesh.new()
-	blade.top_radius = 0.0
-	blade.bottom_radius = 0.06
-	blade.height = 0.42
-	blade.radial_segments = 4
-	blade.rings = 1
+	# One tuft: a fan of thin blades. Their normals point up, so they take the light like the ground.
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in range(6):
+		var a: float = TAU * float(b) / 6.0 + 0.4
+		var out: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var side: Vector3 = Vector3(-sin(a), 0.0, cos(a))
+		var h: float = 0.3 + 0.1 * float(b % 3)
+		var root: Vector3 = out * 0.04
+		var tip: Vector3 = out * (0.12 + 0.05 * float(b % 2)) + Vector3(0, h, 0)
+		for corner in [[root - side * 0.035, 0.55], [root + side * 0.035, 0.55], [tip, 1.0]]:
+			st.set_normal(Vector3.UP)
+			var shade: float = corner[1]
+			st.set_color(Color(shade, shade, shade))
+			st.add_vertex(corner[0])
+	var blade: ArrayMesh = st.commit()
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
-	m.metallic_specular = 0.1
-	blade.material = m
+	m.metallic_specular = 0.0
+	blade.surface_set_material(0, m)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = blade
 	mm.instance_count = spots.size()
 	for i in range(spots.size()):
-		var s: float = rng.randf_range(0.6, 1.5)
-		var tilt: Vector3 = Vector3(rng.randf_range(-16.0, 16.0), rng.randf_range(0.0, 360.0), rng.randf_range(-16.0, 16.0))
+		var s: float = rng.randf_range(0.7, 1.5)
 		var at: Vector3 = spots[i]
-		mm.set_instance_transform(i, U.xf(at + Vector3(0, 0.2 * s, 0), tilt, Vector3(s, s * rng.randf_range(0.8, 1.5), s)))
-		var shade: float = rng.randf_range(-0.12, 0.2)
-		var c: Color = color.lightened(shade) if shade > 0.0 else color.darkened(-shade)
+		mm.set_instance_transform(i, U.xf(at, Vector3(0, rng.randf_range(0.0, 360.0), 0), Vector3(s, s * rng.randf_range(0.8, 1.4), s)))
+		var tone: float = rng.randf_range(-0.2, 0.22)
+		var c: Color = color.lightened(tone) if tone > 0.0 else color.darkened(-tone)
+		if rng.randf() < 0.07:
+			c = c.lerp(Color(0.85, 0.8, 0.3), 0.5)
 		mm.set_instance_color(i, c)
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = mm
@@ -229,15 +267,15 @@ static func stars(parent: Node) -> Array:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = quad
-	var count: int = 420
+	var count: int = 650
 	mm.instance_count = count
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 2024
 	for i in range(count):
 		var dir: Vector3 = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.08, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
-		var s: float = rng.randf_range(3.0, 6.5)
+		var s: float = rng.randf_range(7.0, 13.0)
 		if rng.randf() < 0.08:
-			s = rng.randf_range(8.0, 11.0)
+			s = rng.randf_range(17.0, 24.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), dir * 1400.0))
 		var tint: float = rng.randf()
 		mm.set_instance_color(i, Color(1.0, 0.92 + tint * 0.08, 0.8 + tint * 0.2))
@@ -291,3 +329,24 @@ static func puff(parent: Node, pos: Vector3, color: Color, amount: int = 10) -> 
 	parent.add_child(p)
 	p.emitting = true
 	parent.get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+
+
+# A seagull: a small white bird with two wings that flap. Returns the node; wings are in meta "wings".
+static func gull(parent: Node) -> Node3D:
+	var bird: Node3D = Node3D.new()
+	parent.add_child(bird)
+	var white: Color = Color(0.97, 0.97, 0.98)
+	var body: MeshInstance3D = U.mesh(bird, U.ball(0.22, 8), white, Vector3.ZERO)
+	body.scale = Vector3(0.8, 0.8, 1.9)
+	U.mesh(bird, U.ball(0.13, 8), white, Vector3(0, 0.07, -0.42))
+	U.mesh(bird, U.cyl_low(0.0, 0.04, 0.16, 5), Color(1.0, 0.7, 0.15), Vector3(0, 0.05, -0.6), Vector3(-90, 0, 0))
+	var wings: Array = []
+	for side in [-1.0, 1.0]:
+		var pivot: Node3D = Node3D.new()
+		pivot.position = Vector3(0.1 * side, 0.05, 0.0)
+		bird.add_child(pivot)
+		U.mesh(pivot, U.box(Vector3(0.95, 0.04, 0.34)), white, Vector3(0.5 * side, 0, 0))
+		U.mesh(pivot, U.box(Vector3(0.3, 0.04, 0.2)), Color(0.25, 0.25, 0.3), Vector3(1.05 * side, 0, 0.02))
+		wings.append(pivot)
+	bird.set_meta("wings", wings)
+	return bird
