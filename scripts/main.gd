@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.1"
+const VERSION = "9.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -94,6 +94,9 @@ var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
 var pet_cooldown: float = 0.0
 var pets: int = 0
+var gfx: int = -1  # graphics: -1 not chosen yet (measured in the first seconds), 1 best looking, 0 fast
+var gfx_time: float = 0.0
+var gfx_frames: int = 0
 var mouse_speed: int = 5  # 1 slow .. 9 fast, set on the pause screen
 var dog_xp: int = 0  # Biscuit earns this by digging, hauling and fighting
 var badges: Dictionary = {}  # badge name -> true
@@ -213,6 +216,10 @@ func _ready() -> void:
 	decoy.visible = false
 
 	load_game()
+	for ga in args:
+		if ga.begins_with("--gfx="):
+			gfx = clampi(int(ga.substr(6)), 0, 1)
+			_apply_gfx()
 	_apply_upgrades()
 	_enter_island(island_id)
 	if tutorial_step >= 8:
@@ -294,7 +301,40 @@ func _build_sky() -> void:
 	sun.shadow_blur = 1.6
 	sun.light_angular_distance = 1.2
 	add_child(sun)
+	_apply_gfx()
 	_update_sky()
+
+
+# Graphics quality. "Fast" drops the costly extras so the game runs well on a weaker PC.
+func _apply_gfx() -> void:
+	var best: bool = gfx != 0
+	env.ssao_enabled = best
+	env.glow_enabled = best
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if best else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 110.0 if best else 60.0
+	sun.directional_shadow_blend_splits = best
+	sun.shadow_blur = 1.6 if best else 1.0
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
+
+
+# On a PC that has never chosen, watch the speed for a few seconds of play and switch to
+# fast graphics by itself when the game runs slowly.
+func _measure_gfx(delta: float) -> void:
+	if gfx != -1 or title_open or menu_open or DisplayServer.get_name() == "headless":
+		return
+	gfx_time += delta
+	if gfx_time < 3.0:
+		return
+	gfx_frames += 1
+	if gfx_time >= 9.0:
+		var rate: float = float(gfx_frames) / (gfx_time - 3.0)
+		gfx = 1 if rate >= 40.0 else 0
+		print("GFX measured fps=", int(rate), " chosen=", gfx)
+		if gfx == 0:
+			_apply_gfx()
+			hud.message("Graphics set to FAST so the game runs smoothly on this PC. Pause (P) and press V to change it.", 7.0)
+		save_game()
 
 
 func _daylight_at(t: float) -> float:
@@ -531,6 +571,7 @@ func island_found() -> int:
 
 func _process(delta: float) -> void:
 	water_time += delta
+	_measure_gfx(delta)
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	pet_cooldown = maxf(0.0, pet_cooldown - delta)
 	autosave_timer += delta
@@ -704,6 +745,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start_naming("ship")
 		elif key == KEY_M:
 			sfx.toggle_music()
+		elif key == KEY_V:
+			gfx = 0 if gfx != 0 else 1
+			_apply_gfx()
+			save_game()
+			_show_pause()
 		elif key == KEY_EQUAL or key == KEY_KP_ADD:
 			mouse_speed = mini(9, mouse_speed + 1)
 			save_game()
@@ -1424,6 +1470,7 @@ func _show_pause() -> void:
 	text += "[+]  Mouse speed up  -  now " + str(mouse_speed) + " of 9\n"
 	text += "[-]  Mouse speed down\n"
 	text += "[F11]  Full screen  -  on or off\n"
+	text += "[V]  Graphics  -  " + ("FAST. Runs smoother on a slower PC" if gfx == 0 else "best looking. Switch to fast if the game feels slow") + "\n"
 	text += "[F2]  Report a bug  -  type what went wrong. A picture of the screen is saved too\n"
 	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause, D-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
@@ -1815,6 +1862,7 @@ func save_game() -> void:
 		"badges": badges.keys(),
 		"dog_xp": dog_xp,
 		"mouse_speed": mouse_speed,
+		"gfx": gfx,
 		"gentle": gentle,
 		"sail_color": sail_color,
 		"race_best": race_best,
@@ -1899,6 +1947,9 @@ func load_game() -> void:
 	defeated_total = int(parsed.get("defeated_total", 0))
 	dog_xp = int(parsed.get("dog_xp", 0))
 	mouse_speed = clampi(int(parsed.get("mouse_speed", 5)), 1, 9)
+	gfx = clampi(int(parsed.get("gfx", -1)), -1, 1)
+	if env != null and sun != null:
+		_apply_gfx()
 	gentle = bool(parsed.get("gentle", false))
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))

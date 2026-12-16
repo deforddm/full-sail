@@ -377,7 +377,7 @@ func _do_follow(delta: float) -> void:
 		global_position = player_pos + Vector3(1.5, 0.5, 1.5)
 		return
 	if is_helper:
-		# Line up in rows of two behind Max
+		# Fan out in a V behind Max
 		var facing: float = main.player.model.rotation.y
 		var back: Vector3 = Vector3(0, 0, 1).rotated(Vector3.UP, facing)
 		var side: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, facing)
@@ -385,7 +385,8 @@ func _do_follow(delta: float) -> void:
 		var col: float = -1.0
 		if helper_index % 2 == 1:
 			col = 1.0
-		var slot: Vector3 = player_pos + back * (2.3 * row) + side * (1.3 * col)
+		# A wide V, so nobody stands between Max and the camera
+		var slot: Vector3 = player_pos + back * (0.8 + 1.0 * row) + side * ((1.6 + 0.9 * (row - 1.0)) * col)
 		var pace: float = RUN_SPEED
 		if dist > 6.0:
 			pace = RUN_SPEED * 1.5  # keeps up when Max sprints

@@ -322,15 +322,53 @@ func _build_island_model(def: Dictionary) -> void:
 	if not main.can_land(def):
 		title += "\n(needs a bigger ship)"
 	if true:
-		var count: int = int(def["trees"]) / 3
+		# Trees and rocks like the ones ashore, baked into one mesh for the whole island
 		var trng: RandomNumberGenerator = RandomNumberGenerator.new()
 		trng.seed = int(def["seed"]) + 1
-		for i in range(count):
+		var parts: Array = []
+		var leaf: Color = def["leaf"]
+		var leaf2: Color = leaf.lightened(0.14)
+		var bark: Color = Color(0.53, 0.38, 0.21)
+		var snowy: bool = def["id"] == "frost"
+		for i in range(int(def.get("trees", 0))):
 			var a: float = trng.randf_range(0.0, TAU)
-			var d: float = sqrt(trng.randf()) * r * 0.7
+			var d: float = sqrt(trng.randf()) * r * 0.8
 			var p: Vector3 = center + Vector3(cos(a) * d, 0, sin(a) * d - 4.0)
-			U.mesh(self, U.cyl(0.25, 0.3, 5.0), Color(0.55, 0.4, 0.22), p + Vector3(0, 2.5, 0))
-			U.mesh(self, U.cyl(0.2, 2.6, 2.4), def["leaf"], p + Vector3(0, 5.6, 0))
+			var turn: float = trng.randf_range(0.0, 360.0)
+			var tall: float = trng.randf_range(4.2, 6.4)
+			if snowy:
+				parts.append([U.cyl_low(0.22, 0.3, 1.4, 6), bark, U.xf(p + Vector3(0, 0.7, 0))])
+				for layer in range(3):
+					var f: float = float(layer)
+					parts.append([U.cyl_low(0.0, 2.0 - f * 0.5, tall * 0.42, 7), Color(0.1, 0.38, 0.3), U.xf(p + Vector3(0, 1.4 + tall * 0.2 + f * tall * 0.22, 0))])
+					parts.append([U.cyl_low(0.0, 1.1 - f * 0.28, tall * 0.2, 7), Color(0.97, 0.98, 1.0), U.xf(p + Vector3(0, 1.5 + tall * 0.31 + f * tall * 0.22, 0))])
+				continue
+			var base: Transform3D = U.xf(p, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -9.0))
+			parts.append([U.cyl_low(0.2, 0.32, tall, 6), bark, base * U.xf(Vector3(0, tall * 0.5, 0))])
+			var top: Transform3D = base * U.xf(Vector3(0, tall, 0))
+			for k in range(7):
+				var frond: Transform3D = top * U.xf(Vector3.ZERO, Vector3(0, 51.4 * float(k), 0)) * U.xf(Vector3.ZERO, Vector3(-18, 0, 0))
+				parts.append([U.box(Vector3(0.6, 0.06, 1.3)), leaf if k % 2 == 0 else leaf2, frond * U.xf(Vector3(0, 0, 0.65))])
+				frond = frond * U.xf(Vector3(0, 0, 1.3)) * U.xf(Vector3.ZERO, Vector3(34, 0, 0))
+				parts.append([U.box(Vector3(0.42, 0.06, 1.1)), leaf if k % 2 == 0 else leaf2, frond * U.xf(Vector3(0, 0, 0.55))])
+		var stone: Color = Color(0.5, 0.5, 0.53)
+		if def.has("volcano"):
+			stone = Color(0.22, 0.2, 0.2)
+		elif snowy:
+			stone = Color(0.62, 0.68, 0.78)
+		var rock: Mesh = U.rock_mesh(float(int(def["seed"]) % 7), 0.3)
+		for i in range(int(def.get("rocks", 0)) / 2):
+			var ra: float = trng.randf_range(0.0, TAU)
+			var rd: float = sqrt(trng.randf()) * r * 0.92
+			var size: float = trng.randf_range(1.2, 3.2)
+			parts.append([rock, stone, U.xf(center + Vector3(cos(ra) * rd, size * 0.25, sin(ra) * rd), Vector3(0, trng.randf_range(0.0, 360.0), 0), Vector3(size, size * 0.8, size))])
+		for i in range(int(def.get("bushes", 0)) / 2):
+			var ba: float = trng.randf_range(0.0, TAU)
+			var bd: float = sqrt(trng.randf()) * r * 0.7
+			var bs: float = trng.randf_range(0.7, 1.3)
+			parts.append([U.ball(1.0, 8), leaf.darkened(0.12), U.xf(center + Vector3(cos(ba) * bd, bs * 0.4, sin(ba) * bd), Vector3.ZERO, Vector3(bs * 1.3, bs * 0.8, bs * 1.2))])
+		if parts.size() > 0:
+			U.baked(self, U.merge(parts), Vector3.ZERO)
 		var total: int = def["treasures"].size()
 		var got: int = main.found.get(def["id"], []).size()
 		if main.upgrades.has("spyglass"):
