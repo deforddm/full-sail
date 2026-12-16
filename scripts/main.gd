@@ -2275,6 +2275,7 @@ func _zoo() -> void:
 	await get_tree().create_timer(1.0).timeout
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	var script = load("res://scripts/creature.gd")
+	hud.visible = false
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)

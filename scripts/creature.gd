@@ -179,7 +179,7 @@ func _eyes(center: Vector3, gap: float, r: float, iris: Color, glow: float = 0.0
 		_p(U.sphere(r * 0.55), Color(0.06, 0.05, 0.08), at + Vector3(-side * r * 0.12, -r * 0.05, -r * 0.62))
 		_p(U.sphere(r * 0.2), Color.WHITE, at + Vector3(side * r * 0.2, r * 0.3, -r * 0.95), Vector3.ZERO, Vector3.ONE, 1.0)
 		if mood > 0.0:
-			_p(U.box(Vector3(r * 2.2, r * 0.45, r * 0.6)), Color(0.1, 0.08, 0.12), at + Vector3(0, r * 0.95, -r * 0.55), Vector3(0, 0, -22.0 * side))
+			_p(U.box(Vector3(r * 2.2, r * 0.45, r * 0.6)), Color(0.1, 0.08, 0.12), at + Vector3(0, r * 0.95, -r * 0.55), Vector3(0, 0, 22.0 * side))
 
 
 func _build_frost() -> void:
