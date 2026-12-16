@@ -706,9 +706,12 @@ func _line_height(line: String) -> float:
 	var clean: String = line.strip_edges()
 	if clean == "":
 		return 9.0
-	if row_re.search(line) != null:
-		return 31.0 + 22.0 * floorf(float(clean.length()) / 86.0)
-	return 25.0 * ceilf(float(clean.length()) / 92.0)
+	var m: RegExMatch = row_re.search(line)
+	if m != null:
+		if m.get_string(2) == "X" or m.get_string(2).strip_edges() == "":
+			return 25.0 * ceilf(float(clean.length()) / 96.0)
+		return 41.0 + 22.0 * floorf(float(clean.length()) / 86.0)
+	return 28.0 * ceilf(float(clean.length()) / 92.0)
 
 
 func _key_code(key: String) -> int:
@@ -741,7 +744,7 @@ func _render_menu(text: String) -> void:
 		lines.remove_at(lines.size() - 1)
 	if lines.size() == 0:
 		return
-	var total: float = 60.0
+	var total: float = 78.0
 	var ticks: int = 0
 	var longest_tick: int = 0
 	for i in range(1, lines.size()):
@@ -753,8 +756,8 @@ func _render_menu(text: String) -> void:
 	# Long lists of short tick-box lines go in two columns
 	var two_cols: bool = ticks >= 9 and longest_tick <= 78
 	if two_cols:
-		total -= float(ticks / 2) * 31.0
-	var k: float = clampf(628.0 / total, 0.6, 1.0)
+		total -= float(ticks / 2) * 25.0
+	var k: float = clampf(600.0 / total, 0.6, 1.0)
 	var fs: int = int(round(18.0 * k))
 	# Title, with any note in brackets underneath
 	var title: String = lines[0].strip_edges()

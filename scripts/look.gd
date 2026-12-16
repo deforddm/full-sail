@@ -168,10 +168,10 @@ static func tufts(parent: Node, spots: Array, color: Color, rng: RandomNumberGen
 		var a: float = TAU * float(b) / 6.0 + 0.4
 		var out: Vector3 = Vector3(cos(a), 0.0, sin(a))
 		var side: Vector3 = Vector3(-sin(a), 0.0, cos(a))
-		var h: float = 0.3 + 0.1 * float(b % 3)
+		var h: float = 0.2 + 0.07 * float(b % 3)
 		var root: Vector3 = out * 0.04
-		var tip: Vector3 = out * (0.12 + 0.05 * float(b % 2)) + Vector3(0, h, 0)
-		for corner in [[root - side * 0.035, 0.55], [root + side * 0.035, 0.55], [tip, 1.0]]:
+		var tip: Vector3 = out * (0.1 + 0.04 * float(b % 2)) + Vector3(0, h, 0)
+		for corner in [[root - side * 0.03, 0.72], [root + side * 0.03, 0.72], [tip, 1.0]]:
 			st.set_normal(Vector3.UP)
 			var shade: float = corner[1]
 			st.set_color(Color(shade, shade, shade))
@@ -193,7 +193,7 @@ static func tufts(parent: Node, spots: Array, color: Color, rng: RandomNumberGen
 		var s: float = rng.randf_range(0.7, 1.5)
 		var at: Vector3 = spots[i]
 		mm.set_instance_transform(i, U.xf(at, Vector3(0, rng.randf_range(0.0, 360.0), 0), Vector3(s, s * rng.randf_range(0.8, 1.4), s)))
-		var tone: float = rng.randf_range(-0.2, 0.22)
+		var tone: float = rng.randf_range(-0.1, 0.25)
 		var c: Color = color.lightened(tone) if tone > 0.0 else color.darkened(-tone)
 		if rng.randf() < 0.07:
 			c = c.lerp(Color(0.85, 0.8, 0.3), 0.5)

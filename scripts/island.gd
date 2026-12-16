@@ -55,21 +55,21 @@ func _build_ground() -> void:
 	ground_mesh.material_override = Look.ground_material(def["sand"], def["grass"], radius * 0.75, radius)
 	add_child(ground_mesh)
 	# The beach slopes gently into the sea, so waves and foam have somewhere to roll
-	var beach: CylinderMesh = U.cyl(radius + 2.6, radius + 14.0, 1.9)
+	var beach: CylinderMesh = U.cyl(radius + 2.6, radius + 22.0, 1.6)
 	beach.radial_segments = 128
 	beach.cap_top = false
 	beach.cap_bottom = false
 	var beach_mesh: MeshInstance3D = MeshInstance3D.new()
 	beach_mesh.mesh = beach
-	beach_mesh.position = Vector3(0, -0.96, 0)
+	beach_mesh.position = Vector3(0, -0.81, 0)
 	beach_mesh.material_override = ground_mesh.material_override
 	beach_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beach_mesh)
 	# A shallow sandy shelf under the water all round, so the sea turns turquoise near the beach
-	var shelf: CylinderMesh = U.cyl(radius + 15.0, radius + 21.0, 1.2)
+	var shelf: CylinderMesh = U.cyl(radius + 25.0, radius + 31.0, 1.2)
 	shelf.radial_segments = 96
 	var shelf_color: Color = def["sand"]
-	U.mesh(self, shelf, shelf_color.darkened(0.12), Vector3(0, -2.1, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	U.mesh(self, shelf, shelf_color.darkened(0.12), Vector3(0, -2.3, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground: CylinderShape3D = CylinderShape3D.new()
 	ground.radius = radius + 3.0
 	ground.height = 4.0
@@ -254,11 +254,17 @@ func recruit_near(pos: Vector3):
 func _sign(pos: Vector3, text: String) -> void:
 	var wood: Color = Color(0.56, 0.36, 0.18)
 	var dark_wood: Color = Color(0.36, 0.2, 0.1)
-	U.mesh(self, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, pos + Vector3(-1.2, 0.85, 0))
-	U.mesh(self, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, pos + Vector3(1.2, 0.85, 0))
-	U.mesh(self, U.box(Vector3(3.7, 1.5, 0.1)), wood, pos + Vector3(0, 1.9, 0))
-	U.mesh(self, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, pos + Vector3(0, 2.68, 0))
-	U.mesh(self, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, pos + Vector3(0, 1.12, 0))
+	# The whole sign is one piece that melts away when the camera is right up against it
+	var board: Node3D = Node3D.new()
+	board.position = pos + Vector3(0, 1.9, 0)
+	add_child(board)
+	for part in [
+			U.mesh(board, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, Vector3(-1.2, -1.05, 0)),
+			U.mesh(board, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, Vector3(1.2, -1.05, 0)),
+			U.mesh(board, U.box(Vector3(3.7, 1.5, 0.1)), wood, Vector3.ZERO),
+			U.mesh(board, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, Vector3(0, 0.78, 0)),
+			U.mesh(board, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, Vector3(0, -0.78, 0))]:
+		part.visibility_range_begin = 5.5
 	var longest: int = 1
 	for line in text.split("\n"):
 		longest = maxi(longest, line.length())
@@ -360,7 +366,7 @@ func _scatter_grass() -> void:
 	var grass_col: Color = def["grass"]
 	var snowy: bool = grass_col.get_luminance() > 0.8
 	var spots: Array = []
-	var clumps: int = int(radius * radius * 0.55)
+	var clumps: int = int(radius * radius * 0.8)
 	for i in range(clumps):
 		var angle: float = grng.randf_range(0.0, TAU)
 		var dist: float = sqrt(grng.randf()) * radius * 0.7
@@ -369,7 +375,7 @@ func _scatter_grass() -> void:
 			continue
 		for b in range(grng.randi_range(2, 5)):
 			spots.append(c + Vector3(grng.randf_range(-0.5, 0.5), 0.0, grng.randf_range(-0.5, 0.5)))
-	var tuft_col: Color = grass_col.lerp(def["leaf"], 0.5).darkened(0.3)
+	var tuft_col: Color = Color(grass_col.r * 0.66, grass_col.g * 0.66, grass_col.b * 0.66).lerp(def["leaf"], 0.2)
 	if snowy:
 		tuft_col = Color(0.55, 0.68, 0.6)
 	Look.tufts(self, spots, tuft_col, grng)
@@ -431,7 +437,7 @@ func _build_far() -> void:
 		if absf(angle_difference(angle, PI * 0.5)) < 0.75:
 			continue
 		var dist: float = radius + frng.randf_range(42.0, 95.0)
-		var c: Vector3 = Vector3(cos(angle) * dist, -0.6, sin(angle) * dist)
+		var c: Vector3 = Vector3(cos(angle) * dist, -0.15, sin(angle) * dist)
 		var lumps: int = frng.randi_range(2, 4)
 		for k in range(lumps):
 			var w: float = frng.randf_range(3.0, 8.5)

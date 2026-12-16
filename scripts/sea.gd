@@ -2,6 +2,7 @@ extends Node3D
 # The open sea. Max steers the Marlin between islands.
 
 const U = preload("res://scripts/util.gd")
+const Look = preload("res://scripts/look.gd")
 const Data = preload("res://scripts/data.gd")
 
 var main
@@ -297,8 +298,23 @@ func _build_island_model(def: Dictionary) -> void:
 	var sp: Vector2 = def["sea_pos"]
 	var r: float = def["radius"]
 	var center: Vector3 = Vector3(sp.x, 0, sp.y)
-	U.mesh(self, U.cyl(r + 3.0, r + 7.0, 4.0), def["sand"], center + Vector3(0, -2.0, 0))
-	U.mesh(self, U.cyl(r * 0.75, r * 0.77, 0.4), def["grass"], center + Vector3(0, 0.1, -4.0))
+	# The same ground and sloping beach as when Max is ashore
+	var land: CylinderMesh = U.cyl(r + 3.0, r + 7.0, 4.0)
+	land.radial_segments = 96
+	var land_mesh: MeshInstance3D = MeshInstance3D.new()
+	land_mesh.mesh = land
+	land_mesh.position = center + Vector3(0, -2.0, 0)
+	land_mesh.material_override = Look.ground_material(def["sand"], def["grass"], r * 0.75, r)
+	add_child(land_mesh)
+	var beach: CylinderMesh = U.cyl(r + 2.6, r + 22.0, 1.6)
+	beach.radial_segments = 96
+	beach.cap_top = false
+	beach.cap_bottom = false
+	var beach_mesh: MeshInstance3D = MeshInstance3D.new()
+	beach_mesh.mesh = beach
+	beach_mesh.position = center + Vector3(0, -0.81, 0)
+	beach_mesh.material_override = land_mesh.material_override
+	add_child(beach_mesh)
 	var title: String = def["name"]
 	if def.has("volcano"):
 		U.mesh(self, U.cyl(4.0, 13.0, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, -12.0))

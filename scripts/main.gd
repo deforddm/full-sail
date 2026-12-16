@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.0b"
+const VERSION = "9.0c"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -166,7 +166,7 @@ func _ready() -> void:
 	sea_mesh.size = Vector2(3000.0, 3000.0)
 	var water: MeshInstance3D = MeshInstance3D.new()
 	water.mesh = sea_mesh
-	water.position = Vector3(0, -0.6, 0)
+	water.position = Vector3(0, -0.15, 0)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 	sea_mat = Look.water_material()
@@ -1419,7 +1419,7 @@ func _show_pause() -> void:
 	text += "[-]  Mouse speed down\n"
 	text += "[F11]  Full screen  -  on or off\n"
 	text += "[F2]  Report a bug  -  type what went wrong. A picture of the screen is saved too\n"
-	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause,\nD-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
+	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause, D-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
 		if badges.has(row[0]):
@@ -2300,12 +2300,30 @@ func _ui_shots() -> void:
 # seconds to user://shots. It needs no keyboard, mouse or window focus.
 func _autoplay() -> void:
 	await get_tree().create_timer(1.0).timeout
-	deckhands = crew_slots()
-	for i in range(helpers.size(), deckhands):
-		_spawn_helper(i)
 	var shots: bool = DisplayServer.get_name() != "headless"
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	print("AUTOPLAY start mode=", mode, " shots=", shots)
+	if mode == "sea":
+		# At sea: just sail ahead for a little while, taking pictures, then stop
+		if shots and OS.get_cmdline_user_args().has("--uishots"):
+			await _ui_shots()
+		for step in range(8):
+			var w: InputEventKey = InputEventKey.new()
+			w.physical_keycode = KEY_W
+			w.keycode = KEY_W
+			w.pressed = true
+			Input.parse_input_event(w)
+			await get_tree().create_timer(2.0).timeout
+			if shots:
+				get_viewport().get_texture().get_image().save_png("user://shots/sea_%03d.png" % step)
+			print("AUTOPLAY sea t=", (step + 1) * 2, " fps=", int(Engine.get_frames_per_second()), " msg=", hud.message_label.text.left(60))
+		print("AUTOPLAY END sea")
+		get_tree().quit()
+		return
+	deckhands = crew_slots()
+	for i in range(helpers.size(), deckhands):
+		_spawn_helper(i)
 	if shots and OS.get_cmdline_user_args().has("--uishots"):
 		await _ui_shots()
 	var t: float = 0.0
