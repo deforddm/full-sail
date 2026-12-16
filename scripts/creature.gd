@@ -31,6 +31,7 @@ var last_attacker = null
 var model: Node3D
 var big: float = 1.0  # resting model scale
 var zlabel: Label3D
+var parts: Array = []  # model pieces, baked into one mesh so a creature is one draw
 
 
 func _ready() -> void:
@@ -149,6 +150,9 @@ func _ready() -> void:
 		hp = 6
 		speed = 7.5
 		_build_gloom()
+	if parts.size() > 0:
+		U.baked(model, U.merge(parts))
+		parts = []
 	full_hp = hp
 	zlabel = U.label3d(self, "z z z", Vector3(0, 1.7, 0), 72, Color(0.8, 0.9, 1.0))
 	zlabel.visible = false
@@ -165,10 +169,8 @@ func _calm_label() -> void:
 
 
 # One part of a creature model: mesh, colour, place, turn (degrees), stretch, glow.
-func _p(m: Mesh, color: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, stretch: Vector3 = Vector3.ONE, glow: float = 0.0) -> MeshInstance3D:
-	var mi: MeshInstance3D = U.mesh(model, m, color, pos, rot, glow)
-	mi.scale = stretch
-	return mi
+func _p(m: Mesh, color: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, stretch: Vector3 = Vector3.ONE, glow: float = 0.0) -> void:
+	parts.append([m, color, U.xf(pos, rot, stretch), glow])
 
 
 # A pair of eyes looking forward (-Z). mood 1 = angry brows, 0 = none.
@@ -244,15 +246,9 @@ func _build_gloom() -> void:
 			var front: float = absf(wrapf(yaw, -180.0, 180.0))
 			if float(ring[0]) < 60.0 and front > 140.0:
 				continue
-			var holder: Node3D = Node3D.new()
-			holder.position = Vector3(0, 0.68, 0)
-			holder.rotation_degrees = Vector3(0, yaw, 0)
-			model.add_child(holder)
-			var tilt: Node3D = Node3D.new()
-			tilt.rotation_degrees = Vector3(90.0 - float(ring[0]), 0, 0)
-			holder.add_child(tilt)
-			U.mesh(tilt, U.cyl_low(0.0, 0.11, 0.55, 6), dark, Vector3(0, 0.78, 0))
-			U.mesh(tilt, U.cyl_low(0.0, 0.035, 0.16, 5), Color(0.85, 0.6, 1.0), Vector3(0, 1.0, 0), Vector3.ZERO, 1.2)
+			var spike: Transform3D = U.xf(Vector3(0, 0.68, 0), Vector3(0, yaw, 0)) * U.xf(Vector3.ZERO, Vector3(90.0 - float(ring[0]), 0, 0))
+			parts.append([U.cyl_low(0.0, 0.11, 0.55, 6), dark, spike * U.xf(Vector3(0, 0.78, 0)), 0.0])
+			parts.append([U.cyl_low(0.0, 0.035, 0.16, 5), Color(0.85, 0.6, 1.0), spike * U.xf(Vector3(0, 1.0, 0)), 1.2])
 		n += 1
 	_eyes(Vector3(0, 0.8, -0.5), 0.2, 0.12, Color(1.0, 0.9, 0.2), 2.2)
 	for x in [-0.15, -0.05, 0.05, 0.15]:

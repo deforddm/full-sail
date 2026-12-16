@@ -16,37 +16,14 @@ var revealed: bool = true
 var gem: Node3D
 var cover_node: Node3D
 var spin: float = 0.0
+var parts: Array = []
 
 
 func _ready() -> void:
 	add_to_group("targetable")
 	gem = Node3D.new()
 	add_child(gem)
-	var gold: Color = Color(0.95, 0.8, 0.2)
-	var style: int = absi(tname.hash()) % 4
-	if style == 0:
-		# Chest with a jewel on top
-		U.mesh(gem, U.box(Vector3(0.7, 0.45, 0.5)), Color(0.45, 0.28, 0.12), Vector3(0, 0.25, 0))
-		U.mesh(gem, U.box(Vector3(0.74, 0.08, 0.54)), gold, Vector3(0, 0.5, 0))
-		U.mesh(gem, U.sphere(0.28), color, Vector3(0, 0.85, 0), Vector3.ZERO, 1.6)
-	elif style == 1:
-		# Goblet
-		U.mesh(gem, U.cyl(0.3, 0.34, 0.08), gold, Vector3(0, 0.06, 0))
-		U.mesh(gem, U.cyl(0.07, 0.07, 0.45), gold, Vector3(0, 0.32, 0))
-		U.mesh(gem, U.cyl(0.36, 0.14, 0.45), color, Vector3(0, 0.76, 0), Vector3.ZERO, 1.2)
-		U.mesh(gem, U.sphere(0.1), gold, Vector3(0, 1.08, 0), Vector3.ZERO, 1.5)
-	elif style == 2:
-		# Crown
-		U.mesh(gem, U.cyl(0.4, 0.4, 0.3), gold, Vector3(0, 0.35, 0))
-		for i in range(5):
-			var a: float = TAU * float(i) / 5.0
-			U.mesh(gem, U.cyl(0.0, 0.1, 0.3), gold, Vector3(cos(a) * 0.34, 0.65, sin(a) * 0.34))
-			U.mesh(gem, U.sphere(0.08), color, Vector3(cos(a) * 0.4, 0.36, sin(a) * 0.4), Vector3.ZERO, 2.0)
-	else:
-		# Glowing orb on a stand
-		U.mesh(gem, U.cyl(0.2, 0.36, 0.3), Color(0.35, 0.3, 0.3), Vector3(0, 0.15, 0))
-		U.mesh(gem, U.sphere(0.38), color, Vector3(0, 0.7, 0), Vector3.ZERO, 1.8)
-		U.mesh(gem, U.cyl(0.42, 0.42, 0.05), gold, Vector3(0, 0.7, 0), Vector3(20, 0, 15))
+	_build_gem()
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 1.2
@@ -176,3 +153,128 @@ func deliver() -> void:
 	state = "delivered"
 	visible = false
 	main.on_delivered(self)
+
+
+# ---------------------------------------------------------------- the treasure's own shape
+
+func _g(m: Mesh, col: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, stretch: Vector3 = Vector3.ONE, glow: float = 0.0) -> void:
+	parts.append([m, col, U.xf(pos, rot, stretch), glow])
+
+
+func _has(words: Array) -> bool:
+	var low: String = tname.to_lower()
+	for w in words:
+		if low.find(w) >= 0:
+			return true
+	return false
+
+
+# Picks a shape from the treasure's name, so a crown looks like a crown and a lantern like a lantern.
+func _build_gem() -> void:
+	var gold: Color = Color(0.96, 0.78, 0.2)
+	var deep: Color = Color(0.72, 0.5, 0.1)
+	var wood: Color = Color(0.45, 0.28, 0.12)
+	var pale: Color = color.lightened(0.45)
+	if _has(["crown", "tiara"]):
+		_g(U.cyl_low(0.42, 0.4, 0.26, 16), gold, Vector3(0, 0.4, 0))
+		_g(U.cyl_low(0.44, 0.44, 0.06, 16), deep, Vector3(0, 0.29, 0))
+		_g(U.cyl_low(0.36, 0.36, 0.2, 16), Color(0.6, 0.1, 0.2), Vector3(0, 0.5, 0))
+		for i in range(6):
+			var a: float = TAU * float(i) / 6.0
+			_g(U.cyl_low(0.0, 0.1, 0.34, 4), gold, Vector3(cos(a) * 0.38, 0.69, sin(a) * 0.38))
+			_g(U.ball(0.06, 6), pale, Vector3(cos(a) * 0.38, 0.88, sin(a) * 0.38), Vector3.ZERO, Vector3.ONE, 1.5)
+			_g(U.ball(0.08, 6), color, Vector3(cos(a + 0.52) * 0.43, 0.4, sin(a + 0.52) * 0.43), Vector3.ZERO, Vector3.ONE, 2.0)
+	elif _has(["chest", "lockbox", "box", "anvil", "diary", "drum", "kettle"]):
+		_g(U.box(Vector3(0.8, 0.42, 0.52)), wood, Vector3(0, 0.25, 0))
+		_g(U.cyl_low(0.26, 0.26, 0.8, 10), wood.lightened(0.08), Vector3(0, 0.46, 0), Vector3(0, 0, 90), Vector3(0.75, 1.0, 1.0))
+		for x in [-0.3, 0.3]:
+			_g(U.box(Vector3(0.08, 0.46, 0.56)), gold, Vector3(x, 0.25, 0))
+			_g(U.cyl_low(0.275, 0.275, 0.08, 10), gold, Vector3(x, 0.46, 0), Vector3(0, 0, 90), Vector3(0.75, 1.0, 1.0))
+		_g(U.box(Vector3(0.16, 0.18, 0.06)), gold, Vector3(0, 0.42, 0.27))
+		_g(U.ball(0.05, 6), color, Vector3(0, 0.42, 0.31), Vector3.ZERO, Vector3.ONE, 2.0)
+		# coins and a jewel peeking out
+		for c in [Vector3(-0.15, 0.7, 0.05), Vector3(0.12, 0.72, -0.05), Vector3(0.0, 0.76, 0.08)]:
+			_g(U.cyl_low(0.09, 0.09, 0.03, 8), gold, c, Vector3(25, 0, 20), Vector3.ONE, 0.8)
+		_g(U.ball(0.14, 6), color, Vector3(0.05, 0.84, 0), Vector3.ZERO, Vector3(1.0, 1.3, 1.0), 1.8)
+	elif _has(["goblet"]):
+		_g(U.cyl_low(0.26, 0.32, 0.07, 12), gold, Vector3(0, 0.05, 0))
+		_g(U.cyl_low(0.06, 0.1, 0.4, 8), gold, Vector3(0, 0.28, 0))
+		_g(U.ball(0.1, 8), deep, Vector3(0, 0.3, 0))
+		_g(U.cyl_low(0.36, 0.12, 0.46, 12), gold, Vector3(0, 0.72, 0))
+		_g(U.cyl_low(0.33, 0.33, 0.03, 12), color, Vector3(0, 0.95, 0), Vector3.ZERO, Vector3.ONE, 1.6)
+		for i in range(5):
+			var ga: float = TAU * float(i) / 5.0
+			_g(U.ball(0.06, 6), color, Vector3(cos(ga) * 0.27, 0.74, sin(ga) * 0.27), Vector3.ZERO, Vector3.ONE, 2.0)
+	elif _has(["lantern", "lamp", "jar", "bottle", "globe", "hourglass", "clock"]):
+		_g(U.cyl_low(0.3, 0.34, 0.1, 8), deep, Vector3(0, 0.08, 0))
+		_g(U.cyl_low(0.24, 0.24, 0.56, 8), pale, Vector3(0, 0.42, 0), Vector3.ZERO, Vector3.ONE, 1.4)
+		_g(U.ball(0.14, 8), color, Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1.0, 1.4, 1.0), 3.0)
+		for i in range(4):
+			var la: float = TAU * float(i) / 4.0 + 0.4
+			_g(U.box(Vector3(0.04, 0.6, 0.04)), deep, Vector3(cos(la) * 0.25, 0.42, sin(la) * 0.25))
+		_g(U.cyl_low(0.1, 0.32, 0.2, 8), gold, Vector3(0, 0.8, 0))
+		_g(U.cyl_low(0.12, 0.12, 0.03, 10), gold, Vector3(0, 1.0, 0), Vector3(90, 0, 0), Vector3(1.0, 1.0, 1.0))
+	elif _has(["sword", "sabre", "dagger", "hook", "tusk", "tooth", "icicle"]):
+		_g(U.cyl_low(0.3, 0.36, 0.14, 8), Color(0.4, 0.38, 0.4), Vector3(0, 0.07, 0))
+		_g(U.box(Vector3(0.14, 0.9, 0.04)), pale, Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, 0.6)
+		_g(U.cyl_low(0.0, 0.1, 0.2, 4), pale, Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.3), 0.6)
+		_g(U.box(Vector3(0.5, 0.08, 0.1)), gold, Vector3(0, 1.0 - 0.75, 0))
+		_g(U.cyl_low(0.05, 0.05, 0.1, 6), wood, Vector3(0, 0.18, 0))
+		_g(U.ball(0.08, 6), color, Vector3(0, 0.25, 0.06), Vector3.ZERO, Vector3.ONE, 2.0)
+	elif _has(["scepter", "trident", "flute", "telescope", "spyglass", "horn", "feather", "net", "weathervane", "harp"]):
+		_g(U.cyl_low(0.22, 0.3, 0.12, 8), deep, Vector3(0, 0.06, 0))
+		_g(U.cyl_low(0.05, 0.06, 1.0, 8), gold, Vector3(0, 0.6, 0), Vector3(0, 0, 12))
+		_g(U.ball(0.16, 8), color, Vector3(-0.11, 1.14, 0), Vector3.ZERO, Vector3.ONE, 2.2)
+		for side in [-1.0, 1.0]:
+			_g(U.cyl_low(0.0, 0.05, 0.3, 5), gold, Vector3(-0.11 + 0.2 * side, 1.22, 0), Vector3(0, 0, -30.0 * side))
+		_g(U.cyl_low(0.09, 0.09, 0.06, 8), deep, Vector3(-0.06, 0.92, 0), Vector3(0, 0, 12))
+	elif _has(["map", "chart", "ribbon"]):
+		_g(U.cyl_low(0.09, 0.09, 0.9, 8), Color(0.93, 0.85, 0.62), Vector3(0, 0.45, 0), Vector3(0, 0, 78))
+		_g(U.box(Vector3(0.7, 0.03, 0.5)), Color(0.96, 0.9, 0.7), Vector3(0, 0.36, 0.26), Vector3(-12, 0, -12))
+		_g(U.box(Vector3(0.22, 0.035, 0.05)), Color(0.8, 0.15, 0.12), Vector3(0.05, 0.37, 0.3), Vector3(-12, 40, -12), Vector3.ONE, 1.0)
+		_g(U.box(Vector3(0.22, 0.035, 0.05)), Color(0.8, 0.15, 0.12), Vector3(0.05, 0.37, 0.3), Vector3(-12, -40, -12), Vector3.ONE, 1.0)
+		for x in [-0.46, 0.46]:
+			_g(U.ball(0.11, 6), gold, Vector3(x, 0.45 + x * 0.21, 0))
+		_g(U.ball(0.1, 6), color, Vector3(-0.2, 0.42, 0.2), Vector3.ZERO, Vector3.ONE, 2.0)
+	elif _has(["statue", "idol", "prince", "figurehead", "owl"]):
+		_g(U.box(Vector3(0.6, 0.18, 0.6)), Color(0.45, 0.43, 0.46), Vector3(0, 0.09, 0))
+		_g(U.ball(0.26, 8), color, Vector3(0, 0.46, 0), Vector3.ZERO, Vector3(1.0, 1.25, 1.0), 0.8)
+		_g(U.ball(0.2, 8), color, Vector3(0, 0.88, -0.03), Vector3.ZERO, Vector3.ONE, 0.8)
+		_g(U.cyl_low(0.0, 0.07, 0.2, 4), gold, Vector3(0, 0.86, -0.24), Vector3(-90, 0, 0))
+		for side in [-1.0, 1.0]:
+			_g(U.ball(0.05, 6), Color(0.08, 0.07, 0.1), Vector3(0.09 * side, 0.94, -0.17))
+			_g(U.ball(0.12, 6), color.darkened(0.2), Vector3(0.26 * side, 0.5, 0.02), Vector3.ZERO, Vector3(0.5, 1.5, 1.0), 0.8)
+			_g(U.cyl_low(0.0, 0.06, 0.16, 4), color.darkened(0.2), Vector3(0.1 * side, 1.1, -0.02), Vector3.ZERO, Vector3.ONE, 0.8)
+	elif _has(["mask", "shield", "mirror", "compass", "brooch", "goggles", "comb", "charm", "bell", "conch", "rose"]):
+		_g(U.cyl_low(0.2, 0.28, 0.1, 8), Color(0.4, 0.38, 0.4), Vector3(0, 0.05, 0))
+		_g(U.cyl_low(0.04, 0.04, 0.3, 6), deep, Vector3(0, 0.25, 0))
+		_g(U.cyl_low(0.42, 0.42, 0.08, 14), gold, Vector3(0, 0.78, 0), Vector3(90, 0, 0))
+		_g(U.cyl_low(0.34, 0.34, 0.1, 14), color, Vector3(0, 0.78, 0), Vector3(90, 0, 0), Vector3.ONE, 1.2)
+		_g(U.ball(0.1, 6), pale, Vector3(0, 0.78, -0.07), Vector3.ZERO, Vector3.ONE, 2.0)
+		_g(U.ball(0.1, 6), pale, Vector3(0, 0.78, 0.07), Vector3.ZERO, Vector3.ONE, 2.0)
+		for i in range(8):
+			var ma: float = TAU * float(i) / 8.0
+			_g(U.ball(0.045, 5), deep, Vector3(cos(ma) * 0.42, 0.78 + sin(ma) * 0.42, 0))
+	elif _has(["ring", "earring"]):
+		_g(U.box(Vector3(0.5, 0.2, 0.5)), Color(0.35, 0.12, 0.2), Vector3(0, 0.1, 0))
+		for i in range(12):
+			var ra: float = TAU * float(i) / 12.0
+			_g(U.ball(0.07, 6), gold, Vector3(cos(ra) * 0.28, 0.58 + sin(ra) * 0.28, 0))
+		_g(U.ball(0.16, 6), color, Vector3(0, 0.94, 0), Vector3.ZERO, Vector3(1.0, 1.2, 1.0), 2.4)
+	elif _has(["pearl", "egg", "sun", "core"]):
+		# A glowing ball resting in an open shell
+		_g(U.ball(0.42, 10), Color(0.95, 0.85, 0.8), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1.0, 0.3, 1.0))
+		_g(U.ball(0.42, 10), Color(0.9, 0.75, 0.75), Vector3(0, 0.45, 0.32), Vector3(70, 0, 0), Vector3(1.0, 0.25, 1.0))
+		_g(U.ball(0.3, 12), color, Vector3(0, 0.46, 0), Vector3.ZERO, Vector3.ONE, 2.0)
+		_g(U.ball(0.08, 6), Color.WHITE, Vector3(-0.1, 0.6, -0.2), Vector3.ZERO, Vector3.ONE, 2.5)
+	else:
+		# A big cut jewel on a golden stand
+		_g(U.cyl_low(0.26, 0.34, 0.12, 8), deep, Vector3(0, 0.06, 0))
+		_g(U.cyl_low(0.18, 0.22, 0.12, 8), gold, Vector3(0, 0.18, 0))
+		_g(U.cyl_low(0.34, 0.0, 0.42, 6), color, Vector3(0, 0.5, 0), Vector3.ZERO, Vector3.ONE, 1.8)
+		_g(U.cyl_low(0.2, 0.34, 0.16, 6), pale, Vector3(0, 0.79, 0), Vector3.ZERO, Vector3.ONE, 1.8)
+		for i in range(3):
+			var ja: float = TAU * float(i) / 3.0
+			_g(U.cyl_low(0.0, 0.05, 0.3, 4), gold, Vector3(cos(ja) * 0.26, 0.36, sin(ja) * 0.26), Vector3(0, 0, 0))
+	U.baked(gem, U.merge(parts))
+	parts = []
