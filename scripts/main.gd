@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.27"
+const VERSION = "8.28"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -103,6 +103,7 @@ var max_snacks: int = 5
 var uncovered: int = 0
 var defeated: int = 0
 var support_used: bool = false
+var star_told: bool = false
 var tricks_tried: Dictionary = {}
 var decoy_timer: float = 0.0
 var decoy_cooldown: float = 0.0
@@ -274,10 +275,10 @@ func _update_sky() -> void:
 	else:
 		arc = lerpf(0.25, PI - 0.25, (time_of_day - NIGHT_START) / (1.0 - NIGHT_START))
 	sun.rotation = Vector3(-arc, 0.6, 0.0)
-	sun.light_energy = lerpf(0.25, 1.3, daylight) + flash * 2.0
+	sun.light_energy = lerpf(0.4, 1.3, daylight) + flash * 2.0
 	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.96, 0.88), daylight)
-	env.ambient_light_color = Color(0.3, 0.36, 0.62).lerp(Color(0.8, 0.84, 0.92), daylight)
-	env.ambient_light_energy = lerpf(0.6, 0.9, daylight) + flash * 2.5
+	env.ambient_light_color = Color(0.36, 0.42, 0.68).lerp(Color(0.8, 0.84, 0.92), daylight)
+	env.ambient_light_energy = lerpf(0.78, 0.9, daylight) + flash * 2.5
 	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
@@ -830,7 +831,11 @@ func spawn_star() -> void:
 	# A tall beam so Max can spot it from far away
 	U.mesh(shard, U.cyl(0.05, 0.05, 14.0), Color(1.0, 0.95, 0.5, 0.35), Vector3(0, 7.0, 0), Vector3.ZERO, 1.5)
 	star_shards.append(shard)
-	hud.message("A shooting star landed on the island! Look for its glow.", 7.0)
+	if not star_told:
+		star_told = true
+		hud.message("A shooting star landed on the island! Look for its glow.", 7.0)
+	elif star_shards.size() == 1:
+		hud.message("Another shooting star landed!", 2.5)
 
 
 # A hint that shows only once, the first time it matters.
