@@ -11,7 +11,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.28"
+const VERSION = "8.29"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -229,6 +229,8 @@ func _ready() -> void:
 				upgrades[a.substr(6)] = true
 				_apply_upgrades()
 		_enter_island(start_at)
+		if args.has("--night"):
+			time_of_day = NIGHT_START + 0.06
 		if args.has("--autoplay"):
 			_autoplay()
 
