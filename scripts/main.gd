@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.0"
+const VERSION = "9.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -249,7 +249,9 @@ func _ready() -> void:
 		_enter_island(start_at)
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06
-		if args.has("--autoplay"):
+		if args.has("--zoo"):
+			_zoo()
+		elif args.has("--autoplay"):
 			_autoplay()
 
 
@@ -2266,6 +2268,41 @@ func on_creature_defeated(creature) -> void:
 
 
 # ---------------------------------------------------------------- autoplay test
+
+# Test hook --zoo (with --start=<island>, windowed): lines every creature up in the air in front of
+# a camera, saves zoo_1.png and zoo_2.png to user://shots, and quits.
+func _zoo() -> void:
+	await get_tree().create_timer(1.0).timeout
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	var script = load("res://scripts/creature.gd")
+	var cam: Camera3D = Camera3D.new()
+	cam.fov = 40.0
+	add_child(cam)
+	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"]]
+	for r in range(rows.size()):
+		var made: Array = []
+		var gap: float = 2.7 if r == 0 else 7.5
+		var kinds: Array = rows[r]
+		for i in range(kinds.size()):
+			var c = script.new()
+			c.main = self
+			c.kind = kinds[i]
+			c.position = Vector3((float(i) - float(kinds.size() - 1) * 0.5) * gap, 40.0, 0.0)
+			c.rotation_degrees.y = 25.0
+			add_child(c)
+			c.set_physics_process(false)
+			made.append(c)
+		var back: float = 16.0 if r == 0 else 24.0
+		cam.global_position = Vector3(0, 41.2 + float(r) * 2.0, -back)
+		cam.look_at(Vector3(0, 40.8 + float(r) * 1.5, 0))
+		cam.current = true
+		await get_tree().create_timer(0.8).timeout
+		get_viewport().get_texture().get_image().save_png("user://shots/zoo_" + str(r + 1) + ".png")
+		for c in made:
+			c.queue_free()
+	print("ZOO END")
+	get_tree().quit()
+
 
 # Test hook --uishots: saves a picture of every menu to user://shots (ui_*.png).
 func _ui_shots() -> void:
