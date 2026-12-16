@@ -2,18 +2,33 @@ extends RefCounted
 # Small helpers for building the world out of simple shapes.
 
 
+static var _mat_cache: Dictionary = {}
+static var _box_cache: Dictionary = {}
+
+
+# Materials are shared by colour, so the renderer can draw look-alike pieces together.
 static func mat(color: Color, emission: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
+	var key: String = color.to_html() + "|" + str(snappedf(emission, 0.01)) + "|" + str(unshaded)
+	if _mat_cache.has(key):
+		return _mat_cache[key]
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = 0.9
+	m.roughness = 0.82
+	m.metallic_specular = 0.35
 	if color.a < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	elif not unshaded and emission <= 0.0:
+		# A soft light around the edges makes simple shapes read as rounded and friendly
+		m.rim_enabled = true
+		m.rim = 0.3
+		m.rim_tint = 0.65
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = color
 		m.emission_energy_multiplier = emission
 	if unshaded:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_cache[key] = m
 	return m
 
 
@@ -28,10 +43,138 @@ static func mesh(parent: Node, m: Mesh, color: Color, pos: Vector3 = Vector3.ZER
 	return mi
 
 
-static func box(size: Vector3) -> BoxMesh:
-	var b: BoxMesh = BoxMesh.new()
-	b.size = size
-	return b
+# A box with softly rounded edges and corners.
+static func box(size: Vector3) -> Mesh:
+	var key: String = str(snappedf(size.x, 0.005)) + "," + str(snappedf(size.y, 0.005)) + "," + str(snappedf(size.z, 0.005))
+	if _box_cache.has(key):
+		return _box_cache[key]
+	var h: Vector3 = size * 0.5
+	var r: float = clampf(minf(size.x, minf(size.y, size.z)) * 0.28, 0.003, 0.16)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for axis in range(3):
+		var a1: int = (axis + 1) % 3
+		var a2: int = (axis + 2) % 3
+		var us: Array = _bevel_steps(h[a1], r)
+		var vs: Array = _bevel_steps(h[a2], r)
+		for side in [-1.0, 1.0]:
+			for i in range(us.size() - 1):
+				for j in range(vs.size() - 1):
+					var quad: Array = []
+					for c in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+						var p: Vector3 = Vector3.ZERO
+						p[axis] = side * h[axis]
+						p[a1] = us[c[0]]
+						p[a2] = vs[c[1]]
+						quad.append(p)
+					_round_tri(st, quad[0], quad[1], quad[2], h, r)
+					_round_tri(st, quad[0], quad[2], quad[3], h, r)
+	var m: ArrayMesh = st.commit()
+	_box_cache[key] = m
+	return m
+
+
+static func _bevel_steps(half: float, r: float) -> Array:
+	return [-half, -half + r * 0.5, -half + r, half - r, half - r * 0.5, half]
+
+
+static func _round_point(p: Vector3, h: Vector3, r: float) -> Array:
+	var inner: Vector3 = Vector3(clampf(p.x, -(h.x - r), h.x - r), clampf(p.y, -(h.y - r), h.y - r), clampf(p.z, -(h.z - r), h.z - r))
+	var n: Vector3 = p - inner
+	if n.length() < 0.00001:
+		n = p
+	n = n.normalized()
+	return [inner + n * r, n]
+
+
+static func _round_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, h: Vector3, r: float) -> void:
+	var ra: Array = _round_point(a, h, r)
+	var rb: Array = _round_point(b, h, r)
+	var rc: Array = _round_point(c, h, r)
+	var pa: Vector3 = ra[0]
+	var pb: Vector3 = rb[0]
+	var pc: Vector3 = rc[0]
+	var out: Vector3 = ra[1] + rb[1] + rc[1]
+	# Front faces wind clockwise: flip any triangle that came out the other way
+	if (pb - pa).cross(pc - pa).dot(out) > 0.0:
+		var keep: Array = rb
+		rb = rc
+		rc = keep
+	for row in [ra, rb, rc]:
+		st.set_normal(row[1])
+		st.add_vertex(row[0])
+
+
+# A position, a turn in degrees and a size, as one transform (for U.merge).
+static func xf(pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scale: Vector3 = Vector3.ONE) -> Transform3D:
+	var b: Basis = Basis.from_euler(rot_deg * PI / 180.0) * Basis.from_scale(scale)
+	return Transform3D(b, pos)
+
+
+# Bakes many coloured pieces into one mesh, so a whole tree or a field of flowers
+# draws in a couple of steps. parts: [[mesh, colour, transform, glow], ...]
+static func merge(parts: Array) -> ArrayMesh:
+	var tools: Dictionary = {}
+	var mats: Dictionary = {}
+	var order: Array = []
+	for part in parts:
+		var color: Color = part[1]
+		var glow: float = 0.0
+		if part.size() > 3:
+			glow = part[3]
+		var key: String = color.to_html() + "|" + str(glow)
+		if not tools.has(key):
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[key] = st
+			mats[key] = mat(color, glow)
+			order.append(key)
+		tools[key].append_from(part[0], 0, part[2])
+	var out: ArrayMesh = ArrayMesh.new()
+	for key in order:
+		tools[key].commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mats[key])
+	return out
+
+
+# Adds a baked mesh (from U.merge) to the scene.
+static func baked(parent: Node, m: Mesh, pos: Vector3 = Vector3.ZERO, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = m
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
+
+
+# A chunky, faceted boulder shape. Each seed gives a different rock.
+static func rock_mesh(seed_value: float, bump: float = 0.3) -> ArrayMesh:
+	var s: SphereMesh = SphereMesh.new()
+	s.radius = 1.0
+	s.height = 2.0
+	s.radial_segments = 9
+	s.rings = 5
+	var arr: Array = s.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in idx:
+		var v: Vector3 = verts[i]
+		var n: float = sin(v.x * 3.1 + seed_value) * cos(v.y * 2.7 + seed_value * 1.3) + sin(v.z * 3.7 + seed_value * 0.7) * 0.6
+		st.add_vertex(v * (1.0 + n * bump))
+	st.generate_normals()
+	return st.commit()
+
+
+# A low-detail ball for leaves and clouds (cheap, and reads as soft).
+static func ball(radius: float, segments: int = 10) -> SphereMesh:
+	var s: SphereMesh = SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0
+	s.radial_segments = segments
+	s.rings = maxi(3, segments / 2)
+	return s
 
 
 static func sphere(radius: float) -> SphereMesh:
@@ -46,6 +189,17 @@ static func cyl(top: float, bottom: float, height: float) -> CylinderMesh:
 	c.top_radius = top
 	c.bottom_radius = bottom
 	c.height = height
+	return c
+
+
+# A cylinder or cone with only a few sides: cheap, and right for small things.
+static func cyl_low(top: float, bottom: float, height: float, sides: int = 8) -> CylinderMesh:
+	var c: CylinderMesh = CylinderMesh.new()
+	c.top_radius = top
+	c.bottom_radius = bottom
+	c.height = height
+	c.radial_segments = sides
+	c.rings = 1
 	return c
 
 
@@ -80,42 +234,108 @@ static func solid(parent: Node, shape: Shape3D, pos: Vector3) -> StaticBody3D:
 
 # The Marlin. Its bow points toward -X.
 static func ship(parent: Node) -> Node3D:
-	var wood: Color = Color(0.5, 0.32, 0.16)
-	var dark_wood: Color = Color(0.35, 0.2, 0.1)
+	var wood: Color = Color(0.55, 0.34, 0.17)
+	var dark_wood: Color = Color(0.36, 0.2, 0.1)
+	var gold: Color = Color(0.98, 0.8, 0.22)
 	var root: Node3D = Node3D.new()
 	parent.add_child(root)
+	# Hull, keel and a bow that narrows to a point
 	mesh(root, box(Vector3(14.0, 2.4, 5.0)), wood, Vector3(0, 0.4, 0))
-	mesh(root, box(Vector3(3.0, 2.0, 4.0)), wood, Vector3(-8.0, 0.9, 0), Vector3(0, 0, -25))
-	mesh(root, box(Vector3(3.5, 3.2, 5.0)), dark_wood, Vector3(6.0, 1.6, 0))
+	mesh(root, box(Vector3(12.0, 1.0, 3.6)), dark_wood, Vector3(0.3, -0.9, 0))
+	mesh(root, box(Vector3(2.8, 2.2, 4.2)), wood, Vector3(-7.6, 0.7, 0), Vector3(0, 0, -14))
+	mesh(root, box(Vector3(2.3, 1.9, 2.9)), wood, Vector3(-9.2, 1.2, 0), Vector3(0, 0, -22))
+	mesh(root, box(Vector3(1.7, 1.4, 1.5)), wood, Vector3(-10.5, 1.8, 0), Vector3(0, 0, -30))
+	mesh(root, cyl_low(0.1, 0.16, 5.0, 8), dark_wood, Vector3(-12.0, 3.1, 0), Vector3(0, 0, 65))
+	mesh(root, sphere(0.3), gold, Vector3(-11.1, 2.5, 0))
+	# A gold stripe all the way round
+	mesh(root, box(Vector3(14.25, 0.2, 5.3)), gold, Vector3(0, 1.2, 0))
+	# The captain's cabin at the stern, with lit windows
+	mesh(root, box(Vector3(3.8, 3.4, 5.2)), dark_wood, Vector3(6.0, 1.7, 0))
+	mesh(root, box(Vector3(4.3, 0.3, 5.7)), wood, Vector3(6.0, 3.5, 0))
+	var glass: Color = Color(1.0, 0.86, 0.45)
+	for z in [-1.5, 0.0, 1.5]:
+		mesh(root, box(Vector3(0.12, 0.75, 0.85)), glass, Vector3(7.9, 2.3, z), Vector3.ZERO, 1.3)
+	for side in [-1.0, 1.0]:
+		mesh(root, box(Vector3(0.85, 0.65, 0.12)), glass, Vector3(5.3, 2.4, 2.6 * side), Vector3.ZERO, 1.3)
+		mesh(root, box(Vector3(0.85, 0.65, 0.12)), glass, Vector3(6.8, 2.4, 2.6 * side), Vector3.ZERO, 1.3)
+		# Railings along both sides
+		mesh(root, box(Vector3(10.8, 0.1, 0.14)), dark_wood, Vector3(-1.3, 2.62, 2.42 * side))
+		for i in range(10):
+			mesh(root, cyl_low(0.06, 0.06, 0.8, 6), dark_wood, Vector3(-6.4 + float(i) * 1.15, 2.22, 2.42 * side))
+		mesh(root, cyl_low(0.06, 0.06, 0.7, 6), dark_wood, Vector3(4.4, 3.95, 2.6 * side))
+		mesh(root, cyl_low(0.06, 0.06, 0.7, 6), dark_wood, Vector3(7.8, 3.95, 2.6 * side))
+		mesh(root, box(Vector3(3.6, 0.1, 0.12)), dark_wood, Vector3(6.1, 4.3, 2.6 * side))
 	mesh(root, box(Vector3(14.2, 0.3, 5.2)), dark_wood, Vector3(0, 1.7, 0))
-	mesh(root, cyl(0.25, 0.3, 12.0), dark_wood, Vector3(0, 7.5, 0))
-	var sail: MeshInstance3D = mesh(root, box(Vector3(7.0, 5.5, 0.15)), Color(0.97, 0.95, 0.88), Vector3(0, 8.5, -0.4), Vector3(0, 90, 0))
+	mesh(root, box(Vector3(0.2, 2.4, 1.0)), dark_wood, Vector3(8.0, -0.3, 0))
+	# A lantern on the cabin roof
+	mesh(root, cyl_low(0.05, 0.05, 1.0, 6), dark_wood, Vector3(7.6, 4.2, 0))
+	mesh(root, sphere(0.26), Color(1.0, 0.85, 0.4), Vector3(7.6, 4.85, 0), Vector3.ZERO, 2.2)
+	# Mast, yards, crow's nest and rigging
+	mesh(root, cyl(0.24, 0.32, 13.0), dark_wood, Vector3(0, 8.2, 0))
+	mesh(root, cyl_low(0.1, 0.1, 7.6, 8), dark_wood, Vector3(-0.3, 11.3, 0), Vector3(90, 0, 0))
+	mesh(root, cyl_low(0.1, 0.1, 7.6, 8), dark_wood, Vector3(-0.3, 5.5, 0), Vector3(90, 0, 0))
+	mesh(root, cyl_low(0.95, 0.75, 0.6, 12), wood, Vector3(0, 12.2, 0))
+	var rope: Color = Color(0.75, 0.68, 0.5)
+	mesh(root, cyl_low(0.035, 0.035, 15.6, 5), rope, Vector3(-5.5, 9.0, 0), Vector3(0, 0, -45))
+	mesh(root, cyl_low(0.035, 0.035, 12.9, 5), rope, Vector3(3.75, 9.25, 0), Vector3(0, 0, 35.5))
+	var sail: MeshInstance3D = mesh(root, box(Vector3(7.0, 5.5, 0.15)), Color(0.97, 0.95, 0.88), Vector3(-0.4, 8.4, 0), Vector3(0, 90, 0))
 	sail.add_to_group("sail")
-	mesh(root, box(Vector3(1.6, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.8, 14.0, 0))
+	var top_sail: MeshInstance3D = mesh(root, box(Vector3(4.4, 1.9, 0.12)), Color(0.97, 0.95, 0.88), Vector3(-0.35, 13.6, 0), Vector3(0, 90, 0))
+	top_sail.add_to_group("sail")
+	mesh(root, box(Vector3(1.7, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.95, 14.9, 0))
+	mesh(root, cyl_low(0.06, 0.06, 1.4, 6), dark_wood, Vector3(0, 15.0, 0))
 	var name_label: Label3D = label3d(root, "THE MARLIN", Vector3(0, 0.9, -2.56), 96, Color(1.0, 0.9, 0.5), false)
 	name_label.rotation_degrees = Vector3(0, 180, 0)
 	return root
 
 
+# A friendly face on a head whose centre is at head_pos. The face looks toward -Z.
+static func face(root: Node, head_pos: Vector3, r: float, brow: Color) -> void:
+	var dark: Color = Color(0.1, 0.09, 0.12)
+	for side in [-1.0, 1.0]:
+		var ex: float = 0.37 * r * side
+		var eye: MeshInstance3D = mesh(root, sphere(0.25 * r), Color(1.0, 1.0, 1.0), head_pos + Vector3(ex, 0.12 * r, -0.84 * r))
+		eye.scale = Vector3(1.0, 1.15, 0.6)
+		mesh(root, sphere(0.15 * r), dark, head_pos + Vector3(ex, 0.1 * r, -0.97 * r))
+		mesh(root, sphere(0.05 * r), Color(1.0, 1.0, 1.0), head_pos + Vector3(ex - 0.04 * r, 0.17 * r, -1.09 * r), Vector3.ZERO, 0.6)
+		mesh(root, box(Vector3(0.36 * r, 0.09 * r, 0.09 * r)), brow, head_pos + Vector3(ex, 0.47 * r, -0.9 * r), Vector3(0, 0, -9.0 * side))
+		var cheek: MeshInstance3D = mesh(root, sphere(0.15 * r), Color(1.0, 0.6, 0.55), head_pos + Vector3(0.62 * r * side, -0.22 * r, -0.76 * r))
+		cheek.scale = Vector3(1.0, 0.8, 0.4)
+		mesh(root, sphere(0.2 * r), Color(0.98, 0.76, 0.6), head_pos + Vector3(0.98 * r * side, 0.0, 0.0))
+	mesh(root, box(Vector3(0.42 * r, 0.1 * r, 0.09 * r)), Color(0.6, 0.2, 0.2), head_pos + Vector3(0, -0.36 * r, -0.94 * r))
+
+
 # A simple crew member figure. Faces -Z.
 static func person(parent: Node, coat: Color) -> Node3D:
 	var skin: Color = Color(0.95, 0.76, 0.6)
-	var dark: Color = Color(0.15, 0.13, 0.12)
+	var dark: Color = Color(0.2, 0.2, 0.28)
+	var boot: Color = Color(0.3, 0.18, 0.1)
 	var root: Node3D = Node3D.new()
 	parent.add_child(root)
 	var limbs: Array = [
-		limb(root, Vector3(-0.16, 0.65, 0), Vector3(0.24, 0.65, 0.27), dark),
-		limb(root, Vector3(0.16, 0.65, 0), Vector3(0.24, 0.65, 0.27), dark),
-		limb(root, Vector3(0.5, 1.34, 0), Vector3(0.2, 0.65, 0.22), coat),
-		limb(root, Vector3(-0.5, 1.34, 0), Vector3(0.2, 0.65, 0.22), coat),
+		limb(root, Vector3(-0.17, 0.66, 0), Vector3(0.25, 0.52, 0.28), dark),
+		limb(root, Vector3(0.17, 0.66, 0), Vector3(0.25, 0.52, 0.28), dark),
+		limb(root, Vector3(0.51, 1.36, 0), Vector3(0.21, 0.52, 0.23), coat),
+		limb(root, Vector3(-0.51, 1.36, 0), Vector3(0.21, 0.52, 0.23), coat),
 	]
+	for i in range(2):
+		mesh(limbs[i], box(Vector3(0.29, 0.2, 0.38)), boot, Vector3(0, -0.56, -0.04))
+	for i in range(2, 4):
+		mesh(limbs[i], sphere(0.12), skin, Vector3(0, -0.6, 0))
 	root.set_meta("limbs", limbs)
-	mesh(root, box(Vector3(0.78, 0.75, 0.46)), coat, Vector3(0, 1.02, 0))
-	mesh(root, sphere(0.31), skin, Vector3(0, 1.66, 0))
-	mesh(root, sphere(0.05), dark, Vector3(-0.1, 1.7, -0.28))
-	mesh(root, sphere(0.05), dark, Vector3(0.1, 1.7, -0.28))
-	# Bandana
-	mesh(root, cyl(0.32, 0.33, 0.14), coat.darkened(0.3), Vector3(0, 1.86, 0))
+	mesh(root, box(Vector3(0.8, 0.76, 0.48)), coat, Vector3(0, 1.03, 0))
+	# Striped sailor shirt showing at the front, and a belt
+	mesh(root, box(Vector3(0.34, 0.5, 0.06)), Color(0.96, 0.95, 0.9), Vector3(0, 1.1, -0.23))
+	mesh(root, box(Vector3(0.345, 0.07, 0.065)), coat.darkened(0.35), Vector3(0, 1.2, -0.232))
+	mesh(root, box(Vector3(0.345, 0.07, 0.065)), coat.darkened(0.35), Vector3(0, 1.02, -0.232))
+	mesh(root, box(Vector3(0.83, 0.12, 0.51)), boot, Vector3(0, 0.72, 0))
+	mesh(root, sphere(0.32), skin, Vector3(0, 1.68, 0))
+	face(root, Vector3(0, 1.68, 0), 0.32, Color(0.25, 0.16, 0.1))
+	# Bandana with a knot at the back
+	var wrap: MeshInstance3D = mesh(root, sphere(0.335), coat.darkened(0.3), Vector3(0, 1.8, 0.03))
+	wrap.scale = Vector3(1.0, 0.62, 1.0)
+	mesh(root, sphere(0.09), coat.darkened(0.3), Vector3(0.08, 1.78, 0.35))
+	mesh(root, box(Vector3(0.08, 0.22, 0.05)), coat.darkened(0.3), Vector3(0.1, 1.64, 0.37), Vector3(15, 0, 12))
 	return root
 
 

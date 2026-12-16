@@ -2,6 +2,7 @@ extends Node3D
 # One island, built from a definition in data.gd. Freed when Max sets sail.
 
 const U = preload("res://scripts/util.gd")
+const Look = preload("res://scripts/look.gd")
 const TreasureScript = preload("res://scripts/treasure.gd")
 const CreatureScript = preload("res://scripts/creature.gd")
 const CrewScript = preload("res://scripts/crew.gd")
@@ -19,6 +20,13 @@ var lava: Array = []
 var reserved: Array = []
 var sign_labels: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var decor: Array = []  # small scenery pieces, baked into one mesh at the end
+var palm_trunks: Array = []
+var palm_crowns: Array = []
+var palm_tops: Array = []
+var pine_meshes: Array = []
+var rock_meshes: Array = []
+var pebble_mesh: Mesh
 
 
 func _ready() -> void:
@@ -39,13 +47,23 @@ func _ready() -> void:
 
 
 func _build_ground() -> void:
-	U.mesh(self, U.cyl(radius + 3.0, radius + 7.0, 4.0), def["sand"], Vector3(0, -2.0, 0))
+	var land: CylinderMesh = U.cyl(radius + 3.0, radius + 7.0, 4.0)
+	land.radial_segments = 128
+	var ground_mesh: MeshInstance3D = MeshInstance3D.new()
+	ground_mesh.mesh = land
+	ground_mesh.position = Vector3(0, -2.0, 0)
+	ground_mesh.material_override = Look.ground_material(def["sand"], def["grass"], radius * 0.75, radius)
+	add_child(ground_mesh)
+	# A shallow sandy shelf under the water all round, so the sea turns turquoise near the beach
+	var shelf: CylinderMesh = U.cyl(radius + 15.0, radius + 21.0, 1.2)
+	shelf.radial_segments = 96
+	var shelf_color: Color = def["sand"]
+	U.mesh(self, shelf, shelf_color.darkened(0.12), Vector3(0, -2.1, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground: CylinderShape3D = CylinderShape3D.new()
 	ground.radius = radius + 3.0
 	ground.height = 4.0
 	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
 	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into
-	U.mesh(self, U.cyl(radius * 0.75, radius * 0.77, 0.1), def["grass"], Vector3(0, 0.0, -4.0))
 
 
 func _build_hazards() -> void:
@@ -276,6 +294,7 @@ func _in_landing_lane(pos: Vector3) -> bool:
 
 
 func _scatter_scenery() -> void:
+	_make_tree_meshes()
 	var placed: int = 0
 	var tries: int = 0
 	while placed < int(def["trees"]) and tries < 2000:
@@ -296,12 +315,69 @@ func _scatter_scenery() -> void:
 		_rock(pos2, rng.randf_range(0.7, 1.6))
 		reserved.append([pos2, 2.5])
 		placed += 1
+	var leaf: Color = def["leaf"]
 	for i in range(int(def["bushes"])):
 		var pos3: Vector3 = _random_spot(radius * 0.74) + Vector3(0, 0, -4.0)
 		if _is_free(pos3, 0.5):
-			var bush: MeshInstance3D = U.mesh(self, U.sphere(0.6), def["leaf"].lightened(0.1), pos3 + Vector3(0, 0.2, 0))
-			bush.scale = Vector3(1.0, 0.6, 1.0)
+			# A bush is a little heap of leafy balls in two greens
+			var lumps: int = rng.randi_range(3, 5)
+			for b in range(lumps):
+				var br: float = rng.randf_range(0.32, 0.6)
+				var off: Vector3 = Vector3(rng.randf_range(-0.45, 0.45), br * 0.55, rng.randf_range(-0.45, 0.45))
+				var tone: Color = leaf.lightened(0.16) if b % 2 == 0 else leaf.darkened(0.06)
+				decor.append([U.ball(br, 8), tone, U.xf(pos3 + off, Vector3.ZERO, Vector3(1.0, 0.78, 1.0))])
 	_scatter_decor()
+	_scatter_grass()
+	if decor.size() > 0:
+		U.baked(self, U.merge(decor))
+
+
+# Pebbles on the beach and grass tufts on the green, for a lived-in island.
+func _scatter_grass() -> void:
+	var grng: RandomNumberGenerator = RandomNumberGenerator.new()
+	grng.seed = int(def["seed"]) + 900
+	var grass_col: Color = def["grass"]
+	var snowy: bool = grass_col.get_luminance() > 0.8
+	var spots: Array = []
+	var clumps: int = int(radius * radius * 0.2)
+	for i in range(clumps):
+		var angle: float = grng.randf_range(0.0, TAU)
+		var dist: float = sqrt(grng.randf()) * radius * 0.7
+		var c: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist - 4.0)
+		if not _plain_ground(c):
+			continue
+		for b in range(grng.randi_range(3, 6)):
+			spots.append(c + Vector3(grng.randf_range(-0.35, 0.35), 0.0, grng.randf_range(-0.35, 0.35)))
+	var tuft_col: Color = grass_col.lerp(def["leaf"], 0.45)
+	if snowy:
+		tuft_col = Color(0.55, 0.68, 0.6)
+	Look.tufts(self, spots, tuft_col, grng)
+	# Pebbles and bits of driftwood on the sand ring
+	var sand_col: Color = def["sand"]
+	for i in range(int(radius * 2.2)):
+		var angle2: float = grng.randf_range(0.0, TAU)
+		var dist2: float = radius * grng.randf_range(0.8, 1.02)
+		var c2: Vector3 = Vector3(cos(angle2) * dist2, 0.0, sin(angle2) * dist2)
+		if not _plain_ground(c2) or _in_landing_lane(c2):
+			continue
+		var pr: float = grng.randf_range(0.08, 0.22)
+		if grng.randf() < 0.82:
+			decor.append([pebble_mesh, sand_col.darkened(0.25 + 0.12 * float(grng.randi_range(0, 2))), U.xf(c2 + Vector3(0, pr * 0.3, 0), Vector3(0, grng.randf_range(0, 360), 0), Vector3(pr, pr * 0.6, pr * 1.3))])
+		else:
+			decor.append([U.cyl_low(0.06, 0.08, grng.randf_range(0.8, 1.6), 6), Color(0.62, 0.52, 0.4), U.xf(c2 + Vector3(0, 0.07, 0), Vector3(90, grng.randf_range(0, 360), 0))])
+
+
+# Ground with nothing special on it: no lava, no volcano.
+func _plain_ground(pos: Vector3) -> bool:
+	for pool in lava:
+		var center: Vector3 = pool[0]
+		if Vector2(pos.x - center.x, pos.z - center.z).length() < float(pool[1]) + 1.0:
+			return false
+	if def.has("volcano"):
+		var vc: Vector3 = def["volcano"][0]
+		if Vector2(pos.x - vc.x, pos.z - vc.z).length() < float(def["volcano"][1]) + 0.5:
+			return false
+	return Vector2(pos.x - cargo_pos.x, pos.z - cargo_pos.z).length() > 3.0
 
 
 # Small things that give each island its own look. Nothing here blocks walking.
@@ -333,25 +409,33 @@ func _scatter_decor() -> void:
 			_mushroom(pos, size, Color(0.9, 0.25, 0.2), 0.0)
 		else:
 			# Orange through blue only: pink is kept for the shells
-			_flower(pos, size, Color.from_hsv(0.07 + pick * 0.58, 0.75, 1.0))
+			_flower(pos, size, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
 
 
 func _flower(pos: Vector3, size: float, petal: Color) -> void:
-	U.mesh(self, U.cyl(0.03, 0.03, 0.5 * size), Color(0.2, 0.6, 0.2), pos + Vector3(0, 0.25 * size, 0))
-	U.mesh(self, U.sphere(0.16 * size), petal, pos + Vector3(0, 0.55 * size, 0))
-	U.mesh(self, U.sphere(0.08 * size), Color(1.0, 0.9, 0.3), pos + Vector3(0, 0.66 * size, 0))
+	decor.append([U.cyl_low(0.025, 0.035, 0.5 * size, 5), Color(0.2, 0.6, 0.2), U.xf(pos + Vector3(0, 0.25 * size, 0))])
+	var head: Vector3 = pos + Vector3(0, 0.54 * size, 0)
+	for k in range(5):
+		var a: float = TAU * float(k) / 5.0
+		decor.append([U.ball(0.1 * size, 6), petal, U.xf(head + Vector3(cos(a), 0.0, sin(a)) * 0.12 * size, Vector3.ZERO, Vector3(1.0, 0.45, 1.0))])
+	decor.append([U.ball(0.075 * size, 6), Color(1.0, 0.88, 0.25), U.xf(head + Vector3(0, 0.03 * size, 0))])
+	decor.append([U.ball(0.1 * size, 6), Color(0.25, 0.65, 0.22), U.xf(pos + Vector3(0.1 * size, 0.12 * size, 0), Vector3(0, 0, 30), Vector3(1.4, 0.3, 0.7))])
 
 
 func _mushroom(pos: Vector3, size: float, cap: Color, glow: float) -> void:
-	U.mesh(self, U.cyl(0.08 * size, 0.11 * size, 0.5 * size), Color(0.92, 0.9, 0.8), pos + Vector3(0, 0.25 * size, 0))
-	var top: MeshInstance3D = U.mesh(self, U.sphere(0.34 * size), cap, pos + Vector3(0, 0.52 * size, 0), Vector3.ZERO, glow)
-	top.scale = Vector3(1.0, 0.55, 1.0)
+	decor.append([U.cyl_low(0.08 * size, 0.12 * size, 0.5 * size, 7), Color(0.94, 0.91, 0.82), U.xf(pos + Vector3(0, 0.25 * size, 0))])
+	decor.append([U.ball(0.36 * size, 10), cap, U.xf(pos + Vector3(0, 0.5 * size, 0), Vector3.ZERO, Vector3(1.0, 0.55, 1.0)), glow])
+	if glow <= 0.0:
+		# White spots on the plain red ones
+		for k in range(4):
+			var a: float = TAU * float(k) / 4.0 + size
+			decor.append([U.ball(0.06 * size, 5), Color(1.0, 1.0, 0.95), U.xf(pos + Vector3(cos(a) * 0.2 * size, 0.63 * size, sin(a) * 0.2 * size), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))])
 
 
 func _crystal(pos: Vector3, size: float, color: Color, glow: float) -> void:
-	U.mesh(self, U.cyl(0.0, 0.2 * size, 1.1 * size), color, pos + Vector3(0, 0.5 * size, 0), Vector3(8, 0, -6), glow)
-	U.mesh(self, U.cyl(0.0, 0.13 * size, 0.6 * size), color, pos + Vector3(0.22 * size, 0.28 * size, 0.05), Vector3(0, 0, -24), glow)
-	U.mesh(self, U.cyl(0.0, 0.11 * size, 0.5 * size), color, pos + Vector3(-0.18 * size, 0.22 * size, 0.1), Vector3(10, 0, 26), glow)
+	decor.append([U.cyl_low(0.0, 0.2 * size, 1.1 * size, 5), color, U.xf(pos + Vector3(0, 0.5 * size, 0), Vector3(8, 0, -6)), glow])
+	decor.append([U.cyl_low(0.0, 0.13 * size, 0.6 * size, 5), color.lightened(0.15), U.xf(pos + Vector3(0.22 * size, 0.28 * size, 0.05), Vector3(0, 0, -24)), glow])
+	decor.append([U.cyl_low(0.0, 0.11 * size, 0.5 * size, 5), color.darkened(0.1), U.xf(pos + Vector3(-0.18 * size, 0.22 * size, 0.1), Vector3(10, 0, 26)), glow])
 
 
 func _coral(pos: Vector3, size: float, pick: float) -> void:
@@ -360,48 +444,99 @@ func _coral(pos: Vector3, size: float, pick: float) -> void:
 		color = Color(1.0, 0.65, 0.2)
 	elif pick < 0.66:
 		color = Color(0.5, 0.85, 0.9)
-	U.mesh(self, U.cyl(0.07 * size, 0.1 * size, 0.7 * size), color, pos + Vector3(0, 0.35 * size, 0))
-	U.mesh(self, U.cyl(0.05 * size, 0.07 * size, 0.5 * size), color, pos + Vector3(0.2 * size, 0.6 * size, 0), Vector3(0, 0, -40))
-	U.mesh(self, U.cyl(0.05 * size, 0.07 * size, 0.45 * size), color, pos + Vector3(-0.18 * size, 0.55 * size, 0.05), Vector3(0, 0, 40))
-	U.mesh(self, U.sphere(0.09 * size), color.lightened(0.3), pos + Vector3(0, 0.75 * size, 0))
+	decor.append([U.cyl_low(0.07 * size, 0.1 * size, 0.7 * size, 6), color, U.xf(pos + Vector3(0, 0.35 * size, 0))])
+	decor.append([U.cyl_low(0.05 * size, 0.07 * size, 0.5 * size, 6), color, U.xf(pos + Vector3(0.2 * size, 0.6 * size, 0), Vector3(0, 0, -40))])
+	decor.append([U.cyl_low(0.05 * size, 0.07 * size, 0.45 * size, 6), color, U.xf(pos + Vector3(-0.18 * size, 0.55 * size, 0.05), Vector3(0, 0, 40))])
+	for tip in [Vector3(0, 0.75, 0), Vector3(0.37, 0.8, 0), Vector3(-0.33, 0.73, 0.05)]:
+		decor.append([U.ball(0.09 * size, 6), color.lightened(0.3), U.xf(pos + tip * size)])
+
+
+# Tree shapes are baked once per island and reused, so a whole forest is cheap to draw.
+func _make_tree_meshes() -> void:
+	pebble_mesh = U.rock_mesh(3.0, 0.2)
+	for k in range(4):
+		rock_meshes.append(U.rock_mesh(float(k) * 2.9 + float(int(def["seed"]) % 7), 0.3))
+	var leaf: Color = def["leaf"]
+	if def["id"] == "frost":
+		for k in range(3):
+			var h: float = 4.2 + float(k) * 1.1
+			var parts: Array = [[U.cyl_low(0.22, 0.32, 1.5, 8), Color(0.42, 0.28, 0.16), U.xf(Vector3(0, 0.75, 0))]]
+			for layer in range(4):
+				var f: float = float(layer)
+				var wide: float = 2.1 - f * 0.45
+				var y: float = 1.1 + h * 0.16 + f * h * 0.2
+				parts.append([U.cyl_low(0.0, wide, h * 0.4, 9), Color(0.1, 0.38, 0.3).lightened(f * 0.04), U.xf(Vector3(0, y, 0), Vector3(0, f * 23.0, 0))])
+				parts.append([U.cyl_low(0.0, wide * 0.55, h * 0.2, 9), Color(0.97, 0.98, 1.0), U.xf(Vector3(0, y + h * 0.11, 0), Vector3(0, f * 23.0, 0))])
+			pine_meshes.append(U.merge(parts))
+		return
+	for k in range(3):
+		var trunk_h: float = 4.3 + float(k) * 1.0
+		# A trunk that leans and curves, in ringed segments
+		var trunk: Array = []
+		var at: Transform3D = Transform3D.IDENTITY
+		var seg: float = trunk_h / 7.0
+		for i in range(7):
+			var lean: float = 5.5 - float(i) * 0.6 + float(k)
+			at = at * U.xf(Vector3.ZERO, Vector3(0, 0, -lean))
+			var wide: float = 0.34 - float(i) * 0.022
+			var bark: Color = Color(0.56, 0.41, 0.23) if i % 2 == 0 else Color(0.49, 0.35, 0.19)
+			trunk.append([U.cyl_low(wide - 0.03, wide, seg * 1.04, 8), bark, at * U.xf(Vector3(0, seg * 0.5, 0))])
+			at = at * U.xf(Vector3(0, seg, 0))
+		palm_trunks.append(U.merge(trunk))
+		palm_tops.append(at.origin)
+		# The crown: drooping fronds in two greens, and a few coconuts
+		var crown: Array = []
+		for i in range(9):
+			var yaw: float = 40.0 * float(i) + float(k) * 13.0
+			var cur: Transform3D = U.xf(Vector3.ZERO, Vector3(0, yaw, 0))
+			var tone: Color = leaf if i % 2 == 0 else leaf.lightened(0.14)
+			var pitch: Array = [-24.0, 16.0, 24.0, 26.0]
+			if i % 3 == 1:
+				pitch = [-38.0, 14.0, 20.0, 22.0]
+			for j in range(4):
+				cur = cur * U.xf(Vector3.ZERO, Vector3(pitch[j], 0, 0))
+				var piece: float = 0.82 - float(j) * 0.06
+				var width: float = 0.62 - float(j) * 0.15
+				crown.append([U.box(Vector3(width, 0.06, piece + 0.08)), tone, cur * U.xf(Vector3(0, 0, piece * 0.5))])
+				cur = cur * U.xf(Vector3(0, 0, piece))
+		for c in [Vector3(0.24, -0.22, 0.1), Vector3(-0.2, -0.26, 0.16), Vector3(0.0, -0.24, -0.26)]:
+			crown.append([U.ball(0.2, 8), Color(0.38, 0.25, 0.12), U.xf(c)])
+		crown.append([U.ball(0.3, 8), leaf.darkened(0.15), U.xf(Vector3(0, 0.05, 0))])
+		palm_crowns.append(U.merge(crown))
 
 
 func _palm(pos: Vector3) -> void:
-	var trunk_h: float = rng.randf_range(4.0, 6.5)
+	var pick: int = rng.randi_range(0, 2)
+	var turn: float = rng.randf_range(0.0, 360.0)
 	if def["id"] == "frost":
-		_pine(pos, trunk_h)
+		var pine: MeshInstance3D = U.baked(self, pine_meshes[pick], pos, Vector3(0, turn, 0))
+		pine.visibility_range_begin = 3.2
+		var pine_h: float = 4.2 + float(pick) * 1.1
+		var pshape: CylinderShape3D = CylinderShape3D.new()
+		pshape.radius = 0.5
+		pshape.height = pine_h
+		U.solid(self, pshape, pos + Vector3(0, pine_h * 0.5, 0))
 		return
-	var trunk: MeshInstance3D = U.mesh(self, U.cyl(0.22, 0.32, trunk_h), Color(0.55, 0.4, 0.22), pos + Vector3(0, trunk_h * 0.5, 0))
+	var trunk_h: float = 4.3 + float(pick) * 1.0
+	var trunk: MeshInstance3D = U.baked(self, palm_trunks[pick], pos, Vector3(0, turn, 0))
 	trunk.visibility_range_begin = 3.2  # hides when the camera is right against it
+	var top: Vector3 = palm_tops[pick]
+	var crown: MeshInstance3D = U.baked(self, palm_crowns[pick], pos + top.rotated(Vector3.UP, deg_to_rad(turn)), Vector3(0, turn, 0))
+	crown.visibility_range_begin = 3.0
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = 0.3
 	shape.height = trunk_h
 	U.solid(self, shape, pos + Vector3(0, trunk_h * 0.5, 0))
-	for i in range(6):
-		var holder: Node3D = Node3D.new()
-		holder.position = pos + Vector3(0, trunk_h, 0)
-		holder.rotation_degrees = Vector3(0, 60.0 * float(i), 0)
-		add_child(holder)
-		var frond: MeshInstance3D = U.mesh(holder, U.box(Vector3(0.7, 0.08, 2.6)), def["leaf"], Vector3(0, -0.3, 1.2), Vector3(22, 0, 0))
-		frond.visibility_range_begin = 3.0
-	U.mesh(self, U.sphere(0.22), Color(0.4, 0.26, 0.12), pos + Vector3(0.25, trunk_h - 0.3, 0.1))
-
-
-func _pine(pos: Vector3, h: float) -> void:
-	U.mesh(self, U.cyl(0.25, 0.3, 1.4), Color(0.4, 0.27, 0.15), pos + Vector3(0, 0.7, 0))
-	var shape: CylinderShape3D = CylinderShape3D.new()
-	shape.radius = 0.5
-	shape.height = h
-	U.solid(self, shape, pos + Vector3(0, h * 0.5, 0))
-	for i in range(3):
-		var f: float = float(i)
-		U.mesh(self, U.cyl(0.0, 2.0 - f * 0.5, h * 0.42), Color(0.12, 0.4, 0.3), pos + Vector3(0, 1.2 + h * 0.2 + f * h * 0.24, 0))
-		U.mesh(self, U.cyl(0.0, 1.1 - f * 0.3, h * 0.16), Color(0.97, 0.98, 1.0), pos + Vector3(0, 1.2 + h * 0.34 + f * h * 0.24, 0))
 
 
 func _rock(pos: Vector3, size: float) -> void:
-	var rock: MeshInstance3D = U.mesh(self, U.sphere(size), Color(0.55, 0.55, 0.58), pos + Vector3(0, size * 0.35, 0))
-	rock.scale = Vector3(1.0, 0.75, 1.0)
+	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], Color(0.56, 0.55, 0.57).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
+	rock.scale = Vector3(size, size * 0.8, size)
+	# A couple of small stones at its foot
+	for k in range(2):
+		var a: float = rng.randf_range(0.0, TAU)
+		var small: float = size * rng.randf_range(0.22, 0.38)
+		decor.append([rock_meshes[k], Color(0.5, 0.5, 0.53), U.xf(pos + Vector3(cos(a) * size * 1.05, small * 0.3, sin(a) * size * 1.05), Vector3(0, a * 57.0, 0), Vector3(small, small * 0.75, small))])
 	# A straight-sided shape, so Max slides around rocks instead of getting perched on top
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = size * 0.9

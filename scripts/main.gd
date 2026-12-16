@@ -3,6 +3,7 @@ extends Node3D
 # the day and night cycle, gold, upgrades, the ship menu, and saving.
 
 const U = preload("res://scripts/util.gd")
+const Look = preload("res://scripts/look.gd")
 const Data = preload("res://scripts/data.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const DogScript = preload("res://scripts/dog.gd")
@@ -11,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "8.29"
+const VERSION = "9.0a"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -41,6 +42,11 @@ var save_path: String = "user://save.json"
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
+var cloud_root: Node3D
+var cloud_mat: StandardMaterial3D
+var star_root: Node3D
+var star_mat: StandardMaterial3D
+var fireflies: CPUParticles3D
 var marker: MeshInstance3D
 var decoy: Node3D
 
@@ -91,7 +97,7 @@ var badge_queue: Array = []
 var defeated_total: int = 0
 var bottles: Dictionary = {}  # island id -> true once its message bottle is found
 var helpers: Array = []
-var sea_mat: StandardMaterial3D
+var sea_mat: ShaderMaterial
 var water_time: float = 0.0
 var found: Dictionary = {}  # island id -> names of treasure brought aboard
 var shells_taken: Dictionary = {}  # island id -> indexes of collected shells
@@ -154,24 +160,25 @@ func _ready() -> void:
 	# The sea is always there
 	var sea_mesh: PlaneMesh = PlaneMesh.new()
 	sea_mesh.size = Vector2(3000.0, 3000.0)
-	var water: MeshInstance3D = U.mesh(self, sea_mesh, Color(0.1, 0.45, 0.75, 0.85), Vector3(0, -0.6, 0))
-	sea_mat = U.mat(Color(0.1, 0.45, 0.75, 0.85))
-	sea_mat.roughness = 0.55
-	sea_mat.metallic = 0.0
-	var wave_noise: FastNoiseLite = FastNoiseLite.new()
-	wave_noise.frequency = 0.02
-	var waves: NoiseTexture2D = NoiseTexture2D.new()
-	waves.width = 256
-	waves.height = 256
-	waves.seamless = true
-	waves.as_normal_map = true
-	waves.bump_strength = 5.0
-	waves.noise = wave_noise
-	sea_mat.normal_enabled = true
-	sea_mat.normal_texture = waves
-	sea_mat.normal_scale = 0.6
-	sea_mat.uv1_scale = Vector3(120.0, 120.0, 1.0)
+	var water: MeshInstance3D = MeshInstance3D.new()
+	water.mesh = sea_mesh
+	water.position = Vector3(0, -0.6, 0)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	sea_mat = Look.water_material()
 	water.material_override = sea_mat
+	# A dark sea floor far below, so deep water has something to fade into
+	var floor_mesh: PlaneMesh = PlaneMesh.new()
+	floor_mesh.size = Vector2(3000.0, 3000.0)
+	var sea_floor: MeshInstance3D = U.mesh(self, floor_mesh, Color(0.03, 0.12, 0.3), Vector3(0, -14.0, 0))
+	sea_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cloud_parts: Array = Look.clouds(self)
+	cloud_root = cloud_parts[0]
+	cloud_mat = cloud_parts[1]
+	var star_parts: Array = Look.stars(self)
+	star_root = star_parts[0]
+	star_mat = star_parts[1]
+	fireflies = Look.fireflies(self)
 
 	hud = HudScript.new()
 	add_child(hud)
@@ -246,12 +253,32 @@ func _build_sky() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Soft bloom on glowing things, gentle shading in corners, haze toward the horizon
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.05
+	env.ssao_enabled = true
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.4
+	env.fog_enabled = true
+	env.fog_density = 0.0011
+	env.fog_aerial_perspective = 0.75
+	env.fog_sky_affect = 0.0
+	env.fog_sun_scatter = 0.15
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.16
+	env.adjustment_contrast = 1.05
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_max_distance = 110.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.6
+	sun.light_angular_distance = 1.2
 	add_child(sun)
 	_update_sky()
 
@@ -292,6 +319,26 @@ func _update_sky() -> void:
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
 	sky_mat.ground_bottom_color = top.darkened(0.5)
+	env.fog_light_color = horizon
+	if cloud_mat != null:
+		cloud_mat.albedo_color = Color(0.32, 0.36, 0.5).lerp(Color(1.0, 1.0, 1.0), daylight).lerp(Color(1.0, 0.72, 0.55), dusk * 0.5)
+		cloud_mat.emission_energy_multiplier = lerpf(0.02, 0.32, daylight)
+		star_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(1.0 - daylight * 2.2, 0.0, 1.0) * (1.0 - rain_amount * 0.8))
+
+
+# Clouds drift, stars and fireflies stay around the camera.
+func _update_look(delta: float) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or cloud_root == null:
+		return
+	var at: Vector3 = cam.global_position
+	Look.drift_clouds(cloud_root, delta, at)
+	star_root.position = at
+	var night_out: bool = mode == "island" and daylight < 0.3 and rain_amount < 0.3
+	if fireflies.emitting != night_out:
+		fireflies.emitting = night_out
+	if night_out and player != null:
+		fireflies.global_position = player.global_position + Vector3(0, 1.6, 0)
 
 
 # ---------------------------------------------------------------- islands and sea
@@ -465,7 +512,7 @@ func _process(delta: float) -> void:
 	_show_badges(delta)
 	_fireworks(delta)
 	_update_rain(delta)
-	sea_mat.uv1_offset = Vector3(water_time * 0.02, water_time * 0.013, 0.0)
+	_update_look(delta)
 	_update_time(delta)
 	if mode == "island" and island != null:
 		_update_shells(delta)
@@ -2230,7 +2277,7 @@ func _selftest() -> void:
 	if treasures.size() > 0:
 		treasures[0].deliver()
 	on_uncovered(treasures[1])
-	print("SELFTEST found ", found, " water ", sea_mat.normal_texture != null)
+	print("SELFTEST found ", found, " water ", sea_mat != null)
 	_rest()
 	print("SELFTEST rested, night ", is_night, " time ", time_of_day)
 	_rest()

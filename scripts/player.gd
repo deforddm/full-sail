@@ -61,26 +61,54 @@ func _ready() -> void:
 
 
 func _build_model() -> void:
-	var coat: Color = Color(0.75, 0.12, 0.15)
+	var coat: Color = Color(0.8, 0.13, 0.16)
 	var skin: Color = Color(1.0, 0.82, 0.66)
-	var dark: Color = Color(0.12, 0.12, 0.18)
-	# Legs, coat, head
+	var dark: Color = Color(0.13, 0.14, 0.24)
+	var gold: Color = Color(0.98, 0.8, 0.2)
+	var boot: Color = Color(0.32, 0.19, 0.1)
+	var hair: Color = Color(0.4, 0.24, 0.1)
+	# Legs with boots, arms with gold cuffs and hands
 	limbs = [
-		U.limb(model, Vector3(-0.15, 0.6, 0), Vector3(0.22, 0.6, 0.25), dark),
-		U.limb(model, Vector3(0.15, 0.6, 0), Vector3(0.22, 0.6, 0.25), dark),
-		U.limb(model, Vector3(0.45, 1.25, 0), Vector3(0.18, 0.6, 0.2), coat),
-		U.limb(model, Vector3(-0.45, 1.25, 0), Vector3(0.18, 0.6, 0.2), coat),
+		U.limb(model, Vector3(-0.16, 0.62, 0), Vector3(0.24, 0.5, 0.27), dark),
+		U.limb(model, Vector3(0.16, 0.62, 0), Vector3(0.24, 0.5, 0.27), dark),
+		U.limb(model, Vector3(0.47, 1.27, 0), Vector3(0.2, 0.5, 0.22), coat),
+		U.limb(model, Vector3(-0.47, 1.27, 0), Vector3(0.2, 0.5, 0.22), coat),
 	]
-	U.mesh(model, U.box(Vector3(0.7, 0.7, 0.42)), coat, Vector3(0, 0.95, 0))
-	U.mesh(model, U.box(Vector3(0.72, 0.1, 0.44)), Color(0.95, 0.8, 0.2), Vector3(0, 0.65, 0))
-	U.mesh(model, U.sphere(0.3), skin, Vector3(0, 1.55, 0))
-	# Eyes face forward, which is -Z
-	U.mesh(model, U.sphere(0.05), dark, Vector3(-0.1, 1.6, -0.27))
-	U.mesh(model, U.sphere(0.05), dark, Vector3(0.1, 1.6, -0.27))
-	# Captain's hat
-	U.mesh(model, U.cyl(0.42, 0.42, 0.06), dark, Vector3(0, 1.8, 0))
-	U.mesh(model, U.cyl(0.24, 0.28, 0.22), dark, Vector3(0, 1.93, 0))
-	U.mesh(model, U.box(Vector3(0.12, 0.12, 0.02)), Color(0.95, 0.8, 0.2), Vector3(0, 1.93, -0.27))
+	for i in range(2):
+		U.mesh(limbs[i], U.box(Vector3(0.29, 0.22, 0.38)), boot, Vector3(0, -0.52, -0.05))
+		U.mesh(limbs[i], U.box(Vector3(0.3, 0.07, 0.3)), gold, Vector3(0, -0.4, 0))
+	for i in range(2, 4):
+		U.mesh(limbs[i], U.box(Vector3(0.23, 0.09, 0.25)), gold, Vector3(0, -0.46, 0))
+		U.mesh(limbs[i], U.sphere(0.12), skin, Vector3(0, -0.6, 0))
+	# The red captain's coat: shirt front, gold buttons, belt and coat tails
+	U.mesh(model, U.box(Vector3(0.74, 0.72, 0.45)), coat, Vector3(0, 0.97, 0))
+	U.mesh(model, U.box(Vector3(0.24, 0.52, 0.06)), Color(0.97, 0.96, 0.92), Vector3(0, 1.04, -0.215))
+	for y in [0.9, 1.1]:
+		for x in [-0.2, 0.2]:
+			U.mesh(model, U.sphere(0.04), gold, Vector3(x, y, -0.235), Vector3.ZERO, 0.4)
+	U.mesh(model, U.box(Vector3(0.77, 0.13, 0.48)), boot, Vector3(0, 0.67, 0))
+	U.mesh(model, U.box(Vector3(0.17, 0.15, 0.06)), gold, Vector3(0, 0.67, -0.24), Vector3.ZERO, 0.4)
+	for x in [-0.19, 0.19]:
+		U.mesh(model, U.box(Vector3(0.32, 0.36, 0.08)), coat.darkened(0.12), Vector3(x, 0.47, 0.21), Vector3(-14, 0, 0))
+	U.mesh(model, U.box(Vector3(0.52, 0.12, 0.42)), Color(0.2, 0.45, 0.9), Vector3(0, 1.33, 0))
+	# Head, hair and a friendly face. He looks toward -Z.
+	var head: Vector3 = Vector3(0, 1.6, 0)
+	U.mesh(model, U.sphere(0.33), skin, head)
+	var mop: MeshInstance3D = U.mesh(model, U.sphere(0.34), hair, head + Vector3(0, 0.06, 0.07))
+	mop.scale = Vector3(1.03, 0.98, 1.0)
+	U.mesh(model, U.box(Vector3(0.3, 0.1, 0.1)), hair, head + Vector3(-0.08, 0.27, -0.25), Vector3(0, 0, 12))
+	U.face(model, head, 0.33, hair)
+	# Captain's hat with a gold band and badge
+	var hat: Node3D = Node3D.new()
+	hat.position = Vector3(0, 1.84, 0)
+	hat.rotation_degrees = Vector3(-5, 0, 3)
+	model.add_child(hat)
+	U.mesh(hat, U.cyl(0.5, 0.5, 0.06), dark, Vector3(0, 0, 0))
+	U.mesh(hat, U.cyl(0.26, 0.31, 0.27), dark, Vector3(0, 0.15, 0))
+	U.mesh(hat, U.cyl(0.318, 0.318, 0.07), gold, Vector3(0, 0.07, 0), Vector3.ZERO, 0.3)
+	U.mesh(hat, U.box(Vector3(0.14, 0.14, 0.04)), gold, Vector3(0, 0.17, -0.29), Vector3(0, 0, 45), 0.5)
+	for side in [-1.0, 1.0]:
+		U.mesh(hat, U.box(Vector3(0.08, 0.16, 0.7)), dark, Vector3(0.44 * side, 0.07, 0.0), Vector3(0, 0, -24.0 * side))
 
 
 # Pip the parrot circles Max's head and fetches shells.

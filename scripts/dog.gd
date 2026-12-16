@@ -28,6 +28,7 @@ var hit_recent: float = 0.0  # seconds since a creature last bit him, counted do
 var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
+var legs: Array = []
 var extras: Node3D = null
 
 # Deckhands reuse this script: they follow Max in rows and take the same orders.
@@ -98,24 +99,57 @@ func dress(level: int) -> void:
 
 
 func _build_model() -> void:
-	var fur: Color = Color(0.85, 0.62, 0.35)
-	var dark: Color = Color(0.4, 0.26, 0.14)
+	var fur: Color = Color(0.87, 0.63, 0.35)
+	var cream: Color = Color(0.98, 0.9, 0.74)
+	var dark: Color = Color(0.45, 0.28, 0.14)
 	var black: Color = Color(0.08, 0.08, 0.08)
 	# Body runs along Z. The head is at -Z, which is forward.
-	U.mesh(model, U.box(Vector3(0.5, 0.45, 1.0)), fur, Vector3(0, 0.6, 0))
-	U.mesh(model, U.sphere(0.3), fur, Vector3(0, 0.9, -0.6))
-	U.mesh(model, U.box(Vector3(0.22, 0.18, 0.3)), fur, Vector3(0, 0.82, -0.88))
-	U.mesh(model, U.sphere(0.07), black, Vector3(0, 0.86, -1.04))
-	U.mesh(model, U.sphere(0.045), black, Vector3(-0.12, 0.98, -0.85))
-	U.mesh(model, U.sphere(0.045), black, Vector3(0.12, 0.98, -0.85))
-	U.mesh(model, U.box(Vector3(0.1, 0.28, 0.16)), dark, Vector3(-0.24, 1.0, -0.55), Vector3(0, 0, 20))
-	U.mesh(model, U.box(Vector3(0.1, 0.28, 0.16)), dark, Vector3(0.24, 1.0, -0.55), Vector3(0, 0, -20))
+	var body: MeshInstance3D = U.mesh(model, U.sphere(0.34), fur, Vector3(0, 0.62, 0.02))
+	body.scale = Vector3(0.86, 0.8, 1.55)
+	var chest: MeshInstance3D = U.mesh(model, U.sphere(0.27), cream, Vector3(0, 0.55, -0.3))
+	chest.scale = Vector3(0.9, 0.85, 0.85)
+	var saddle_patch: MeshInstance3D = U.mesh(model, U.sphere(0.3), dark, Vector3(0, 0.7, 0.18))
+	saddle_patch.scale = Vector3(0.8, 0.62, 1.0)
+	# Head, muzzle, nose and tongue
+	var head: Vector3 = Vector3(0, 0.95, -0.62)
+	U.mesh(model, U.sphere(0.33), fur, head)
+	var muzzle: MeshInstance3D = U.mesh(model, U.sphere(0.18), cream, head + Vector3(0, -0.09, -0.26))
+	muzzle.scale = Vector3(1.05, 0.8, 1.15)
+	U.mesh(model, U.sphere(0.07), black, head + Vector3(0, -0.04, -0.46))
+	U.mesh(model, U.box(Vector3(0.09, 0.03, 0.12)), Color(1.0, 0.5, 0.55), head + Vector3(0, -0.2, -0.36), Vector3(20, 0, 0))
+	for side in [-1.0, 1.0]:
+		var eye: MeshInstance3D = U.mesh(model, U.sphere(0.08), Color(1.0, 1.0, 1.0), head + Vector3(0.13 * side, 0.08, -0.27))
+		eye.scale = Vector3(1.0, 1.1, 0.6)
+		U.mesh(model, U.sphere(0.05), black, head + Vector3(0.13 * side, 0.075, -0.31))
+		U.mesh(model, U.sphere(0.017), Color(1.0, 1.0, 1.0), head + Vector3(0.13 * side - 0.015, 0.1, -0.35), Vector3.ZERO, 0.6)
+		# Floppy ears
+		U.mesh(model, U.box(Vector3(0.12, 0.34, 0.22)), dark, head + Vector3(0.31 * side, 0.02, 0.03), Vector3(0, 0, 16.0 * side))
+	# A dark patch round one eye
+	var patch: MeshInstance3D = U.mesh(model, U.sphere(0.13), dark, head + Vector3(0.13, 0.09, -0.2))
+	patch.scale = Vector3(1.0, 1.0, 0.75)
+	# Four legs that trot, with cream paws
+	legs = []
 	for x in [-0.18, 0.18]:
 		for z in [-0.35, 0.35]:
-			U.mesh(model, U.box(Vector3(0.14, 0.4, 0.14)), fur, Vector3(x, 0.2, z))
+			var leg: Node3D = U.limb(model, Vector3(x, 0.42, z), Vector3(0.15, 0.34, 0.15), fur)
+			U.mesh(leg, U.box(Vector3(0.17, 0.11, 0.2)), cream, Vector3(0, -0.36, -0.02))
+			legs.append(leg)
 	# Red bandana
-	U.mesh(model, U.box(Vector3(0.54, 0.12, 0.14)), Color(0.85, 0.1, 0.1), Vector3(0, 0.78, -0.42))
+	U.mesh(model, U.box(Vector3(0.54, 0.12, 0.2)), Color(0.88, 0.1, 0.1), Vector3(0, 0.78, -0.42))
+	U.mesh(model, U.box(Vector3(0.2, 0.2, 0.06)), Color(0.88, 0.1, 0.1), Vector3(0, 0.66, -0.54), Vector3(20, 0, 45))
 	tail = U.mesh(model, U.box(Vector3(0.1, 0.1, 0.45)), dark, Vector3(0, 0.85, 0.65), Vector3(40, 0, 0))
+	U.mesh(tail, U.sphere(0.085), cream, Vector3(0, 0, 0.22))
+
+
+# Legs swing in diagonal pairs, like a real trot.
+func _trot(amount: float, rate: float) -> void:
+	if legs.size() < 4:
+		return
+	var a: float = sin(anim_time * rate) * amount
+	legs[0].rotation.x = a
+	legs[3].rotation.x = a
+	legs[1].rotation.x = -a
+	legs[2].rotation.x = -a
 
 
 func can_carry_rider() -> bool:
@@ -278,6 +312,7 @@ func _physics_process(delta: float) -> void:
 		model.position.y = absf(sin(anim_time * 14.0)) * 0.1
 		bark.visible = false
 		tail.rotation.y = sin(anim_time * 14.0) * 0.6
+		_trot(0.7, 14.0)
 		return
 
 	if state == "follow" or state == "tired":
@@ -315,12 +350,15 @@ func _physics_process(delta: float) -> void:
 	if state == "work":
 		model.position.y = absf(sin(anim_time * 18.0)) * 0.12
 		model.rotation.x = -0.35
+		_trot(0.5, 18.0)
 	elif moving:
 		model.position.y = absf(sin(anim_time * 12.0)) * 0.1
 		model.rotation.x = 0.0
+		_trot(0.7, 12.0)
 	else:
 		model.position.y = 0.0
 		model.rotation.x = 0.0
+		_trot(0.0, 1.0)
 	var wag: float = 12.0
 	if state == "tired":
 		wag = 2.0
