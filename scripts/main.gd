@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.5"
+const VERSION = "9.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -250,6 +250,8 @@ func _ready() -> void:
 			if a.begins_with("--doglevel="):
 				dog_xp = DOG_LEVELS[clampi(int(a.substr(11)) - 1, 0, 5)]
 				_apply_upgrades()
+			if a.begins_with("--crew="):
+				crew[a.substr(7)] = true
 			if a.begins_with("--own="):
 				upgrades[a.substr(6)] = true
 				_apply_upgrades()
@@ -2356,6 +2358,16 @@ func _zoo() -> void:
 	get_tree().quit()
 
 
+# Test help: how far hired Big Otto is from Max ("none" when he is not ashore).
+func otto_gap() -> String:
+	if island == null:
+		return "none"
+	for node in island.get_children():
+		if node.get("crew_id") == "otto" and node.get("hired") == true:
+			return str(int(node.global_position.distance_to(player.global_position))) + "m state=" + str(node.state) + " tries=" + str(node.go_tries)
+	return "none"
+
+
 # Test hook --uishots: saves a picture of every menu to user://shots (ui_*.png).
 func _ui_shots() -> void:
 	var names: Array = ["title", "ship", "pause", "log", "bug", "sea"]
@@ -2515,6 +2527,7 @@ func _autoplay() -> void:
 		if shots and int(t * 2.0) % 8 == 0:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
+	print("AUTOPLAY otto gap=", otto_gap())
 	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen)
 	get_tree().quit()
 

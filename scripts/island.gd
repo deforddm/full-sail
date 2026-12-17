@@ -92,7 +92,8 @@ func _build_hazards() -> void:
 		for pool in def["lava"]:
 			var pos: Vector3 = pool[0]
 			var pr: float = pool[1]
-			U.mesh(self, U.cyl(pr, pr, 0.12), Color(0.95, 0.16, 0.0), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 0.9)
+			var pool_mesh: MeshInstance3D = U.mesh(self, U.cyl(pr, pr, 0.12), Color(0.95, 0.16, 0.0), pos + Vector3(0, 0.02, 0), Vector3.ZERO, 0.9)
+			pool_mesh.material_override = Look.lava_material()
 			U.mesh(self, U.cyl(pr + 0.5, pr + 0.5, 0.08), Color(0.12, 0.1, 0.1), pos + Vector3(0, 0.0, 0))
 			# A rim of black rocks, so the edge shows even with the camera low behind Max
 			var stones: int = int(pr * 5.0) + 6

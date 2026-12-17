@@ -133,6 +133,81 @@ void fragment() {
 """
 
 
+const LAVA_CODE = """
+shader_type spatial;
+render_mode unshaded;
+""" + NOISE_CODE + """
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = wpos.xz * 0.45;
+	float slow = TIME * 0.05;
+	// two layers of noise sliding past each other make a crawling, cracked crust
+	float a = fbm(p + vec2(slow, -slow * 0.7));
+	float b = fbm(p * 1.9 - vec2(slow * 1.3, slow));
+	float heat = smoothstep(0.32, 0.62, a * 0.6 + b * 0.5);
+	float pulse = 0.85 + 0.15 * sin(TIME * 1.7 + a * 9.0);
+	vec3 crust = vec3(0.16, 0.03, 0.01);
+	vec3 hot = vec3(1.0, 0.36, 0.03);
+	vec3 white = vec3(1.0, 0.86, 0.35);
+	vec3 col = mix(crust, hot, heat);
+	col = mix(col, white, smoothstep(0.75, 1.0, heat) * 0.8);
+	ALBEDO = col * pulse * 1.7;
+}
+"""
+
+static var _lava_mat: ShaderMaterial = null
+
+
+# Glowing lava that slowly crawls, with dark crust and bright cracks.
+static func lava_material() -> ShaderMaterial:
+	if _lava_mat == null:
+		var sh: Shader = Shader.new()
+		sh.code = LAVA_CODE
+		_lava_mat = ShaderMaterial.new()
+		_lava_mat.shader = sh
+	return _lava_mat
+
+
+# White foam churned up behind a moving ship. Stays on the water where it was made.
+static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var blob: SphereMesh = SphereMesh.new()
+	blob.radius = 0.5
+	blob.height = 0.24
+	blob.radial_segments = 8
+	blob.rings = 4
+	p.mesh = blob
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 1.0, 1.0, 0.75)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	p.material_override = m
+	p.amount = 60
+	p.lifetime = 2.6
+	p.local_coords = false
+	p.direction = Vector3(0, 0, 1)
+	p.spread = 35.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.6
+	p.gravity = Vector3.ZERO
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.1, 0.02, 0.4)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
+	var shrink: Curve = Curve.new()
+	shrink.add_point(Vector2(0.0, 0.6))
+	shrink.add_point(Vector2(0.25, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = shrink
+	p.position = pos
+	p.emitting = false
+	parent.add_child(p)
+	return p
+
+
 static func water_material() -> ShaderMaterial:
 	var sh: Shader = Shader.new()
 	sh.code = WATER_CODE

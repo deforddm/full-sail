@@ -9,6 +9,7 @@ var main
 var start_id: String = "cove"
 var boat: Node3D
 var boat_model: Node3D
+var wake: CPUParticles3D
 var camera: Camera3D
 var heading: float = PI
 var speed_now: float = 0.0
@@ -44,6 +45,7 @@ func _ready() -> void:
 	boat = Node3D.new()
 	add_child(boat)
 	boat_model = U.ship(boat)
+	wake = Look.wake(boat, Vector3(0, -0.05, 3.2))
 	boat_model.rotation.y = -PI / 2.0
 	if main.upgrades.has("brigantine"):
 		boat_model.scale = Vector3(1.35, 1.35, 1.35)
@@ -435,6 +437,8 @@ func _physics_process(delta: float) -> void:
 		pos.z = from_center.y
 	boat.position = pos
 	boat_model.position.y = sin(bob * 1.4) * 0.25
+	if wake != null:
+		wake.emitting = absf(speed_now) > 2.0
 	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed
 
 	_update_sea_life(delta, pos, fwd)

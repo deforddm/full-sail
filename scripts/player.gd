@@ -2,6 +2,7 @@ extends CharacterBody3D
 # Captain Max. Keyboard and mouse controls, third-person camera.
 
 const U = preload("res://scripts/util.gd")
+const Look = preload("res://scripts/look.gd")
 const WALK_SPEED = 7.0
 const SPRINT_SPEED = 11.0
 const RIDE_SPEED = 15.0
@@ -28,6 +29,7 @@ var walked: float = 0.0
 var riding: bool = false
 var limbs: Array = []
 var anim_time: float = 0.0
+var dust_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -275,6 +277,12 @@ func _physics_process(delta: float) -> void:
 		if dir.length() > 0.1 and is_on_floor():
 			anim_time += delta * speed / WALK_SPEED
 			U.swing(limbs, anim_time, 0.7)
+			# Little puffs of dust at Max's heels when he runs
+			if speed > WALK_SPEED * 1.2:
+				dust_timer -= delta
+				if dust_timer <= 0.0:
+					dust_timer = 0.3
+					Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), Color(0.93, 0.89, 0.78), 3)
 		else:
 			U.swing(limbs, 0.0, 0.0)
 
