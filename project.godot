@@ -8,7 +8,7 @@ config_version=5
 
 config/name="Full Sail"
 config/description="Captain Max and his dog Biscuit hunt treasure on the tutorial island."
-run/main_scene="res://main.tscn"
+run/main_scene="res://boot.tscn"
 
 [display]
 

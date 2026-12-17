@@ -1,6 +1,6 @@
 """Build FullSail.exe from the Godot 4.7.2 Windows runtime inside Hethra.exe.
 Replaces the embedded pack with one holding this project's files.
-usage: make_windows_build.py <Hethra.exe> <project dir> <out exe>"""
+usage: make_windows_build.py <Hethra.exe> <project dir> <out exe> [<out update pack>]"""
 import struct, sys, os, hashlib
 src, proj, out = sys.argv[1:4]
 data = open(src, 'rb').read()
@@ -17,7 +17,7 @@ for root, dirs, names in os.walk(proj):
     for n in sorted(names):
         full = os.path.join(root, n)
         rel = os.path.relpath(full, proj).replace(os.sep, '/')
-        if rel.startswith('.') or rel.startswith('tools/') or rel.endswith('.md') or rel.endswith('.zip'):
+        if rel.startswith('.') or rel.startswith('tools/') or rel.startswith('update/') or rel.endswith('.md') or rel.endswith('.zip'):
             continue
         files.append((rel, open(full, 'rb').read()))
 files.append(('.godot/global_script_class_cache.cfg', b'list=Array[Dictionary]([])\n'))
@@ -57,4 +57,6 @@ for i in range(nsec):
         done = True
 assert done
 open(out, 'wb').write(exe)
+if len(sys.argv) > 4:
+    open(sys.argv[4], 'wb').write(pck)
 print('wrote', out, len(exe), 'bytes;', len(entries), 'files:', [e[0] for e in entries])

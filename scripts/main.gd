@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.6"
+const VERSION = "9.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1563,6 +1563,12 @@ func file_bug(note: String) -> String:
 	if bug_image != null:
 		bug_image.save_png(base + ".png")
 		bug_image = null
+	# Real games also send the report online, so it arrives whichever PC it was written on.
+	# Tests never send (they use a test save), except with the test hook --sendreport.
+	if save_path == "user://save.json" or OS.get_cmdline_user_args().has("--sendreport"):
+		var updater = get_parent().get_node_or_null("Updater") if get_parent() != null else null
+		if updater != null:
+			updater.send_report(text)
 	return base + ".txt"
 
 
