@@ -20,6 +20,12 @@ var look_timer: float = 0.0
 var anim_time: float = 0.0
 var model: Node3D
 var sign_label: Label3D
+var go_prev: Vector3 = Vector3.ZERO  # for noticing when something blocks the way
+var go_stuck: float = 0.0
+var go_dodge: float = 0.0
+var go_side: float = 1.0
+var go_tries: int = 0
+var go_free: float = 0.0
 
 
 func _ready() -> void:
@@ -67,9 +73,33 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 	if d > 0.01:
 		var dir: Vector3 = to / d
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
-		if d > stop_dist:
+		if d > stop_dist and speed > 0.0:
+			# Blocked by a boulder, tree or rock? Step sideways around it, a little longer each
+			# time it does not work, and try the other side after two goes.
+			var moved: float = Vector2(global_position.x - go_prev.x, global_position.z - go_prev.z).length()
+			if delta > 0.0 and moved < speed * delta * 0.3:
+				go_stuck += delta
+				go_free = 0.0
+			else:
+				go_stuck = maxf(0.0, go_stuck - delta * 2.0)
+				go_free += delta
+				if go_free > 2.5:
+					go_tries = 0
+			if go_stuck > 0.3 and go_dodge <= 0.0:
+				go_tries += 1
+				go_dodge = 0.8 + 0.5 * float(mini(go_tries, 5))
+				if go_tries % 2 == 1:
+					go_side = -go_side
+				go_stuck = 0.0
+			if go_dodge > 0.0:
+				go_dodge -= delta
+				var side: Vector3 = Vector3(-dir.z, 0.0, dir.x) * go_side
+				dir = (side + dir * 0.2).normalized()
 			velocity.x = dir.x * speed
 			velocity.z = dir.z * speed
+		else:
+			go_stuck = 0.0
+	go_prev = global_position
 	return d
 
 
@@ -88,7 +118,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if state == "idle":
-		_go(main.player.global_position, 6.5, 5.0, delta)
+		var gap: float = _go(main.player.global_position, 6.5 if go_tries < 2 else 8.0, 5.0, delta)
+		if gap > 40.0 or (gap > 14.0 and go_tries >= 7):
+			# Hopelessly stuck or left far behind: catch up beside Max
+			global_position = main.player.global_position + Vector3(1.8, 0.5, 1.8)
+			go_tries = 0
+			go_dodge = 0.0
 		look_timer -= delta
 		if look_timer <= 0.0:
 			look_timer = 0.5

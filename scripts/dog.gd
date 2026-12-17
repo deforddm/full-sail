@@ -9,6 +9,8 @@ var go_prev: Vector3 = Vector3.ZERO  # for noticing when something blocks the wa
 var go_stuck: float = 0.0
 var go_dodge: float = 0.0
 var go_side: float = 1.0
+var go_tries: int = 0
+var go_free: float = 0.0
 const BASE_HP = 6
 const GRAVITY = 22.0
 
@@ -274,11 +276,18 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 			var moved: float = Vector2(global_position.x - go_prev.x, global_position.z - go_prev.z).length()
 			if delta > 0.0 and moved < speed * delta * 0.3:
 				go_stuck += delta
+				go_free = 0.0
 			else:
 				go_stuck = maxf(0.0, go_stuck - delta * 2.0)
+				go_free += delta
+				if go_free > 2.5:
+					go_tries = 0
 			if go_stuck > 0.35 and go_dodge <= 0.0:
-				go_dodge = 0.9
-				go_side = -go_side
+				# A little longer each time it does not work; the other side after two goes
+				go_tries += 1
+				go_dodge = 0.6 + 0.45 * float(mini(go_tries, 5))
+				if go_tries % 2 == 1:
+					go_side = -go_side
 				go_stuck = 0.0
 			if go_dodge > 0.0:
 				go_dodge -= delta
