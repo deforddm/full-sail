@@ -1,0 +1,37 @@
+name: Collect bug reports
+# Every hour: fetch the locked bug reports the game posted and keep them on the
+# "reports" branch. They stay locked; only the game's maker can open them.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: collect-reports
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: tools
+      - name: Fetch and store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "report-collector"
+          git config user.email "report-collector@users.noreply.github.com"
+          if git fetch origin reports:reports 2>/dev/null; then
+            git worktree add ../reports reports
+          else
+            git worktree add --orphan -b reports ../reports
+          fi
+          curl -sS --max-time 60 "https://ntfy.sh/fullsail-bugs-3e436bb7b373b0a95572/json?poll=1&since=12h" -o /tmp/messages.jsonl
+          python3 tools/store_reports.py /tmp/messages.jsonl ../reports
+          cd ../reports
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "New reports"
+            git push origin reports
+          fi

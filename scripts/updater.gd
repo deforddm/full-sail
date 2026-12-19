@@ -7,7 +7,18 @@ extends Node
 const HOME = "https://raw.githubusercontent.com/deforddm/full-sail/main/update/"
 
 # Where bug reports are posted. Empty means reports stay on this PC only.
-const REPORT_URL = ""
+const REPORT_URL = "https://ntfy.sh/fullsail-bugs-3e436bb7b373b0a95572"
+# Reports are locked with this public key before they leave the PC, so only the
+# game's maker (who holds the matching private key) can read them.
+const REPORT_KEY = "-----BEGIN PUBLIC KEY-----\n" \
+	+ "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwfqxC1OYbcdfX3udnqDV\n" \
+	+ "8c1yyCoafwRZoTRVPulk3giogOfsqTb4inliDQVNRxo1hJL3vHxQ1nYonY5MA7rB\n" \
+	+ "eyTifsVjz6NBMmzMTKXBVsA5BlylkeX9DDPRnjymkUTsA6Ux34fzEHFTOhzBPvlb\n" \
+	+ "RO7tEOrcfaH5cZW2I2HhSmqTjGaxYqTZiTM2n5Z28RVDGbHYmCwfNvEwEYtM4xWm\n" \
+	+ "xE2b7Emh+soC0h5hZ8XxgnPlbQVd/UOFV/Xe37Ca9VySuK+xXR5Hrooe1GhNyvoR\n" \
+	+ "TCc7T/rmkysTfFUx3TYR9oeQLFgnbZnR/aazwDAtLuNpq2E22o+RKLPYxkyY/geX\n" \
+	+ "gwIDAQAB\n" \
+	+ "-----END PUBLIC KEY-----\n"
 
 var home: String = HOME
 var report_http: HTTPRequest
@@ -51,6 +62,12 @@ func _ready() -> void:
 			running = a.substr(14)
 			forced = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://update"))
+	if args.has("--sendtest"):
+		# test hook: send one test report, print the result, quit
+		var sent: bool = send_report("TEST REPORT from Full Sail " + running + " at " + Time.get_datetime_string_from_system() + "\nThis line checks that reports arrive.\n")
+		print("REPORT test queued ", sent)
+		if not sent:
+			get_tree().quit()
 	if args.has("--noupdate") or (testing and not forced):
 		state = "off"
 		return
@@ -155,9 +172,48 @@ func _tell_game() -> void:
 func send_report(text: String) -> bool:
 	if REPORT_URL == "":
 		return false
-	report_queue.append(text.left(3800))
+	var locked: String = lock_report(text)
+	if locked == "":
+		print("REPORT could not be locked, not sent")
+		return false
+	report_queue.append({"text": text, "locked": locked})
 	_send_next_report()
 	return true
+
+
+# Locks a report: a fresh random AES key scrambles the text, and the AES key itself is
+# locked with the public key. Result: "FS2:<key>:<iv>:<text>", each part base64.
+func lock_report(text: String) -> String:
+	# squeezed first so long reports fit in one message; "FS2" marks squeezed text
+	var tag: String = "FS2:"
+	var data: PackedByteArray = text.left(9000).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
+	if data.size() == 0 or data.size() > 2500:
+		tag = "FS1:"
+		data = text.to_utf8_buffer()
+		if data.size() > 2500:
+			data = data.slice(0, 2500)
+	var pad: int = 16 - (data.size() % 16)
+	for i in range(pad):
+		data.append(pad)
+	var crypto: Crypto = Crypto.new()
+	var key: CryptoKey = CryptoKey.new()
+	if key.load_from_string(REPORT_KEY, true) != OK:
+		return ""
+	var aes_key: PackedByteArray = crypto.generate_random_bytes(32)
+	var iv: PackedByteArray = crypto.generate_random_bytes(16)
+	if aes_key.size() != 32 or iv.size() != 16:
+		return ""
+	var locked_key: PackedByteArray = crypto.encrypt(key, aes_key)
+	if locked_key.size() == 0:
+		return ""
+	var aes: AESContext = AESContext.new()
+	if aes.start(AESContext.MODE_CBC_ENCRYPT, aes_key, iv) != OK:
+		return ""
+	var out: PackedByteArray = aes.update(data)
+	aes.finish()
+	if out.size() != data.size():
+		return ""
+	return tag + Marshalls.raw_to_base64(locked_key) + ":" + Marshalls.raw_to_base64(iv) + ":" + Marshalls.raw_to_base64(out)
 
 
 func _send_next_report() -> void:
@@ -169,10 +225,11 @@ func _send_next_report() -> void:
 		add_child(report_http)
 		report_http.request_completed.connect(_report_done)
 	report_busy = true
-	var body: String = report_queue[0]
-	var err: int = report_http.request(REPORT_URL, PackedStringArray(["Content-Type: text/plain; charset=utf-8", "Title: Full Sail bug report " + running]), HTTPClient.METHOD_POST, body)
+	var body: String = report_queue[0]["locked"]
+	var err: int = report_http.request(REPORT_URL, PackedStringArray(["Content-Type: text/plain; charset=utf-8", "Title: Full Sail report " + running]), HTTPClient.METHOD_POST, body)
 	if err != OK:
 		report_busy = false
+		report_queue.pop_front()
 		print("REPORT could not start, error ", err)
 
 
@@ -180,6 +237,9 @@ func _report_done(result: int, code: int, _headers: PackedStringArray, _body: Pa
 	report_busy = false
 	var ok: bool = result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300
 	print("REPORT sent ", ok, " result ", result, " code ", code)
+	if OS.get_cmdline_user_args().has("--sendtest"):
+		get_tree().quit()
+		return
 	if ok:
 		report_queue.pop_front()
 		_send_next_report()
@@ -189,7 +249,7 @@ func _report_done(result: int, code: int, _headers: PackedStringArray, _body: Pa
 		# keep it for the next start: unsent reports are saved beside the update
 		var f: FileAccess = FileAccess.open("user://update/unsent-" + str(int(Time.get_unix_time_from_system())) + ".txt", FileAccess.WRITE)
 		if f != null:
-			f.store_string(report_queue[0])
+			f.store_string(report_queue[0]["text"])
 			f.close()
 		report_queue.pop_front()
 		_send_next_report()
