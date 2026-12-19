@@ -15,7 +15,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: tools
       - name: Fetch and store
         env:
           GH_TOKEN: ${{ github.token }}
