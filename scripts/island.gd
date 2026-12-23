@@ -514,6 +514,12 @@ func _scatter_decor() -> void:
 			_crystal(pos, size, Color(1.0, 0.9, 0.4), 1.2)
 		elif id == "kraken":
 			_crystal(pos, size, Color(0.6, 0.4, 0.9), 0.8)
+		elif id == "garden":
+			# Everything grows big in the giant's garden
+			if pick < 0.3:
+				_mushroom(pos, size * 4.0, Color(0.9, 0.25, 0.2) if pick < 0.15 else Color(0.95, 0.6, 0.15), 0.0)
+			else:
+				_flower(pos, size * 4.5, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
 		elif id == "jungle" and pick < 0.3:
 			_mushroom(pos, size, Color(0.9, 0.25, 0.2), 0.0)
 		else:

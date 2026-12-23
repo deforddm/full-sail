@@ -664,6 +664,10 @@ func show_menu(text: String) -> void:
 	_render_menu(log_label.text)
 	log_panel.visible = true
 	shade.visible = true
+	# The title screen lets the island show through; other menus stay solid for reading
+	var is_title: bool = text.begins_with("F U L L")
+	shade.color = Color(0.0, 0.02, 0.06, 0.12 if is_title else 0.5)
+	log_panel.add_theme_stylebox_override("panel", _style(Color(INK_SOLID.r, INK_SOLID.g, INK_SOLID.b, 0.62) if is_title else INK_SOLID, GOLD, 20, 3, 22.0))
 	_set_world_text_visible(false)
 	_free_mouse(true)
 
