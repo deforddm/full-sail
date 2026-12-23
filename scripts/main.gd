@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "12.0"
+const VERSION = "12.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1221,7 +1221,7 @@ func can_land(def: Dictionary) -> bool:
 	var need: int = int(def.get("ship", 1))
 	if need >= 3 and not upgrades.has("galleon"):
 		return false
-	if need >= 2 and not upgrades.has("brigantine"):
+	if need >= 2 and not upgrades.has("brigantine") and not upgrades.has("galleon"):
 		return false
 	return true
 
@@ -1387,7 +1387,7 @@ func _tutorial_text() -> String:
 	var left: int = island_total() - island_found()
 	if left <= 0:
 		return "Every treasure on this island is aboard! Press E at SHIP CARGO to set sail."
-	return str(left) + " treasures left on " + str(Data.island(island_id)["name"]) + "."
+	return str(left) + (" treasure left on " if left == 1 else " treasures left on ") + str(Data.island(island_id)["name"]) + "."
 
 
 func _update_tutorial() -> void:

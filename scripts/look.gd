@@ -129,7 +129,7 @@ void fragment() {
 	ALBEDO = col * mix(1.0, 0.3, night);
 	// Glitter: little points of sunlight (or moonlight) that twinkle on the near water
 	float glit = vnoise(p * 5.0 + vec2(t * 0.9, t * 0.6)) * vnoise(p * 7.3 - vec2(t * 0.7, -t * 0.5));
-	EMISSION = vec3(1.0, 0.96, 0.82) * smoothstep(0.4, 0.52, glit) * (1.0 - away) * mix(0.9, 0.35, night);
+	EMISSION = vec3(1.0, 0.96, 0.82) * smoothstep(0.56, 0.7, glit) * (1.0 - smoothstep(20.0, 110.0, length(VERTEX))) * mix(0.45, 0.2, night);
 	ALPHA = clamp(mix(0.55, 0.97, water_depth) + foam, 0.0, 1.0);
 	ROUGHNESS = mix(0.08, 0.3, away);
 	METALLIC = 0.0;

@@ -448,7 +448,7 @@ func _build_island_model(def: Dictionary) -> void:
 		var total: int = def["treasures"].size()
 		var got: int = main.found.get(def["id"], []).size()
 		if main.upgrades.has("spyglass"):
-			title += "\n" + str(total - got) + " treasures left"
+			title += "\n" + str(total - got) + (" treasure left" if total - got == 1 else " treasures left")
 		elif got >= total:
 			title += "\n(all treasure found)"
 	var title_label: Label3D = U.label3d(self, title, center + Vector3(0, 52.0, 0), 128, Color(1.0, 0.95, 0.7))
