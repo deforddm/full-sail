@@ -242,9 +242,9 @@ static func islands() -> Array:
 				["Butterfly Wing Map", Vector3(-40, 0, -14), "mound", false, Color(0.6, 0.8, 1.0), 0, "bottle"],
 			],
 			"creatures": [
-				["crab", Vector3(-12, 0, 31)], ["thorn", Vector3(26, 0, 21)], ["alpha", Vector3(34, 0, 3)],
+				["crab", Vector3(-12, 0, 31)], ["thorn", Vector3(26, 0, 21)], ["gloom", Vector3(34, 0, 3)],
 				["crab", Vector3(8, 0, -7)], ["gloom", Vector3(-22, 0, -23)], ["thorn", Vector3(28, 0, -29)],
-				["alpha", Vector3(-4, 0, -43)], ["thorn", Vector3(5, 0, -44)],
+				["thorn", Vector3(-5, 0, -43)], ["thorn", Vector3(5, 0, -44)], ["wisp", Vector3(-32, 0, 6)],
 			],
 			"signs": [[Vector3(6, 0, 41), "GIANT'S GARDEN\nEverything grows big here.\nThe giant lost a wedding ring.\nBring 5 deckhands to lift it."]],
 			"stone_rings": [Vector3(-34, 0, 8)],
