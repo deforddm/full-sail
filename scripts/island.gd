@@ -29,6 +29,8 @@ var rock_meshes: Array = []
 var pebble_mesh: Mesh
 
 
+var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
+
 func _ready() -> void:
 	radius = def["radius"]
 	rng.seed = def["seed"]
@@ -286,6 +288,11 @@ func _sign(pos: Vector3, text: String) -> void:
 
 # Signs hide when they are right at the camera or would cover the control list.
 func _process(_delta: float) -> void:
+	# Palm crowns nod in the wind
+	var now: float = float(Time.get_ticks_msec()) * 0.001
+	for c in crowns:
+		var ph: float = c[2]
+		c[0].rotation = Vector3(sin(now * 1.1 + ph) * 0.045, c[1], sin(now * 0.8 + ph * 1.7) * 0.04)
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -625,6 +632,7 @@ func _palm(pos: Vector3) -> void:
 	var top: Vector3 = palm_tops[pick]
 	var crown: MeshInstance3D = U.baked(self, palm_crowns[pick], pos + top.rotated(Vector3.UP, deg_to_rad(turn)), Vector3(0, turn, 0))
 	crown.visibility_range_begin = 3.0
+	crowns.append([crown, deg_to_rad(turn), rng.randf_range(0.0, 6.0)])
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = 0.3
 	shape.height = trunk_h

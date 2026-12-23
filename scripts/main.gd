@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.7"
+const VERSION = "9.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -49,6 +49,8 @@ var cloud_mat: StandardMaterial3D
 var star_root: Node3D
 var star_mat: StandardMaterial3D
 var fireflies: CPUParticles3D
+var butterflies: CPUParticles3D
+var title_yaw: float = 0.0
 var gulls: Array = []
 var gull_time: float = 0.0
 var marker: MeshInstance3D
@@ -186,6 +188,7 @@ func _ready() -> void:
 	star_root = star_parts[0]
 	star_mat = star_parts[1]
 	fireflies = Look.fireflies(self)
+	butterflies = Look.butterflies(self)
 	for g in range(5):
 		gulls.append(Look.gull(self))
 
@@ -398,6 +401,15 @@ func _update_look(delta: float) -> void:
 		fireflies.emitting = night_out
 	if night_out and player != null:
 		fireflies.global_position = player.global_position + Vector3(0, 1.6, 0)
+	# Butterflies by day (not on the frozen or stormy islands), and the title view slowly turns
+	if butterflies != null:
+		var sunny: bool = mode == "island" and daylight > 0.7 and rain_amount < 0.2 and island_id != "frost" and island_id != "thunder" and island_id != "ember" and island_id != "kraken"
+		if butterflies.emitting != sunny:
+			butterflies.emitting = sunny
+		if sunny and player != null:
+			butterflies.global_position = player.global_position + Vector3(0, 1.2, 0)
+	if title_open and mode == "island" and player != null:
+		player.yaw += delta * 0.1
 	# Seagulls wheel overhead by day
 	gull_time += delta
 	for i in range(gulls.size()):
@@ -1626,6 +1638,8 @@ func _apply_names(node: Node) -> void:
 func _show_title() -> void:
 	menu_open = true
 	title_open = true
+	if player != null:
+		title_yaw = player.yaw
 	menu_items = []
 	var text: String = "F U L L   S A I L\n\nCaptain Max and Biscuit's Treasure Voyage\n\n\n"
 	if tutorial_step > 0:
@@ -1672,6 +1686,8 @@ func _open_menu() -> void:
 
 
 func _close_menu() -> void:
+	if title_open and player != null and mode == "island":
+		player.yaw = title_yaw  # the title view turned slowly; face the way Max was facing
 	title_open = false
 	if menu_open:
 		menu_open = false

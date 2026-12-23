@@ -30,6 +30,27 @@ float fbm(vec2 p) {
 }
 """
 
+# Grass that sways in the wind: blade tips lean with slow waves that roll across the island.
+const GRASS_CODE = """
+shader_type spatial;
+render_mode cull_back;
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float lift = VERTEX.y;
+	float w = sin(TIME * 1.6 + wp.x * 0.31 + wp.z * 0.23) + 0.45 * sin(TIME * 3.3 + wp.x * 0.83 - wp.z * 0.61);
+	VERTEX.x += w * lift * 0.3;
+	VERTEX.z += w * lift * 0.12;
+	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"""
+
+static var _grass_mat: ShaderMaterial = null
+
 const WATER_CODE = """
 shader_type spatial;
 uniform vec3 shallow : source_color = vec3(0.2, 0.8, 0.78);
@@ -181,12 +202,13 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	blob.rings = 4
 	p.mesh = blob
 	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 1.0, 1.0, 0.75)
+	m.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.disable_fog = true
 	p.material_override = m
-	p.amount = 60
-	p.lifetime = 2.6
+	p.amount = 90
+	p.lifetime = 3.2
 	p.local_coords = false
 	p.direction = Vector3(0, 0, 1)
 	p.spread = 35.0
@@ -257,13 +279,12 @@ static func tufts(parent: Node, spots: Array, color: Color, rng: RandomNumberGen
 				st.set_color(Color(shade, shade, shade))
 				st.add_vertex(corner[0])
 	var blade: ArrayMesh = st.commit()
-	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_BACK
-	m.roughness = 1.0
-	m.metallic_specular = 0.0
-	blade.surface_set_material(0, m)
+	if _grass_mat == null:
+		var sh: Shader = Shader.new()
+		sh.code = GRASS_CODE
+		_grass_mat = ShaderMaterial.new()
+		_grass_mat.shader = sh
+	blade.surface_set_material(0, _grass_mat)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -384,6 +405,49 @@ static func fireflies(parent: Node) -> CPUParticles3D:
 	p.gravity = Vector3.ZERO
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.3
+	p.emitting = false
+	parent.add_child(p)
+	return p
+
+
+# Bright butterflies that flutter around Max on sunny days.
+static func butterflies(parent: Node) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var wing: BoxMesh = BoxMesh.new()
+	wing.size = Vector3(0.24, 0.015, 0.13)
+	p.mesh = wing
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	p.material_override = m
+	var hues: Gradient = Gradient.new()
+	hues.set_color(0, Color(1.0, 0.85, 0.2))
+	hues.set_color(1, Color(0.4, 0.75, 1.0))
+	hues.add_point(0.35, Color(1.0, 0.45, 0.7))
+	hues.add_point(0.7, Color(1.0, 1.0, 1.0))
+	p.color_initial_ramp = hues
+	p.amount = 16
+	p.lifetime = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(15.0, 0.8, 15.0)
+	p.direction = Vector3(1, 0.2, 0)
+	p.spread = 180.0
+	p.flatness = 0.8
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.5
+	p.gravity = Vector3.ZERO
+	p.angular_velocity_min = -220.0
+	p.angular_velocity_max = 220.0
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.2
+	var fade: Curve = Curve.new()
+	fade.add_point(Vector2(0.0, 0.0))
+	fade.add_point(Vector2(0.08, 1.0))
+	fade.add_point(Vector2(0.92, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = fade
+	p.local_coords = false
 	p.emitting = false
 	parent.add_child(p)
 	return p
