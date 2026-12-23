@@ -197,7 +197,7 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	var blob: SphereMesh = SphereMesh.new()
 	blob.radius = 0.5
-	blob.height = 0.24
+	blob.height = 0.14
 	blob.radial_segments = 8
 	blob.rings = 4
 	p.mesh = blob
@@ -207,18 +207,19 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_fog = true
 	p.material_override = m
-	p.amount = 90
-	p.lifetime = 3.2
+	p.amount = 150
+	p.lifetime = 3.4
 	p.local_coords = false
 	p.direction = Vector3(0, 0, 1)
-	p.spread = 35.0
-	p.initial_velocity_min = 0.4
-	p.initial_velocity_max = 1.6
+	p.spread = 75.0
+	p.flatness = 1.0
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 2.6
 	p.gravity = Vector3.ZERO
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(1.1, 0.02, 0.4)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.3
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.9
 	var shrink: Curve = Curve.new()
 	shrink.add_point(Vector2(0.0, 0.6))
 	shrink.add_point(Vector2(0.25, 1.0))

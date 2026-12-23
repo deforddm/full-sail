@@ -768,8 +768,11 @@ func _render_menu(text: String) -> void:
 		title = title.substr(0, cut).strip_edges()
 		if note.begins_with("(") and note.ends_with(")"):
 			note = note.substr(1, note.length() - 2)
-	var title_label: Label = _text(int(round(32.0 * maxf(k, 0.8))), GOLD, true)
-	title_label.add_theme_constant_override("outline_size", 6)
+	var title_size: int = int(round(32.0 * maxf(k, 0.8)))
+	if title.begins_with("F U L L"):
+		title_size = 60  # the game's name on the title screen
+	var title_label: Label = _text(title_size, GOLD, true)
+	title_label.add_theme_constant_override("outline_size", 12 if title_size >= 60 else 6)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.text = title
 	menu_box.add_child(title_label)

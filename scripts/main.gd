@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "9.8"
+const VERSION = "9.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -410,6 +410,17 @@ func _update_look(delta: float) -> void:
 			butterflies.global_position = player.global_position + Vector3(0, 1.2, 0)
 	if title_open and mode == "island" and player != null:
 		player.yaw += delta * 0.1
+	# Far-away things go softly out of focus on the best graphics setting, like a tiny model world
+	if player != null and player.camera != null:
+		if gfx != 0 and player.camera.attributes == null:
+			var lens: CameraAttributesPractical = CameraAttributesPractical.new()
+			lens.dof_blur_far_enabled = true
+			lens.dof_blur_far_distance = 42.0
+			lens.dof_blur_far_transition = 50.0
+			lens.dof_blur_amount = 0.055
+			player.camera.attributes = lens
+		elif gfx == 0 and player.camera.attributes != null:
+			player.camera.attributes = null
 	# Seagulls wheel overhead by day
 	gull_time += delta
 	for i in range(gulls.size()):
