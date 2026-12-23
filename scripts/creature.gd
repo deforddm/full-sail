@@ -109,6 +109,22 @@ func _ready() -> void:
 		U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 0.95, 0.3), Vector3(0.4, 1.05, 0.1), Vector3(0, 0, -25), 2.0)
 		big = 2.2
 		model.scale = Vector3(2.2, 2.2, 2.2)
+	elif kind == "drake":
+		# The Lava Drake of Dragonspine Isle: a small dragon with a hot temper
+		hp = 110
+		speed = 6.5
+		damage = 2
+		hit_range = 3.2
+		stop_range = 2.4
+		_build_drake()
+		big = 2.6
+		model.scale = Vector3(2.6, 2.6, 2.6)
+		var heat: OmniLight3D = OmniLight3D.new()
+		heat.light_color = Color(1.0, 0.45, 0.15)
+		heat.light_energy = 2.5
+		heat.omni_range = 10.0
+		heat.position.y = 2.5
+		add_child(heat)
 	elif kind == "queen":
 		# The Bumble Queen of the Giant's Garden: a huge striped bee with a crown
 		hp = 70
@@ -243,6 +259,36 @@ func _build_crab(red: Color = Color(0.9, 0.25, 0.15)) -> void:
 	_p(U.box(Vector3(0.22, 0.04, 0.05)), Color(0.2, 0.05, 0.05), Vector3(0, 0.5, -0.6))
 
 
+func _build_drake() -> void:
+	var red: Color = Color(0.78, 0.16, 0.1)
+	var belly: Color = Color(1.0, 0.72, 0.25)
+	var dark: Color = Color(0.3, 0.07, 0.07)
+	# Body, belly, neck and head (facing -z)
+	_p(U.sphere(0.55), red, Vector3(0, 0.75, 0.15), Vector3.ZERO, Vector3(1.0, 0.9, 1.4))
+	_p(U.sphere(0.45), belly, Vector3(0, 0.6, 0.1), Vector3.ZERO, Vector3(0.85, 0.7, 1.25))
+	_p(U.sphere(0.3), red, Vector3(0, 1.05, -0.5), Vector3.ZERO, Vector3(0.9, 1.2, 0.9))
+	_p(U.sphere(0.34), red, Vector3(0, 1.35, -0.8), Vector3.ZERO, Vector3(0.95, 0.85, 1.2))
+	_p(U.sphere(0.22), red, Vector3(0, 1.27, -1.12), Vector3.ZERO, Vector3(0.9, 0.7, 1.1))
+	_eyes(Vector3(0, 1.45, -1.02), 0.16, 0.09, Color(1.0, 0.85, 0.1), 2.0, 1.0)
+	for side in [-1.0, 1.0]:
+		# nostril glow, horns, wings, legs
+		_p(U.sphere(0.04), Color(1.0, 0.6, 0.1), Vector3(0.07 * side, 1.3, -1.33), Vector3.ZERO, Vector3.ONE, 3.0)
+		_p(U.cyl_low(0.0, 0.07, 0.4, 6), Color(0.95, 0.9, 0.75), Vector3(0.17 * side, 1.68, -0.62), Vector3(-35, 0, -12.0 * side))
+		_p(U.box(Vector3(0.9, 0.05, 0.6)), dark, Vector3(0.75 * side, 1.35, 0.2), Vector3(0, 0, 32.0 * side))
+		_p(U.box(Vector3(0.6, 0.05, 0.45)), red, Vector3(1.35 * side, 1.62, 0.3), Vector3(0, 0, 8.0 * side))
+		for leg in [-0.25, 0.5]:
+			_p(U.cyl_low(0.1, 0.13, 0.5, 6), red, Vector3(0.38 * side, 0.26, float(leg)))
+			_p(U.sphere(0.14), dark, Vector3(0.38 * side, 0.06, float(leg) - 0.06), Vector3.ZERO, Vector3(1.0, 0.5, 1.4))
+	# Tail, getting thinner, and a row of back spikes
+	for k in range(5):
+		var f: float = float(k)
+		_p(U.sphere(0.3 - f * 0.045), red, Vector3(0, 0.62 - f * 0.07, 0.85 + f * 0.32))
+	_p(U.cyl_low(0.0, 0.12, 0.35, 5), belly, Vector3(0, 0.3, 2.35), Vector3(90, 0, 0), Vector3.ONE, 1.0)
+	for k in range(6):
+		var z: float = -0.45 + float(k) * 0.3
+		_p(U.cyl_low(0.0, 0.07, 0.24, 5), belly, Vector3(0, 1.28 - absf(z) * 0.25, z + 0.1))
+
+
 func _build_bee() -> void:
 	var yellow: Color = Color(1.0, 0.8, 0.12)
 	var dark: Color = Color(0.13, 0.1, 0.08)
@@ -364,6 +410,8 @@ func display_name() -> String:
 		return "the Star Guardian"
 	if kind == "queen":
 		return "the Bumble Queen"
+	if kind == "drake":
+		return "the Lava Drake"
 	if kind == "wisp":
 		return "Marsh Wisp"
 	return "Gloomspike"
@@ -372,7 +420,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake":
 		return true
 	return main.is_night
 

@@ -21,6 +21,8 @@ static func upgrades() -> Array:
 		["feather", "Golden hat feather", 200, "A grand golden feather for Max's hat. Just for show!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 		["galleon", "The mighty Galleon", 400, "The greatest ship afloat. Only it can reach Kraken's Rest"],
+		["keel", "Galleon: ironwood keel", 280, "Holds the Galleon steady in giant waves. Needed to cross the Storm Wall"],
+		["stormsails", "Galleon: storm sails", 280, "Sails no storm can tear. With the ironwood keel, the Galleon can cross the Storm Wall into the Far Sea"],
 	]
 
 
@@ -252,6 +254,59 @@ static func islands() -> Array:
 		},
 		final_island(),
 		secret_island(),
+		# The Far Sea: beyond the Storm Wall. Only the Galleon with an ironwood keel and storm sails gets there.
+		{
+			"id": "dragon", "name": "Dragonspine Isle", "sea_pos": Vector2(560, -560), "radius": 66.0,
+			"locked": false, "ship": 3, "far": true, "seed": 9191, "trees": 10, "rocks": 60, "bushes": 8, "shells": 60,
+			"sand": Color(0.27, 0.22, 0.22), "grass": Color(0.5, 0.22, 0.14), "leaf": Color(0.95, 0.5, 0.1),
+			"lava": [
+				[Vector3(-18, 0, 22), 3.5], [Vector3(16, 0, 10), 4.0], [Vector3(-30, 0, -8), 4.0],
+				[Vector3(26, 0, -22), 4.5], [Vector3(-10, 0, -30), 3.5], [Vector3(12, 0, -40), 3.0],
+			],
+			"treasures": [
+				["Dragon Scale Shield", Vector3(-10, 0, 36), "none", false, Color(0.9, 0.2, 0.15)],
+				["Ember Pearl", Vector3(28, 0, 24), "mound", false, Color(1.0, 0.5, 0.2)],
+				["Obsidian Dagger", Vector3(-36, 0, 6), "boulder", false, Color(0.3, 0.25, 0.4)],
+				["Firefly Lantern", Vector3(38, 0, -4), "none", true, Color(1.0, 0.9, 0.4)],
+				["Drake Rider's Horn", Vector3(-22, 0, -22), "mound", false, Color(0.95, 0.85, 0.6)],
+				["Molten Gold Goblet", Vector3(34, 0, -34), "boulder", false, Color(1.0, 0.75, 0.1)],
+				["Dragon King's Crown", Vector3(-38, 0, -30), "mound", false, Color(1.0, 0.8, 0.2)],
+				["The Dragon's Hoard Chest", Vector3(0, 0, -52), "none", false, Color(1.0, 0.8, 0.1), 6],
+				["Sleeping Dragon Egg", Vector3(-44, 0, -12), "mound", false, Color(0.9, 0.3, 0.2), 0, "bottle"],
+			],
+			"creatures": [
+				["ember", Vector3(-8, 0, 33)], ["ember", Vector3(30, 0, 21)], ["thorn", Vector3(-34, 0, 9)],
+				["ember", Vector3(36, 0, -1)], ["storm", Vector3(-20, 0, -19)], ["ember", Vector3(32, 0, -31)],
+				["thorn", Vector3(-36, 0, -27)], ["ember", Vector3(-10, 0, -44)], ["drake", Vector3(2, 0, -46)],
+			],
+			"signs": [[Vector3(6, 0, 44), "DRAGONSPINE ISLE\nThe Lava Drake sleeps on\na dragon's hoard.\nKeep out of the lava.\nBring 6 deckhands for the chest."]],
+			"stone_rings": [Vector3(38, 0, -4)],
+			"recruits": [],
+		},
+		{
+			"id": "sky", "name": "Skyreach Isle", "sea_pos": Vector2(-640, 480), "radius": 64.0,
+			"locked": false, "ship": 3, "far": true, "seed": 5151, "trees": 26, "rocks": 26, "bushes": 30, "shells": 70,
+			"sand": Color(0.96, 0.95, 1.0), "grass": Color(0.72, 0.86, 0.98), "leaf": Color(1.0, 0.88, 0.45),
+			"treasures": [
+				["Cloud Shepherd's Flute", Vector3(-12, 0, 34), "none", false, Color(0.9, 0.95, 1.0)],
+				["Rainbow Ribbon", Vector3(26, 0, 22), "mound", false, Color(1.0, 0.5, 0.8)],
+				["Moonbeam Mirror", Vector3(-34, 0, 6), "none", true, Color(0.8, 0.9, 1.0)],
+				["Sky Whale Tooth", Vector3(36, 0, -2), "boulder", false, Color(0.95, 0.95, 0.9)],
+				["Wind Giant's Earring", Vector3(-24, 0, -24), "mound", false, Color(1.0, 0.85, 0.3)],
+				["Starlight Hourglass", Vector3(22, 0, -34), "none", true, Color(0.7, 0.8, 1.0)],
+				["Golden Kite Charm", Vector3(-40, 0, -26), "boulder", false, Color(1.0, 0.8, 0.2)],
+				["The Sky Queen's Tiara", Vector3(0, 0, -50), "mound", false, Color(0.85, 0.95, 1.0), 6],
+				["Thundercloud Jar", Vector3(40, 0, -22), "mound", false, Color(0.6, 0.6, 0.9), 0, "bottle"],
+			],
+			"creatures": [
+				["wisp", Vector3(-10, 0, 31)], ["storm", Vector3(28, 0, 19)], ["wisp", Vector3(-32, 0, 3)],
+				["storm", Vector3(34, 0, 1)], ["gloom", Vector3(-22, 0, -21)], ["wisp", Vector3(20, 0, -31)],
+				["storm", Vector3(-38, 0, -23)], ["storm", Vector3(-6, 0, -45)], ["storm", Vector3(6, 0, -46)],
+			],
+			"signs": [[Vector3(6, 0, 42), "SKYREACH ISLE\nSo high the clouds\ncome down to rest.\nTwo treasures show only at night.\nBring 6 deckhands for the tiara."]],
+			"stone_rings": [Vector3(-34, 0, 6), Vector3(22, 0, -34)],
+			"recruits": [],
+		},
 	]
 
 
@@ -318,6 +373,24 @@ static func island(island_id: String) -> Dictionary:
 static func lore(treasure_name: String) -> String:
 	var lines: Dictionary = {
 		"Brass Ship Bell": "It still rings when the tide comes in.",
+		"Dragon Scale Shield": "Still warm. Dragons never really cool down.",
+		"Ember Pearl": "It glows like a tiny sunset.",
+		"Obsidian Dagger": "Black glass, made in a volcano.",
+		"Firefly Lantern": "The fireflies come and go as they please.",
+		"Drake Rider's Horn": "Blow it and something far away answers.",
+		"Molten Gold Goblet": "The gold never quite stopped flowing.",
+		"Dragon King's Crown": "It has scorch marks on the inside.",
+		"The Dragon's Hoard Chest": "A dragon sat on this for five hundred years.",
+		"Sleeping Dragon Egg": "Shh. Keep it somewhere warm.",
+		"Cloud Shepherd's Flute": "Play it and the clouds follow you.",
+		"Rainbow Ribbon": "Cut from the end of a real rainbow.",
+		"Moonbeam Mirror": "It only shows your face by moonlight.",
+		"Sky Whale Tooth": "Sky whales swim through the clouds at night.",
+		"Wind Giant's Earring": "It whistles when the wind blows.",
+		"Starlight Hourglass": "The sand inside falls up.",
+		"Golden Kite Charm": "It tugs upward on windy days.",
+		"The Sky Queen's Tiara": "Light as a cloud, but it takes six to carry it.",
+		"Thundercloud Jar": "Do not open it indoors.",
 		"Giant's Golden Goblet": "To a giant it was only an egg cup.",
 		"Honeybee Queen's Crown": "It still smells of honey.",
 		"Moonflower Lantern": "It opens its petals when the moon is up.",

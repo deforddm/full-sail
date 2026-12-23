@@ -405,7 +405,7 @@ func _scatter_grass() -> void:
 # Leafy ferns under the trees.
 func _scatter_ferns() -> void:
 	var id: String = def["id"]
-	if id == "frost" or id == "ember" or id == "thunder":
+	if id == "frost" or id == "ember" or id == "thunder" or id == "dragon":
 		return
 	var frng: RandomNumberGenerator = RandomNumberGenerator.new()
 	frng.seed = int(def["seed"]) + 1300
@@ -433,8 +433,10 @@ func _build_far() -> void:
 	var frng: RandomNumberGenerator = RandomNumberGenerator.new()
 	frng.seed = int(def["seed"]) + 2100
 	var stone: Color = Color(0.45, 0.44, 0.48)
-	if def["id"] == "ember" or def["id"] == "thunder":
+	if def["id"] == "ember" or def["id"] == "thunder" or def["id"] == "dragon":
 		stone = Color(0.2, 0.18, 0.2)
+	elif def["id"] == "sky":
+		stone = Color(0.92, 0.94, 1.0)
 	elif def["id"] == "frost":
 		stone = Color(0.78, 0.86, 0.95)
 	var parts: Array = []
@@ -514,6 +516,13 @@ func _scatter_decor() -> void:
 			_crystal(pos, size, Color(1.0, 0.9, 0.4), 1.2)
 		elif id == "kraken":
 			_crystal(pos, size, Color(0.6, 0.4, 0.9), 0.8)
+		elif id == "dragon":
+			_crystal(pos, size * 1.4, Color(1.0, 0.35, 0.05), 1.0)
+		elif id == "sky":
+			if pick < 0.5:
+				_crystal(pos, size * 1.2, Color(0.8, 0.95, 1.0), 1.0)
+			else:
+				_mushroom(pos, size * 1.6, Color(1.0, 0.9, 0.5), 1.2)
 		elif id == "garden":
 			# Everything grows big in the giant's garden
 			if pick < 0.3:

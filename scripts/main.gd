@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "10.2"
+const VERSION = "11.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -403,7 +403,7 @@ func _update_look(delta: float) -> void:
 		fireflies.global_position = player.global_position + Vector3(0, 1.6, 0)
 	# Butterflies by day (not on the frozen or stormy islands), and the title view slowly turns
 	if butterflies != null:
-		var sunny: bool = mode == "island" and daylight > 0.7 and rain_amount < 0.2 and island_id != "frost" and island_id != "thunder" and island_id != "ember" and island_id != "kraken"
+		var sunny: bool = mode == "island" and daylight > 0.7 and rain_amount < 0.2 and island_id != "frost" and island_id != "thunder" and island_id != "ember" and island_id != "kraken" and island_id != "dragon"
 		if butterflies.emitting != sunny:
 			butterflies.emitting = sunny
 		if sunny and player != null:
@@ -1045,7 +1045,7 @@ func _check_badges() -> void:
 		_badge("Star Seeker")
 	var all_count: int = 0
 	for def in Data.islands():
-		if not def.has("secret"):
+		if not def.has("secret") and not def.has("far"):
 			all_count += def["treasures"].size()
 		if found.get(def["id"], []).size() >= def["treasures"].size():
 			_badge("Island Master")
@@ -1169,8 +1169,15 @@ func _update_crew(delta: float) -> void:
 				hud.message("Pepper's stew has Biscuit back on his paws!", 3.0)
 
 
+# The Far Sea lies beyond the Storm Wall: only the Galleon with both storm upgrades gets through.
+func far_ready() -> bool:
+	return upgrades.has("galleon") and upgrades.has("keel") and upgrades.has("stormsails")
+
+
 func can_land(def: Dictionary) -> bool:
 	if def["locked"]:
+		return false
+	if def.has("far") and not far_ready():
 		return false
 	var need: int = int(def.get("ship", 1))
 	if need >= 3 and not upgrades.has("galleon"):
@@ -1187,6 +1194,8 @@ func open_islands() -> Array:
 			continue
 		if def.has("secret") and not has_crown():
 			continue
+		if def.has("far") and not upgrades.has("galleon"):
+			continue  # the Far Sea stays a mystery until Max owns the Galleon
 		result.append(def)
 	return result
 
@@ -1659,6 +1668,8 @@ func _show_title() -> void:
 		for def in Data.islands():
 			if def.has("secret") and not has_crown():
 				continue
+			if def.has("far") and not upgrades.has("galleon"):
+				continue
 			all_count += def["treasures"].size()
 			have += found.get(def["id"], []).size()
 		text += "Welcome back! Rank: " + rank_name(have) + ".  Treasure found: " + str(have) + " of " + str(all_count) + "\n\n"
@@ -1742,6 +1753,8 @@ func _refresh_menu() -> void:
 			continue
 		if up[0] == "galleon" and (not upgrades.has("brigantine") or menu_sold.has("brigantine")):
 			continue
+		if (up[0] == "keel" or up[0] == "stormsails") and (not upgrades.has("galleon") or menu_sold.has("galleon")):
+			continue  # Galleon parts only show once Max sails the Galleon
 		if menu_items.size() >= 9:
 			more_later += 1
 			continue
@@ -2045,6 +2058,8 @@ func guardian_of(target):
 		want = "starboss"
 	elif target.tname == "The Giant's Wedding Ring":
 		want = "queen"
+	elif target.tname == "The Dragon's Hoard Chest":
+		want = "drake"
 	if want == "":
 		return null
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -2367,7 +2382,7 @@ func _zoo() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss", "queen"]]
+	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss", "queen", "drake"]]
 	for r in range(rows.size()):
 		var made: Array = []
 		var gap: float = 2.7 if r == 0 else 7.5
@@ -2825,7 +2840,7 @@ func _selftest() -> void:
 		for row in def["treasures"]:
 			if Data.lore(row[0]) != "":
 				with_lore += 1
-	print("SELFTEST treasure lore lines ", with_lore, " of 85")
+	print("SELFTEST treasure lore lines ", with_lore, " of 103")
 	gentle = true
 	player.invuln = 0.0
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))

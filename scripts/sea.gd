@@ -29,6 +29,10 @@ var gates: Array = []  # race gates, in order; gate 0 is the start
 var race_next: int = -1  # next gate to sail through, or -1 when no race is on
 var race_time: float = 0.0
 const RACE_LIMIT = 100.0
+const WALL = 560.0  # how far the home sea reaches; the Storm Wall stands just outside
+const FAR_EDGE = 1000.0  # the outer edge of the Far Sea
+var wall_bolts: Array = []
+var wall_told: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -71,10 +75,79 @@ func _ready() -> void:
 		if _clear_of_islands(pos, 25.0):
 			var crate: MeshInstance3D = U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), pos, Vector3(10, 30, 8))
 			crates.append(crate)
+	# Crates drift in the Far Sea too
+	for i in range(8):
+		var fa: float = rng.randf_range(0.0, TAU)
+		var fd: float = rng.randf_range(640.0, 940.0)
+		var fpos: Vector3 = Vector3(cos(fa) * fd, 0, sin(fa) * fd)
+		if _clear_of_islands(fpos, 25.0):
+			crates.append(U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), fpos, Vector3(10, 30, 8)))
+	_add_storm_wall()
+	if OS.get_cmdline_user_args().has("--far"):
+		# test hook: start just inside the Storm Wall, pointing out to the Far Sea
+		boat.position = Vector3(0, 0, 500)
+		heading = PI
+		boat.rotation.y = heading
 	_add_sea_life()
 	_add_bottles()
 	_add_sunk()
 	_add_race()
+
+
+# The Storm Wall: a ring of dark thunderclouds around the home sea. Beyond it lies the Far Sea.
+func _add_storm_wall() -> void:
+	var wrng: RandomNumberGenerator = RandomNumberGenerator.new()
+	wrng.seed = 2468
+	var parts: Array = []
+	var lump: SphereMesh = U.ball(1.0, 8)
+	for i in range(44):
+		var a: float = TAU * float(i) / 44.0
+		var c: Vector3 = Vector3(cos(a), 0, sin(a)) * (WALL + 45.0 + wrng.randf_range(-12.0, 12.0))
+		for k in range(3):
+			var size: float = wrng.randf_range(26.0, 40.0)
+			var at: Vector3 = c + Vector3(wrng.randf_range(-16.0, 16.0), 22.0 + float(k) * 20.0 + wrng.randf_range(-5.0, 5.0), wrng.randf_range(-16.0, 16.0))
+			var tone: float = wrng.randf_range(0.2, 0.32)
+			parts.append([lump, Color(tone, tone + 0.02, tone + 0.07), U.xf(at, Vector3.ZERO, Vector3(size, size * 0.62, size))])
+	var wall: MeshInstance3D = U.baked(self, U.merge(parts))
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Lightning flickers inside the clouds
+	for i in range(6):
+		var a2: float = TAU * float(i) / 6.0 + 0.3
+		var bolt: OmniLight3D = OmniLight3D.new()
+		bolt.light_color = Color(0.75, 0.85, 1.0)
+		bolt.omni_range = 120.0
+		bolt.light_energy = 0.0
+		bolt.position = Vector3(cos(a2), 0, sin(a2)) * (WALL + 45.0) + Vector3(0, 30, 0)
+		add_child(bolt)
+		wall_bolts.append(bolt)
+
+
+# Flickers the Storm Wall's lightning, turns back ships that are not strong enough, and
+# cheers the first time the Galleon breaks through.
+func _update_storm_wall(delta: float, pos: Vector3) -> Vector3:
+	for i in range(wall_bolts.size()):
+		var flicker: float = sin(bob * (5.0 + float(i)) + float(i) * 2.0) * sin(bob * 0.7 + float(i) * 1.3)
+		wall_bolts[i].light_energy = 14.0 if flicker > 0.93 else 0.0
+	wall_told = maxf(0.0, wall_told - delta)
+	var flat: Vector2 = Vector2(pos.x, pos.z)
+	var reach: float = FAR_EDGE if main.far_ready() else WALL
+	if flat.length() > reach:
+		flat = flat.normalized() * reach
+		pos.x = flat.x
+		pos.z = flat.y
+	if not main.far_ready():
+		if flat.length() > WALL - 25.0 and wall_told <= 0.0:
+			wall_told = 12.0
+			if main.upgrades.has("galleon"):
+				main.hud.message("The Storm Wall! Giant waves turn the ship back. The Galleon needs an ironwood keel and storm sails to cross. Both are in the ship menu.", 9.0)
+			else:
+				main.hud.message("The Storm Wall! Giant waves turn the ship back. Only the mightiest ship could ever cross it.", 7.0)
+	elif flat.length() > WALL + 10.0 and not main.tips.has("far_seen"):
+		main.tips["far_seen"] = true
+		main.hud.message("THE GALLEON BREAKS THROUGH THE STORM WALL! Welcome to the Far Sea, Captain Max. New islands are out here!", 10.0)
+		main.sfx.play("fanfare")
+		main.save_game()
+	return pos
 
 
 # A race course of orange gates. Sail through the start gate to begin.
@@ -430,11 +503,7 @@ func _physics_process(delta: float) -> void:
 				heading = lerp_angle(heading, atan2(-tangent.x, -tangent.y), minf(1.0, 2.5 * delta))
 		if d < r + 30.0:
 			near = def
-	var from_center: Vector2 = Vector2(pos.x, pos.z)
-	if from_center.length() > 560.0:
-		from_center = from_center.normalized() * 560.0
-		pos.x = from_center.x
-		pos.z = from_center.y
+	pos = _update_storm_wall(delta, pos)
 	boat.position = pos
 	boat_model.position.y = sin(bob * 1.4) * 0.25
 	if wake != null:
@@ -493,7 +562,10 @@ func chart_text() -> String:
 	var text: String = ""
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	var suggested: bool = false
+	var out_far: bool = Vector2(boat.position.x, boat.position.z).length() > WALL
 	for def in main.open_islands():
+		if def.has("far") != out_far:
+			continue  # the chart shows the islands on this side of the Storm Wall
 		var sp: Vector2 = def["sea_pos"]
 		var to: Vector2 = Vector2(sp.x - boat.position.x, sp.y - boat.position.z)
 		var dist: float = maxf(0.0, to.length() - float(def["radius"]))
@@ -516,7 +588,14 @@ func chart_text() -> String:
 			# Points a new captain at the first island that still has treasure
 			suggested = true
 			text += "  <- a good next stop"
-	if gates.size() > 0:
+	var wall_dist: int = int(absf(WALL - Vector2(boat.position.x, boat.position.z).length()))
+	if out_far:
+		text += "\nThe Storm Wall and home: " + str(wall_dist) + " m " + _where(Vector2(-boat.position.x, -boat.position.z), fwd)
+	elif main.far_ready():
+		text += "\nThe Far Sea: through the Storm Wall, " + str(wall_dist) + " m " + _where(Vector2(boat.position.x, boat.position.z), fwd)
+	elif main.upgrades.has("galleon"):
+		text += "\nThe Storm Wall: the Galleon needs an ironwood keel and storm sails"
+	if gates.size() > 0 and not out_far:
 		if race_next >= 0:
 			text += "\nRace gate " + str(race_next) + "/" + str(gates.size() - 1) + ": " + str(int(RACE_LIMIT - race_time)) + " s, " + _where(Vector2(gates[race_next].position.x - boat.position.x, gates[race_next].position.z - boat.position.z), fwd)
 		else:
