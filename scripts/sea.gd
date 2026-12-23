@@ -591,9 +591,9 @@ func chart_text() -> String:
 			text += "  <- a good next stop"
 	var wall_dist: int = int(absf(WALL - Vector2(boat.position.x, boat.position.z).length()))
 	if out_far:
-		text += "\nThe Storm Wall and home: " + str(wall_dist) + " m " + _where(Vector2(-boat.position.x, -boat.position.z), fwd)
+		text += "\nThe Storm Wall, " + str(wall_dist) + " m away. Home: " + _where(Vector2(-boat.position.x, -boat.position.z), fwd)
 	elif main.far_ready():
-		text += "\nThe Far Sea: through the Storm Wall, " + str(wall_dist) + " m " + _where(Vector2(boat.position.x, boat.position.z), fwd)
+		text += "\nThe Far Sea lies through the Storm Wall, " + str(wall_dist) + " m away"
 	elif main.upgrades.has("galleon"):
 		text += "\nThe Storm Wall: the Galleon needs an ironwood keel and storm sails"
 	if gates.size() > 0 and not out_far:
