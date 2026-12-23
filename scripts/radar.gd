@@ -33,7 +33,7 @@ func _draw() -> void:
 			if node.alive and node.kind == "goldbug":
 				draw_circle(at, 4.5, Color(0.2, 0.15, 0.0))
 				draw_circle(at, 3.0, Color(1.0, 0.6, 0.0))
-			elif node.alive and (node.kind == "boss" or node.kind == "alpha" or node.kind == "stormking" or node.kind == "starboss"):
+			elif node.alive and (node.kind == "boss" or node.kind == "alpha" or node.kind == "stormking" or node.kind == "starboss" or node.kind == "queen"):
 				# The island's boss: a big red dot with a gold ring
 				draw_circle(at, 7.5, Color(1.0, 0.85, 0.1))
 				draw_circle(at, 5.5, Color(0.9, 0.1, 0.1))

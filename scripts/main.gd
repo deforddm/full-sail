@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "10.1"
+const VERSION = "10.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2043,6 +2043,8 @@ func guardian_of(target):
 		want = "stormking"
 	elif target.tname == "The Sleeping Sun":
 		want = "starboss"
+	elif target.tname == "The Giant's Wedding Ring":
+		want = "queen"
 	if want == "":
 		return null
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -2365,7 +2367,7 @@ func _zoo() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"]]
+	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss", "queen"]]
 	for r in range(rows.size()):
 		var made: Array = []
 		var gap: float = 2.7 if r == 0 else 7.5

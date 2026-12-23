@@ -244,9 +244,9 @@ static func islands() -> Array:
 			"creatures": [
 				["crab", Vector3(-12, 0, 31)], ["thorn", Vector3(26, 0, 21)], ["gloom", Vector3(34, 0, 3)],
 				["crab", Vector3(8, 0, -7)], ["gloom", Vector3(-22, 0, -23)], ["thorn", Vector3(28, 0, -29)],
-				["thorn", Vector3(-5, 0, -43)], ["thorn", Vector3(5, 0, -44)], ["wisp", Vector3(-32, 0, 6)],
+				["thorn", Vector3(-9, 0, -36)], ["queen", Vector3(2, 0, -42)], ["wisp", Vector3(-32, 0, 6)],
 			],
-			"signs": [[Vector3(6, 0, 41), "GIANT'S GARDEN\nEverything grows big here.\nThe giant lost a wedding ring.\nBring 5 deckhands to lift it."]],
+			"signs": [[Vector3(6, 0, 41), "GIANT'S GARDEN\nEverything grows big here.\nThe Bumble Queen guards\nthe giant's wedding ring.\nBring 5 deckhands to lift it."]],
 			"stone_rings": [Vector3(-34, 0, 8)],
 			"recruits": [],
 		},

@@ -109,6 +109,16 @@ func _ready() -> void:
 		U.mesh(model, U.cyl(0.0, 0.1, 0.5), Color(1.0, 0.95, 0.3), Vector3(0.4, 1.05, 0.1), Vector3(0, 0, -25), 2.0)
 		big = 2.2
 		model.scale = Vector3(2.2, 2.2, 2.2)
+	elif kind == "queen":
+		# The Bumble Queen of the Giant's Garden: a huge striped bee with a crown
+		hp = 70
+		speed = 6.0
+		damage = 2
+		hit_range = 3.0
+		stop_range = 2.3
+		_build_bee()
+		big = 2.4
+		model.scale = Vector3(2.4, 2.4, 2.4)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
 		hp = 90
@@ -233,6 +243,32 @@ func _build_crab(red: Color = Color(0.9, 0.25, 0.15)) -> void:
 	_p(U.box(Vector3(0.22, 0.04, 0.05)), Color(0.2, 0.05, 0.05), Vector3(0, 0.5, -0.6))
 
 
+func _build_bee() -> void:
+	var yellow: Color = Color(1.0, 0.8, 0.12)
+	var dark: Color = Color(0.13, 0.1, 0.08)
+	var gold: Color = Color(1.0, 0.85, 0.3)
+	# Fat striped body, head in front (toward -z)
+	_p(U.sphere(0.55), yellow, Vector3(0, 0.85, 0.1), Vector3.ZERO, Vector3(1.0, 0.95, 1.3))
+	_p(U.sphere(0.56), dark, Vector3(0, 0.85, 0.0), Vector3.ZERO, Vector3(1.02, 0.97, 0.2))
+	_p(U.sphere(0.5), dark, Vector3(0, 0.85, 0.4), Vector3.ZERO, Vector3(1.02, 0.97, 0.2))
+	_p(U.cyl_low(0.0, 0.12, 0.45, 7), dark, Vector3(0, 0.82, 0.95), Vector3(90, 0, 0))
+	_p(U.sphere(0.38), yellow, Vector3(0, 0.98, -0.62))
+	_eyes(Vector3(0, 1.05, -0.9), 0.17, 0.11, Color(1.0, 0.3, 0.2), 0.0, 1.0)
+	# Feelers, wings, legs
+	for side in [-1.0, 1.0]:
+		_p(U.cyl_low(0.02, 0.025, 0.42, 5), dark, Vector3(0.13 * side, 1.44, -0.72), Vector3(-20, 0, -14.0 * side))
+		_p(U.sphere(0.06), dark, Vector3(0.18 * side, 1.64, -0.8))
+		_p(U.sphere(0.45), Color(0.86, 0.95, 1.0), Vector3(0.55 * side, 1.45, 0.1), Vector3(0, 0, 28.0 * side), Vector3(1.25, 0.07, 0.62), 0.5)
+		_p(U.sphere(0.3), Color(0.86, 0.95, 1.0), Vector3(0.45 * side, 1.38, 0.5), Vector3(0, 0, 22.0 * side), Vector3(1.1, 0.07, 0.6), 0.5)
+		for leg in [-0.3, 0.1, 0.45]:
+			_p(U.cyl_low(0.03, 0.04, 0.45, 5), dark, Vector3(0.38 * side, 0.3, float(leg)), Vector3(0, 0, 24.0 * side))
+	# Her crown
+	_p(U.cyl_low(0.2, 0.17, 0.12, 8), gold, Vector3(0, 1.38, -0.6), Vector3.ZERO, Vector3.ONE, 1.0)
+	for k in range(5):
+		var a: float = TAU * float(k) / 5.0
+		_p(U.cyl_low(0.0, 0.05, 0.16, 5), gold, Vector3(cos(a) * 0.17, 1.5, -0.6 + sin(a) * 0.17), Vector3.ZERO, Vector3.ONE, 1.0)
+
+
 func _build_gloom() -> void:
 	var purple: Color = Color(0.42, 0.22, 0.62)
 	var dark: Color = Color(0.22, 0.09, 0.38)
@@ -326,6 +362,8 @@ func display_name() -> String:
 		return "Gold Beetle"
 	if kind == "starboss":
 		return "the Star Guardian"
+	if kind == "queen":
+		return "the Bumble Queen"
 	if kind == "wisp":
 		return "Marsh Wisp"
 	return "Gloomspike"
@@ -334,7 +372,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen":
 		return true
 	return main.is_night
 
