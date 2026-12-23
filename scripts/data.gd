@@ -266,7 +266,7 @@ static func islands() -> Array:
 			"treasures": [
 				["Dragon Scale Shield", Vector3(-10, 0, 36), "none", false, Color(0.9, 0.2, 0.15)],
 				["Ember Pearl", Vector3(28, 0, 24), "mound", false, Color(1.0, 0.5, 0.2)],
-				["Obsidian Dagger", Vector3(-36, 0, 6), "boulder", false, Color(0.3, 0.25, 0.4)],
+				["Volcano Glass Sabre", Vector3(-36, 0, 6), "boulder", false, Color(0.3, 0.25, 0.4)],
 				["Firefly Lantern", Vector3(38, 0, -4), "none", true, Color(1.0, 0.9, 0.4)],
 				["Drake Rider's Horn", Vector3(-22, 0, -22), "mound", false, Color(0.95, 0.85, 0.6)],
 				["Molten Gold Goblet", Vector3(34, 0, -34), "boulder", false, Color(1.0, 0.75, 0.1)],
@@ -375,7 +375,7 @@ static func lore(treasure_name: String) -> String:
 		"Brass Ship Bell": "It still rings when the tide comes in.",
 		"Dragon Scale Shield": "Still warm. Dragons never really cool down.",
 		"Ember Pearl": "It glows like a tiny sunset.",
-		"Obsidian Dagger": "Black glass, made in a volcano.",
+		"Volcano Glass Sabre": "Black glass, forged by a dragon's breath.",
 		"Firefly Lantern": "The fireflies come and go as they please.",
 		"Drake Rider's Horn": "Blow it and something far away answers.",
 		"Molten Gold Goblet": "The gold never quite stopped flowing.",

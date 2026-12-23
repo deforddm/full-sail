@@ -4,6 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 gdparse scripts/*.gd
+python3 -I tools/check_dicts.py scripts/*.gd
 # The boot script must carry the same version as the game
 VER=$(sed -n 's/^const VERSION = "\(.*\)"/\1/p' scripts/main.gd)
 sed -i "s/^const BASE_VERSION = \"[^\"]*\"/const BASE_VERSION = \"$VER\"/" scripts/boot.gd
