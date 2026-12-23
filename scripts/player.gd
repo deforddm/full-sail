@@ -316,7 +316,7 @@ func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 			return
 		var biter: String = "A creature"
 		if cause != "":
-			biter = "The " + cause
+			biter = "The " + cause.trim_prefix("the ")
 		main.hud.message_now("Ouch! " + biter + " got Max! Hearts left: " + str(hearts) + ". Run, or send Biscuit!", 3.0)
 		main.tip("bark", "press C for Biscuit's big bark. Dizzy creatures cannot bite.")
 
