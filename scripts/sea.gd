@@ -130,6 +130,7 @@ func _update_storm_wall(delta: float, pos: Vector3) -> Vector3:
 		wall_bolts[i].light_energy = 14.0 if flicker > 0.93 else 0.0
 	wall_told = maxf(0.0, wall_told - delta)
 	var flat: Vector2 = Vector2(pos.x, pos.z)
+	main.set_far_look(smoothstep(WALL - 20.0, WALL + 90.0, flat.length()))
 	var reach: float = FAR_EDGE if main.far_ready() else WALL
 	if flat.length() > reach:
 		flat = flat.normalized() * reach

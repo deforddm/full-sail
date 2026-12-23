@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "11.0"
+const VERSION = "11.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -445,8 +445,17 @@ func _update_look(delta: float) -> void:
 
 # ---------------------------------------------------------------- islands and sea
 
+# The Far Sea has its own colours: deep violet water with bright teal shallows.
+func set_far_look(amount: float) -> void:
+	if sea_mat == null:
+		return
+	sea_mat.set_shader_parameter("deep", Color(0.03, 0.25, 0.52).lerp(Color(0.14, 0.06, 0.4), amount))
+	sea_mat.set_shader_parameter("shallow", Color(0.2, 0.8, 0.78).lerp(Color(0.3, 0.95, 0.75), amount))
+
+
 func _enter_island(new_id: String) -> void:
 	_close_menu()
+	set_far_look(1.0 if Data.island(new_id).has("far") else 0.0)
 	if sea != null:
 		sea.queue_free()
 		sea = null
