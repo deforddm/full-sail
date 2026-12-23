@@ -34,6 +34,7 @@ float fbm(vec2 p) {
 const GRASS_CODE = """
 shader_type spatial;
 render_mode cull_back;
+""" + NOISE_CODE + """
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float lift = VERTEX.y;
@@ -41,6 +42,9 @@ void vertex() {
 	VERTEX.x += w * lift * 0.3;
 	VERTEX.z += w * lift * 0.12;
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	// The same drifting cloud shadows as the ground below
+	float shade = smoothstep(0.4, 0.62, fbm(wp.xz * 0.035 + vec2(TIME * 0.02, TIME * 0.012)));
+	COLOR.rgb *= mix(1.0, 0.74, shade);
 }
 void fragment() {
 	ALBEDO = COLOR.rgb;
@@ -50,6 +54,32 @@ void fragment() {
 """
 
 static var _grass_mat: ShaderMaterial = null
+
+# Darker corners pull the eye to the middle of the picture.
+const VIGNETTE_CODE = """
+shader_type canvas_item;
+uniform float strength = 0.34;
+void fragment() {
+	float d = length((UV - 0.5) * vec2(1.15, 1.0));
+	COLOR = vec4(0.01, 0.02, 0.07, smoothstep(0.38, 0.86, d) * strength);
+}
+"""
+
+
+static func vignette(parent: Node) -> ColorRect:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 1
+	parent.add_child(layer)
+	var rect: ColorRect = ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh: Shader = Shader.new()
+	sh.code = VIGNETTE_CODE
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	rect.material = mat
+	layer.add_child(rect)
+	return rect
 
 const WATER_CODE = """
 shader_type spatial;
@@ -97,6 +127,9 @@ void fragment() {
 	float crest = smoothstep(0.72, 0.9, vnoise(p * 0.3 + vec2(t * 0.15, 0.0)) * 0.6 + vnoise(p * 1.1 - vec2(0.0, t * 0.4)) * 0.5) * (1.0 - away);
 	col = mix(col, foam_color, clamp(foam + crest * 0.22, 0.0, 1.0));
 	ALBEDO = col * mix(1.0, 0.3, night);
+	// Glitter: little points of sunlight (or moonlight) that twinkle on the near water
+	float glit = vnoise(p * 5.0 + vec2(t * 0.9, t * 0.6)) * vnoise(p * 7.3 - vec2(t * 0.7, -t * 0.5));
+	EMISSION = vec3(1.0, 0.96, 0.82) * smoothstep(0.4, 0.52, glit) * (1.0 - away) * mix(0.9, 0.35, night);
 	ALPHA = clamp(mix(0.55, 0.97, water_depth) + foam, 0.0, 1.0);
 	ROUGHNESS = mix(0.08, 0.3, away);
 	METALLIC = 0.0;
@@ -146,6 +179,9 @@ void fragment() {
 	// A darker band of soil and dry grass where meadow meets sand
 	float band = smoothstep(0.0, 0.5, g) * (1.0 - smoothstep(0.5, 1.0, g));
 	col = mix(col, mix(scol, gcol, 0.5) * 0.7, band * 0.75);
+	// Soft cloud shadows drift slowly across the island
+	float shade = smoothstep(0.4, 0.62, fbm(p * 0.035 + vec2(TIME * 0.02, TIME * 0.012)));
+	col *= mix(1.0, 0.74, shade);
 	float top = step(0.6, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;

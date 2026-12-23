@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "11.2"
+const VERSION = "12.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -73,6 +73,8 @@ var flash: float = 0.0  # lightning brightness on Thunder Reef
 var flash_wait: float = 6.0
 var pearl_timer: float = 8.0
 var is_night: bool = false
+var vignette: ColorRect = null
+var boss_near: float = 0.0  # seconds left of boss music
 
 # Saved progress
 var gold: int = 0
@@ -237,6 +239,7 @@ func _ready() -> void:
 		_show_title()
 	if selftest:
 		print("SELFTEST music ", sfx.music != null, " toggle ", sfx.toggle_music(), " ", sfx.toggle_music())
+		print("SELFTEST audio ", sfx.report())
 		_selftest()
 	elif start_at == "sea":
 		for a in args:
@@ -309,6 +312,7 @@ func _build_sky() -> void:
 	sun.shadow_blur = 1.6
 	sun.light_angular_distance = 1.2
 	add_child(sun)
+	vignette = Look.vignette(self)
 	_apply_gfx()
 	_update_sky()
 
@@ -324,6 +328,8 @@ func _apply_gfx() -> void:
 	sun.shadow_blur = 1.6 if best else 1.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
+	if vignette != null:
+		vignette.visible = best
 
 
 # On a PC that has never chosen, watch the speed for a few seconds of play and switch to
@@ -367,16 +373,18 @@ func _update_sky() -> void:
 		arc = lerpf(0.25, PI - 0.25, (time_of_day - NIGHT_START) / (1.0 - NIGHT_START))
 	sun.rotation = Vector3(-arc, 0.6, 0.0)
 	sun.light_energy = lerpf(0.4, 1.35, daylight) + flash * 2.0
-	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.93, 0.8), daylight)
+	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
+	# Golden light at sunrise and sunset
+	sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.93, 0.8), daylight).lerp(Color(1.0, 0.62, 0.34), dusk * 0.75)
 	# Cool sky light in the shade and warm sunlight give the day its depth
 	env.ambient_light_color = Color(0.36, 0.42, 0.68).lerp(Color(0.62, 0.74, 0.96), daylight)
 	env.ambient_light_energy = lerpf(0.78, 0.62, daylight) + flash * 2.5
 	if sea_mat != null:
 		sea_mat.set_shader_parameter("night", 1.0 - daylight)
-	var dusk: float = 1.0 - absf(daylight - 0.5) * 2.0
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
-	horizon = horizon.lerp(Color(1.0, 0.55, 0.25), dusk * 0.6)
+	horizon = horizon.lerp(Color(1.0, 0.55, 0.25), dusk * 0.7)
+	top = top.lerp(Color(0.5, 0.3, 0.55), dusk * 0.35)
 	if rain_amount > 0.0:
 		top = top.lerp(Color(0.3, 0.33, 0.38) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
 		horizon = horizon.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
@@ -449,8 +457,8 @@ func _update_look(delta: float) -> void:
 func set_far_look(amount: float) -> void:
 	if sea_mat == null:
 		return
-	sea_mat.set_shader_parameter("deep", Color(0.03, 0.25, 0.52).lerp(Color(0.14, 0.06, 0.4), amount))
-	sea_mat.set_shader_parameter("shallow", Color(0.2, 0.8, 0.78).lerp(Color(0.3, 0.95, 0.75), amount))
+	sea_mat.set_shader_parameter("deep", Color(0.03, 0.25, 0.52).lerp(Color(0.2, 0.03, 0.42), amount))
+	sea_mat.set_shader_parameter("shallow", Color(0.2, 0.8, 0.78).lerp(Color(0.62, 0.4, 0.95), amount))
 
 
 func _enter_island(new_id: String) -> void:
@@ -529,6 +537,7 @@ func set_sail() -> void:
 	tip("pause", "press P to pause. There you can name your dog and ship and see your badges.")
 	tip("bottle", "glowing green bottles float near every island. Each one tells of a secret treasure.")
 	sfx.play("sail")
+	sfx.play("splash")
 
 
 func crew_slots() -> int:
@@ -604,10 +613,28 @@ func island_found() -> int:
 	return found.get(island_id, []).size()
 
 
+# The tune and the background sounds follow what is going on: sea, island day, night, boss fight.
+func _update_sound(delta: float) -> void:
+	boss_near = maxf(0.0, boss_near - delta)
+	var want: String = "island"
+	var background: String = "waves"
+	if mode == "sea":
+		want = "sea"
+		background = "sea"
+	elif boss_near > 0.0 and not title_open:
+		want = "boss"
+	elif is_night:
+		want = "night"
+		background = "night"
+	sfx.set_mood(want, background)
+	sfx.update_mix(delta)
+
+
 # ---------------------------------------------------------------- game loop
 
 func _process(delta: float) -> void:
 	water_time += delta
+	_update_sound(delta)
 	_measure_gfx(delta)
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	pet_cooldown = maxf(0.0, pet_cooldown - delta)
@@ -1073,7 +1100,7 @@ func _show_badges(delta: float) -> void:
 		hud.message(badge_name.substr(4), 8.0)
 		return
 	if badge_name == "":
-		sfx.play("fanfare")
+		sfx.play("levelup")
 		var gear: Array = ["", "", "a gold tag", "a studded collar", "a blue cape", "a captain's hat", "golden paws"]
 		hud.message("Biscuit grew stronger!  Level " + str(dog_level()) + ": energy " + str(dog.max_hp) + ", and he earned " + str(gear[clampi(dog_level(), 2, 6)]) + "!", 7.0)
 		return
@@ -1540,6 +1567,7 @@ func _start_naming(what: String) -> void:
 
 # A menu row was clicked: do what its key would do.
 func _on_menu_key(code: int) -> void:
+	sfx.play("click")
 	var ev: InputEventKey = InputEventKey.new()
 	ev.physical_keycode = code as Key
 	ev.keycode = code as Key
@@ -2309,6 +2337,7 @@ func on_uncovered(_treasure) -> void:
 	uncovered += 1
 	add_dog_xp(1)
 	sfx.play("dig")
+	sfx.play("sparkle")
 	U.sparkle(self, _treasure.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
 	hud.message("Biscuit uncovered treasure!", 3.0)
 
@@ -2467,7 +2496,7 @@ func _ui_shots() -> void:
 # seconds to user://shots. It needs no keyboard, mouse or window focus.
 func _autoplay() -> void:
 	await get_tree().create_timer(1.0).timeout
-	var shots: bool = DisplayServer.get_name() != "headless"
+	var shots: bool = (DisplayServer.get_name() != "headless") and not OS.get_cmdline_user_args().has("--noshots")
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	print("AUTOPLAY start mode=", mode, " shots=", shots)

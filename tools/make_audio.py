@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""Renders the game's music, ambience and sound effects into audio/*.mp3.
+Everything is made from maths (numpy), so there are no outside sound files.
+Run it by hand when the sounds change:  python3 tools/make_audio.py
+(needs numpy and ffmpeg). The mp3 files are committed; tools/build.sh only packs them."""
+import os, subprocess, sys
+import numpy as np
+
+SR = 32000
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
+rng = np.random.default_rng(7)
+
+
+def hz(note):
+    return 440.0 * 2.0 ** ((note - 69) / 12.0)
+
+
+def tline(seconds):
+    return np.arange(int(seconds * SR)) / SR
+
+
+def shape_noise(n, lo, hi):
+    """White noise kept only between lo and hi Hz."""
+    spec = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    spec *= (f >= lo) & (f <= hi)
+    x = np.fft.irfft(spec, n)
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+def lowpass(x, cut):
+    spec = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1.0 / SR)
+    spec *= 1.0 / (1.0 + (f / cut) ** 4)
+    return np.fft.irfft(spec, len(x))
+
+
+def pluck(note, dur, bright=1.0):
+    """A plucked string (ukulele, harp): harmonics that die away, high ones first."""
+    t = tline(dur)
+    f = hz(note)
+    x = np.zeros_like(t)
+    for h in range(1, 9):
+        if f * h > SR * 0.45:
+            break
+        x += np.sin(2 * np.pi * f * h * t + h) * (bright ** (h - 1)) / h * np.exp(-t * (2.2 + 1.6 * h))
+    x *= np.minimum(1.0, t * 400.0)
+    return x
+
+
+def bell(note, dur):
+    t = tline(dur)
+    f = hz(note)
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t * 3.0)
+    x += 0.45 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 5.0)
+    x += 0.25 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 8.0)
+    return x * np.minimum(1.0, t * 800.0)
+
+
+def flute(note, dur, vib=1.0):
+    t = tline(dur + 0.12)
+    f = hz(note)
+    wob = 1.0 + 0.006 * vib * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1.0, t * 3.0)
+    ph = 2 * np.pi * np.cumsum(f * wob) / SR
+    x = np.sin(ph) + 0.28 * np.sin(2 * ph) + 0.1 * np.sin(3 * ph)
+    x += 0.05 * shape_noise(len(t), 1500, 6000)
+    env = np.minimum(1.0, t / 0.05) * np.minimum(1.0, (dur + 0.12 - t) / 0.12)
+    return x * env * 0.7
+
+
+def brass(note, dur):
+    t = tline(dur + 0.08)
+    f = hz(note)
+    x = np.zeros_like(t)
+    for h in range(1, 10):
+        if f * h > SR * 0.45:
+            break
+        x += np.sin(2 * np.pi * f * h * t) / h ** 0.9 * np.minimum(1.0, t * (30.0 / h + 8.0))
+    env = np.minimum(1.0, t / 0.03) * np.minimum(1.0, (dur + 0.08 - t) / 0.08)
+    return x * env * 0.4
+
+
+def pad(note, dur):
+    t = tline(dur + 0.4)
+    f = hz(note)
+    x = np.zeros_like(t)
+    for d in (-0.004, 0.0, 0.004):
+        x += np.sin(2 * np.pi * f * (1 + d) * t) + 0.3 * np.sin(2 * np.pi * 2 * f * (1 + d) * t)
+    env = np.minimum(1.0, t / 0.35) * np.minimum(1.0, (dur + 0.4 - t) / 0.4)
+    return x * env * 0.2
+
+
+def bass(note, dur):
+    t = tline(dur)
+    f = hz(note)
+    x = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t) + 0.12 * np.sin(2 * np.pi * 3 * f * t)
+    return x * np.minimum(1.0, t * 200.0) * np.exp(-t * 2.5) * np.minimum(1.0, (dur - t) * 40.0)
+
+
+def kick():
+    t = tline(0.28)
+    f = 45.0 + 90.0 * np.exp(-t * 28.0)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14.0)
+
+
+def shaker(amount=1.0):
+    t = tline(0.09)
+    return shape_noise(len(t), 4000, 12000) * np.exp(-t * 55.0) * 0.5 * amount
+
+
+def snare():
+    t = tline(0.2)
+    return (shape_noise(len(t), 900, 9000) * np.exp(-t * 26.0) + 0.5 * np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30.0)) * 0.7
+
+
+def block(f=900.0):
+    t = tline(0.08)
+    return np.sin(2 * np.pi * f * t) * np.exp(-t * 60.0)
+
+
+class Track:
+    def __init__(self, seconds):
+        self.x = np.zeros(int(seconds * SR) + SR * 3)
+
+    def add(self, at, sound, vol=1.0):
+        i = int(at * SR)
+        if i < 0 or i >= len(self.x):
+            return
+        n = min(len(sound), len(self.x) - i)
+        self.x[i:i + n] += sound[:n] * vol
+
+
+def reverb(x, wet=0.22, seconds=1.4):
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    ir = rng.standard_normal(n) * np.exp(-t * 4.5)
+    ir[:int(0.012 * SR)] = 0.0
+    ir = lowpass(ir, 5000.0)
+    size = 1
+    while size < len(x) + n:
+        size *= 2
+    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[:len(x)]
+    y /= (np.max(np.abs(y)) + 1e-9)
+    return x + y * wet * np.max(np.abs(x))
+
+
+def finish(x, seconds, fade_in=0.0, fade_out=1.5, level=0.85):
+    x = x[:int(seconds * SR)].copy()
+    if fade_in > 0:
+        k = int(fade_in * SR)
+        x[:k] *= np.linspace(0.0, 1.0, k)
+    k = int(fade_out * SR)
+    x[-k:] *= np.linspace(1.0, 0.0, k)
+    x = np.tanh(x / (np.max(np.abs(x)) + 1e-9) * 1.4) / np.tanh(1.4)
+    return x * level
+
+
+def save(name, x, bitrate="64k"):
+    os.makedirs(OUT, exist_ok=True)
+    pcm = (np.clip(x, -1.0, 1.0) * 32767.0).astype("<i2").tobytes()
+    path = os.path.join(OUT, name + ".mp3")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-",
+                    "-codec:a", "libmp3lame", "-b:a", bitrate, path], input=pcm, check=True)
+    print("%-10s %6.1f s  peak %.2f  rms %.3f  %6d bytes" % (name, len(x) / SR, np.max(np.abs(x)), np.sqrt(np.mean(x ** 2)), os.path.getsize(path)))
+
+
+# ----------------------------------------------------------------------------- music
+
+MAJOR = [0, 2, 4, 5, 7, 9, 11]
+MINOR = [0, 2, 3, 5, 7, 8, 10]
+
+
+def deg(root, scale, d):
+    """Scale step d (0 = root, 7 = an octave up, negatives go down) as a note number."""
+    return root + scale[d % 7] + 12 * (d // 7)
+
+
+def song(bpm, bars, beats, chords, melody, root, scale, style):
+    """chords: one scale step per bar. melody: per bar a list of (start beat, length in beats, scale step)."""
+    beat = 60.0 / bpm
+    bar = beat * beats
+    tr = Track(bar * bars + 2.0)
+    for b in range(bars):
+        at = b * bar
+        ch = chords[b % len(chords)]
+        triad = [deg(root, scale, ch), deg(root, scale, ch + 2), deg(root, scale, ch + 4)]
+        low = deg(root - 24, scale, ch)
+        last = b == bars - 1
+        if style == "island":
+            # bouncy bass, off-beat ukulele strums, shaker, woodblock
+            for k in range(beats):
+                tr.add(at + k * beat, bass(low if k % 2 == 0 else low + 7, beat * 0.9), 0.55)
+                if not last:
+                    for j, n in enumerate(triad):
+                        tr.add(at + (k + 0.5) * beat + j * 0.012, pluck(n, 0.5, 0.8), 0.2)
+                    tr.add(at + k * beat, shaker(0.6), 0.25)
+                    tr.add(at + (k + 0.5) * beat, shaker(1.0), 0.3)
+            if not last:
+                tr.add(at, kick(), 0.5)
+                tr.add(at + 2 * beat, kick(), 0.4)
+                tr.add(at + 1 * beat, block(1050), 0.12)
+                tr.add(at + 3 * beat, block(840), 0.12)
+        elif style == "sea":
+            # rolling harp arpeggios over long bass notes, like swells
+            tr.add(at, bass(low, bar * 0.95), 0.5)
+            tr.add(at, pad(triad[0] - 12, bar), 0.45)
+            tr.add(at, pad(triad[2] - 12, bar), 0.35)
+            order = [0, 1, 2, 1, 2, 1] if beats == 6 else [0, 1, 2, 1]
+            for k in range(beats):
+                n = triad[order[k % len(order)]] + (12 if k >= beats // 2 else 0)
+                tr.add(at + k * beat, pluck(n, 1.4, 0.7), 0.3)
+            tr.add(at, shaker(0.5), 0.12)
+        elif style == "night":
+            tr.add(at, pad(triad[0] - 12, bar), 0.6)
+            tr.add(at, pad(triad[1] - 12, bar), 0.45)
+            tr.add(at, pad(triad[2] - 12, bar), 0.45)
+            tr.add(at, bass(low, bar * 0.9), 0.35)
+            for k in range(beats):
+                if k % 2 == 1:
+                    tr.add(at + k * beat, pluck(triad[k % 3] + 12, 1.6, 0.5), 0.14)
+        elif style == "boss":
+            # galloping bass, drums, stabs
+            for k in range(beats * 2):
+                step = at + k * beat * 0.5
+                tr.add(step, bass(low + (12 if k % 4 == 3 else 0), beat * 0.45), 0.6)
+                tr.add(step, shaker(1.0 if k % 2 else 0.5), 0.22)
+            for k in range(beats):
+                tr.add(at + k * beat, kick(), 0.6)
+                if k % 2 == 1:
+                    tr.add(at + k * beat, snare(), 0.4)
+            for j, n in enumerate(triad):
+                tr.add(at, brass(n - 12, beat * 0.4), 0.25)
+                tr.add(at + beat * 1.5, brass(n - 12, beat * 0.4), 0.2)
+        for (start, length, d) in melody[b % len(melody)]:
+            n = deg(root, scale, d)
+            when = at + start * beat
+            if style == "island":
+                tr.add(when, flute(n + 12, length * beat * 0.92), 0.5)
+                tr.add(when, pluck(n + 12, length * beat + 0.3, 0.9), 0.22)
+            elif style == "sea":
+                tr.add(when, flute(n + 12, length * beat * 0.97, 1.3), 0.5)
+            elif style == "night":
+                tr.add(when, bell(n + 12, length * beat + 1.2), 0.33)
+            else:
+                tr.add(when, brass(n, length * beat * 0.85), 0.5)
+                tr.add(when, pluck(n + 12, length * beat, 1.0), 0.2)
+    return tr.x, bar * bars
+
+
+def music():
+    # Island day: a bright, bouncy tune in C. (start beat, beats long, scale step)
+    a1 = [(0, 1, 4), (1, 0.5, 5), (1.5, 0.5, 4), (2, 1, 2), (3, 1, 0)]
+    a2 = [(0, 1, 1), (1, 0.5, 2), (1.5, 0.5, 1), (2, 1, -1), (3, 1, -3)]
+    a3 = [(0, 1, 2), (1, 0.5, 4), (1.5, 0.5, 5), (2, 1, 7), (3, 0.5, 5), (3.5, 0.5, 4)]
+    a4 = [(0, 1, 3), (1, 1, 2), (2, 2, 1)]
+    a5 = [(0, 1, 4), (1, 0.5, 5), (1.5, 0.5, 4), (2, 1, 2), (3, 1, 4)]
+    a6 = [(0, 1, 5), (1, 0.5, 7), (1.5, 0.5, 5), (2, 1, 4), (3, 1, 2)]
+    a7 = [(0, 0.5, 3), (0.5, 0.5, 4), (1, 1, 5), (2, 0.5, 4), (2.5, 0.5, 2), (3, 1, 1)]
+    a8 = [(0, 3, 0)]
+    b1 = [(0, 1.5, 7), (1.5, 0.5, 6), (2, 1, 5), (3, 1, 4)]
+    b2 = [(0, 1.5, 5), (1.5, 0.5, 4), (2, 2, 2)]
+    b3 = [(0, 1, 3), (1, 1, 5), (2, 1, 7), (3, 1, 8)]
+    b4 = [(0, 1, 7), (1, 1, 6), (2, 2, 4)]
+    b5 = [(0, 1.5, 7), (1.5, 0.5, 6), (2, 1, 5), (3, 1, 7)]
+    b6 = [(0, 1.5, 9), (1.5, 0.5, 8), (2, 2, 7)]
+    b7 = [(0, 0.5, 5), (0.5, 0.5, 6), (1, 1, 7), (2, 0.5, 4), (2.5, 0.5, 2), (3, 1, 1)]
+    mel = [a1, a2, a3, a4, a5, a6, a7, a8, b1, b2, b3, b4, b5, b6, b7, a8, a1, a2, a3, a4, a5, a6, a7, a8]
+    ch = [0, 4, 0, 4, 0, 3, 4, 0, 3, 0, 3, 4, 3, 0, 4, 0, 0, 4, 0, 4, 0, 3, 4, 0]
+    x, n = song(112, 24, 4, ch, mel, 60, MAJOR, "island")
+    save("music_island", finish(reverb(x, 0.16), n + 1.2), "72k")
+
+    # Open sea: wide and rolling, in D, six beats to the bar
+    s1 = [(0, 3, 4), (3, 2, 2), (5, 1, 4)]
+    s2 = [(0, 3, 5), (3, 3, 4)]
+    s3 = [(0, 2, 2), (2, 1, 4), (3, 3, 7)]
+    s4 = [(0, 4, 6), (4, 2, 4)]
+    s5 = [(0, 3, 4), (3, 2, 5), (5, 1, 7)]
+    s6 = [(0, 3, 8), (3, 3, 7)]
+    s7 = [(0, 2, 5), (2, 1, 4), (3, 2, 2), (5, 1, 1)]
+    s8 = [(0, 5, 0)]
+    x, n = song(132, 16, 6, [0, 5, 3, 4, 0, 5, 3, 0, 5, 3, 0, 4, 5, 3, 4, 0], [s1, s2, s3, s4, s5, s6, s7, s8, s2, s3, s1, s4, s5, s6, s7, s8], 62, MAJOR, "sea")
+    save("music_sea", finish(reverb(x, 0.3), n + 1.5), "72k")
+
+    # Night: slow bells over soft chords, in A minor
+    n1 = [(0, 2, 4), (2, 2, 2)]
+    n2 = [(0, 1, 3), (1, 1, 2), (2, 2, 0)]
+    n3 = [(0, 2, 2), (2, 1, 4), (3, 1, 5)]
+    n4 = [(0, 3, 4)]
+    n5 = [(0, 2, 7), (2, 2, 5)]
+    n6 = [(0, 1, 4), (1, 1, 5), (2, 2, 2)]
+    n7 = [(0, 2, 3), (2, 1, 2), (3, 1, 1)]
+    n8 = [(0, 3, 0)]
+    x, n = song(66, 12, 4, [0, 5, 3, 4, 0, 5, 3, 0, 5, 3, 4, 0], [n1, n2, n3, n4, n5, n6, n7, n8, n1, n2, n7, n8], 57, MINOR, "night")
+    save("music_night", finish(reverb(x, 0.4, 2.0), n + 2.0, 1.0, 2.5, 0.75), "64k")
+
+    # Boss fight: fast and urgent, in E minor
+    f1 = [(0, 0.5, 0), (0.5, 0.5, 0), (1, 0.5, 2), (1.5, 0.5, 0), (2, 1, 4), (3, 1, 3)]
+    f2 = [(0, 0.5, 2), (0.5, 0.5, 2), (1, 0.5, 4), (1.5, 0.5, 2), (2, 1, 5), (3, 1, 4)]
+    f3 = [(0, 1, 7), (1, 0.5, 6), (1.5, 0.5, 5), (2, 1, 4), (3, 0.5, 2), (3.5, 0.5, 3)]
+    f4 = [(0, 1.5, 4), (1.5, 0.5, 3), (2, 2, 1)]
+    f5 = [(0, 0.5, 7), (0.5, 0.5, 7), (1, 0.5, 9), (1.5, 0.5, 7), (2, 1, 8), (3, 1, 7)]
+    f6 = [(0, 1, 5), (1, 1, 4), (2, 1, 3), (3, 1, 2)]
+    f7 = [(0, 0.5, 4), (0.5, 0.5, 5), (1, 1, 6), (2, 0.5, 7), (2.5, 0.5, 6), (3, 1, 4)]
+    f8 = [(0, 3, 0)]
+    x, n = song(150, 16, 4, [0, 0, 5, 4, 0, 3, 4, 0, 5, 6, 0, 4, 3, 5, 4, 0], [f1, f2, f3, f4, f5, f6, f7, f8, f1, f2, f3, f4, f5, f6, f7, f8], 52, MINOR, "boss")
+    save("music_boss", finish(reverb(x, 0.14), n + 0.8, 0.0, 0.8), "72k")
+
+
+# ----------------------------------------------------------------------------- ambience
+
+def ambience():
+    # Waves on a beach: hiss that swells and falls back, three waves, quiet at both ends
+    secs = 18.0
+    t = tline(secs)
+    x = np.zeros_like(t)
+    for (start, length, size) in [(0.6, 6.0, 1.0), (6.2, 5.6, 0.8), (11.6, 5.8, 0.95)]:
+        k = np.clip((t - start) / length, 0.0, 1.0)
+        swell = np.sin(np.pi * k ** 0.6) ** 2
+        x += shape_noise(len(t), 200, 2400) * swell * size * 0.6
+        x += shape_noise(len(t), 2400, 9000) * swell ** 3 * size * 0.35
+    x += shape_noise(len(t), 60, 300) * 0.12 * (0.6 + 0.4 * np.sin(2 * np.pi * t / 9.0))
+    save("amb_waves", finish(x, secs, 0.5, 0.6, 0.6), "64k")
+
+    # Night crickets: thin chirps in little bursts, and a distant frog now and then
+    secs = 12.0
+    t = tline(secs)
+    x = np.zeros_like(t)
+    for voice, (f, rate, gap) in enumerate([(4300.0, 28.0, 0.9), (4900.0, 33.0, 1.3), (3800.0, 24.0, 1.7)]):
+        gate = (np.sin(2 * np.pi * rate * t) > 0.2) * ((t + voice * 0.37) % gap < gap * 0.45)
+        x += np.sin(2 * np.pi * f * t) * lowpass(gate.astype(float), 900.0) * (0.3 - voice * 0.07)
+    for at in (2.4, 7.9):
+        tt = tline(0.22)
+        croak = np.sin(2 * np.pi * 170 * tt) * (np.sin(2 * np.pi * 34 * tt) > 0) * np.exp(-tt * 9.0)
+        i = int(at * SR)
+        x[i:i + len(croak)] += croak * 0.25
+    save("amb_night", finish(reverb(x, 0.25), secs, 0.6, 0.8, 0.45), "64k")
+
+    # Open sea wind and hull creak
+    secs = 16.0
+    t = tline(secs)
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * t / 8.0 + 1.0) * np.sin(2 * np.pi * t / 5.3)
+    x = shape_noise(len(t), 150, 1200) * gust * 0.5 + shape_noise(len(t), 1200, 5000) * gust ** 2 * 0.2
+    for at in (3.1, 9.4, 13.0):
+        tt = tline(0.5)
+        creak = np.sin(2 * np.pi * (240 + 60 * np.sin(2 * np.pi * 3 * tt)) * tt) * (np.sin(2 * np.pi * 41 * tt) > 0.3) * np.sin(np.pi * tt / 0.5)
+        i = int(at * SR)
+        x[i:i + len(creak)] += creak * 0.12
+    save("amb_sea", finish(x, secs, 0.8, 0.8, 0.55), "64k")
+
+
+# ----------------------------------------------------------------------------- effects
+
+def seq(parts, gap=0.0):
+    out = []
+    for p in parts:
+        out.append(p)
+        if gap > 0:
+            out.append(np.zeros(int(gap * SR)))
+    return np.concatenate(out)
+
+
+def one(x, level=0.85, wet=0.0):
+    x = np.concatenate([x, np.zeros(int(0.05 * SR + (0.5 * SR if wet > 0 else 0)))])
+    if wet > 0:
+        x = reverb(x, wet, 0.6)
+    k = int(0.02 * SR)
+    x[-k:] *= np.linspace(1.0, 0.0, k)
+    return x / (np.max(np.abs(x)) + 1e-9) * level
+
+
+def effects():
+    tr = Track(0.6)
+    tr.add(0.0, bell(88, 0.3), 0.7)
+    tr.add(0.07, bell(93, 0.45), 0.8)
+    save("shell", one(tr.x[:int(0.55 * SR)]))
+
+    tr = Track(0.7)
+    tr.add(0.0, bell(83, 0.2) + 0.3 * pluck(83, 0.2, 1.0), 0.8)
+    tr.add(0.08, bell(88, 0.55) + 0.3 * pluck(88, 0.55, 1.0), 0.9)
+    save("coin", one(tr.x[:int(0.65 * SR)]))
+
+    def woof(f0, f1, secs):
+        t = tline(secs)
+        f = np.linspace(f0, f1, len(t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        voice = sum(np.sin(ph * h) / h for h in range(1, 7))
+        voice = lowpass(voice * (1.0 + 0.6 * np.sin(2 * np.pi * 70 * t)), 1900.0)
+        rasp = shape_noise(len(t), 500, 2500) * 0.5
+        return (voice + rasp) * np.sin(np.pi * np.minimum(1.0, t / secs)) ** 0.5 * np.exp(-t * 6.0)
+    save("bark", one(seq([woof(330, 210, 0.13), np.zeros(int(0.07 * SR)), woof(360, 220, 0.16)])))
+
+    t = tline(0.42)
+    f = np.where(t < 0.18, 1500 + 4500 * t, 2310 - 1800 * (t - 0.18))
+    wh = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1.0, t * 60) * np.minimum(1.0, (0.42 - t) * 30)
+    save("whistle", one(wh + 0.06 * shape_noise(len(t), 2000, 8000) * np.minimum(1.0, (0.42 - t) * 30), 0.45))
+
+    t = tline(0.3)
+    thud = np.sin(2 * np.pi * np.cumsum(60 + 140 * np.exp(-t * 30)) / SR) * np.exp(-t * 16)
+    save("hit", one(thud + shape_noise(len(t), 300, 3000) * np.exp(-t * 40) * 0.6))
+
+    def scrape():
+        tt = tline(0.11)
+        return shape_noise(len(tt), 700, 5000) * np.sin(np.pi * tt / 0.11) ** 2
+    save("dig", one(seq([scrape(), scrape() * 0.85, scrape()], 0.06), 0.75))
+
+    tr = Track(0.9)
+    tr.add(0.0, shape_noise(int(0.06 * SR), 500, 4000) * np.exp(-tline(0.06) * 50), 0.7)
+    for i, n in enumerate([76, 81, 85, 88, 93]):
+        tr.add(0.05 + i * 0.055, bell(n, 0.4), 0.6)
+    save("defeat", one(tr.x[:int(0.8 * SR)], 0.85, 0.2))
+
+    tr = Track(1.8)
+    for i, n in enumerate([60, 64, 67]):
+        tr.add(i * 0.12, brass(n + 12, 0.11), 0.8)
+    for n in (72, 76, 79, 84):
+        tr.add(0.36, brass(n, 0.7), 0.5)
+    tr.add(0.36, bell(96, 0.9), 0.4)
+    save("fanfare", one(tr.x[:int(1.25 * SR)], 0.85, 0.25))
+
+    tr = Track(1.6)
+    for i, n in enumerate([62, 66, 69, 74, 78, 81, 86]):
+        tr.add(i * 0.07, pluck(n, 1.0, 0.8), 0.6)
+    save("sail", one(tr.x[:int(1.3 * SR)], 0.8, 0.3))
+
+    t = tline(2.4)
+    rumble = shape_noise(len(t), 25, 140) * (np.exp(-t * 1.3) + 0.5 * np.exp(-((t - 0.9) ** 2) * 6.0))
+    crack = shape_noise(len(t), 800, 7000) * np.exp(-t * 16.0) * 0.8
+    save("thunder", one(rumble + crack, 0.9))
+
+    tr = Track(1.6)
+    def hoot(f, secs):
+        tt = tline(secs)
+        return np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / secs) ** 1.5
+    tr.add(0.0, hoot(392, 0.3), 0.7)
+    tr.add(0.42, hoot(330, 0.55), 0.7)
+    tr.add(0.0, pad(57, 1.0), 0.6)
+    save("night", one(tr.x[:int(1.4 * SR)], 0.7, 0.35))
+
+    # New sounds
+    t = tline(0.07)
+    step = np.sin(2 * np.pi * np.cumsum(90 + 80 * np.exp(-t * 60)) / SR) * np.exp(-t * 50) + shape_noise(len(t), 400, 2500) * np.exp(-t * 70) * 0.5
+    save("step", one(step, 0.55))
+
+    save("click", one(block(1250) + 0.5 * block(1900), 0.5))
+
+    t = tline(0.9)
+    f = 95 + 45 * np.sin(2 * np.pi * 2.2 * t) * np.exp(-t * 2)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    growl = sum(np.sin(ph * h) / h for h in range(1, 12)) * (1.0 + 0.8 * np.sin(2 * np.pi * 31 * t))
+    growl = lowpass(growl, 1400.0) + shape_noise(len(t), 300, 2200) * 0.5
+    save("roar", one(growl * np.sin(np.pi * t / 0.9) ** 0.7, 0.9, 0.2))
+
+    t = tline(0.7)
+    spl = shape_noise(len(t), 500, 8000) * np.exp(-t * 7.0) * np.minimum(1.0, t * 40) + shape_noise(len(t), 100, 500) * np.exp(-t * 12.0)
+    save("splash", one(spl, 0.75))
+
+    tr = Track(1.2)
+    for i, n in enumerate([84, 88, 91, 96, 100]):
+        tr.add(i * 0.045, bell(n, 0.5), 0.5)
+    save("sparkle", one(tr.x[:int(0.8 * SR)], 0.7, 0.3))
+
+    tr = Track(1.6)
+    for i, n in enumerate([67, 72, 76, 79, 84]):
+        tr.add(i * 0.09, pluck(n, 0.8, 0.9) + bell(n + 12, 0.8) * 0.5, 0.6)
+    save("levelup", one(tr.x[:int(1.2 * SR)], 0.8, 0.3))
+
+    t = tline(0.35)
+    save("thump", one(np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 11) + shape_noise(len(t), 200, 1500) * np.exp(-t * 30) * 0.4, 0.85))
+
+
+if __name__ == "__main__":
+    what = sys.argv[1:] or ["music", "ambience", "effects"]
+    if "music" in what:
+        music()
+    if "ambience" in what:
+        ambience()
+    if "effects" in what:
+        effects()

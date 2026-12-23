@@ -8,11 +8,21 @@ var sounds: Dictionary = {}
 var next_player: int = 0
 var music: AudioStreamPlayer
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+const MUSIC_DB = -15.0
+const AMB_DB = -21.0
+var tunes: Dictionary = {}  # mood name -> tune
+var decks: Array = []  # the two music players
+var deck: int = 0
+var mood: String = ""
+var music_on: bool = true
+var amb: Dictionary = {}  # background name -> its player
+var amb_now: String = ""
+var loud: Dictionary = {"step": -20.0, "click": -14.0, "thunder": -4.0, "roar": -5.0, "fanfare": -7.0}
 
 
 func _ready() -> void:
 	rng.seed = 12
-	for i in range(6):
+	for i in range(8):
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.volume_db = -8.0
 		add_child(p)
@@ -29,10 +39,100 @@ func _ready() -> void:
 	sounds["sail"] = _make([[392.0, 392.0, 0.14, "sine"], [523.0, 523.0, 0.14, "sine"], [659.0, 659.0, 0.3, "sine"]])
 	sounds["thunder"] = _make([[95.0, 50.0, 0.5, "square"], [70.0, 38.0, 0.9, "sine"]])
 	sounds["night"] = _make([[440.0, 330.0, 0.35, "sine"], [330.0, 262.0, 0.45, "sine"]])
+	# Richer versions from the audio folder replace the simple ones above, and add new sounds
+	for sound_name in ["shell", "coin", "bark", "whistle", "hit", "dig", "defeat", "fanfare", "sail", "thunder", "night", "step", "click", "roar", "splash", "sparkle", "levelup", "thump"]:
+		var better: AudioStream = _load(sound_name)
+		if better != null:
+			sounds[sound_name] = better
+
+
+# Loads one mp3 from the game's audio folder. Returns null when it is not there.
+func _load(file_name: String, loop: bool = false) -> AudioStream:
+	var path: String = "res://audio/" + file_name + ".mp3"
+	if not FileAccess.file_exists(path):
+		return null
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	if bytes.size() < 200:
+		return null
+	var stream: AudioStreamMP3 = AudioStreamMP3.new()
+	stream.data = bytes
+	stream.loop = loop
+	return stream
+
+
+# Music: one tune for each mood (island, sea, night, boss). Two players, so one tune can
+# fade out while the next fades in. Falls back to the old built-in tune if the files are missing.
+func start_music() -> void:
+	for mood_name in ["island", "sea", "night", "boss"]:
+		var tune: AudioStream = _load("music_" + mood_name, true)
+		if tune != null:
+			tunes[mood_name] = tune
+	for amb_name in ["waves", "night", "sea"]:
+		var loop: AudioStream = _load("amb_" + amb_name, true)
+		if loop != null:
+			var ap: AudioStreamPlayer = AudioStreamPlayer.new()
+			ap.stream = loop
+			ap.volume_db = -60.0
+			add_child(ap)
+			amb[amb_name] = ap
+	if tunes.size() == 0:
+		_start_old_music()
+		return
+	for i in range(2):
+		var mp: AudioStreamPlayer = AudioStreamPlayer.new()
+		mp.volume_db = -60.0
+		add_child(mp)
+		decks.append(mp)
+	music = decks[0]
+	set_mood("island")
+
+
+# Switches the tune (and the background sounds) to fit what is going on.
+func set_mood(new_mood: String, background: String = "waves") -> void:
+	if decks.size() == 2 and new_mood != mood and tunes.has(new_mood):
+		mood = new_mood
+		deck = 1 - deck
+		music = decks[deck]
+		music.stream = tunes[new_mood]
+		music.stream_paused = false
+		if music_on:
+			music.play()
+	if background != amb_now:
+		amb_now = background
+		for key in amb.keys():
+			if key == background and not amb[key].playing:
+				amb[key].play()
+
+
+# Fades the players toward where they should be. Called every frame by the game.
+func update_mix(delta: float) -> void:
+	for i in range(decks.size()):
+		var want: float = MUSIC_DB if (i == deck and music_on) else -60.0
+		decks[i].volume_db = move_toward(decks[i].volume_db, want, delta * (30.0 if want < decks[i].volume_db else 45.0))
+		if i != deck and decks[i].playing and decks[i].volume_db <= -59.0:
+			decks[i].stop()
+	for key in amb.keys():
+		var ap: AudioStreamPlayer = amb[key]
+		var want_amb: float = AMB_DB if key == amb_now else -60.0
+		ap.volume_db = move_toward(ap.volume_db, want_amb, delta * 25.0)
+		if key != amb_now and ap.playing and ap.volume_db <= -59.0:
+			ap.stop()
+
+
+func toggle_music() -> bool:
+	if music == null:
+		return false
+	if decks.size() == 0:
+		music.stream_paused = not music.stream_paused
+		return not music.stream_paused
+	music_on = not music_on
+	if music_on and not music.playing:
+		music.play()
+	return music_on
 
 
 # A looping sea tune, written as note numbers (60 is middle C, 0 is a rest).
-func start_music() -> void:
+func _start_old_music() -> void:
 	var rate: int = 11025
 	var step: float = 0.23
 	var melody: Array = [
@@ -82,13 +182,6 @@ func start_music() -> void:
 	music.play()
 
 
-func toggle_music() -> bool:
-	if music == null:
-		return false
-	music.stream_paused = not music.stream_paused
-	return not music.stream_paused
-
-
 func _make(notes: Array) -> AudioStreamWAV:
 	var total: int = 0
 	for note in notes:
@@ -125,10 +218,26 @@ func _make(notes: Array) -> AudioStreamWAV:
 	return stream
 
 
-func play(sound_name: String) -> void:
+func play(sound_name: String, vary: float = 0.0) -> void:
 	if not sounds.has(sound_name):
 		return
 	var p: AudioStreamPlayer = players[next_player]
 	next_player = (next_player + 1) % players.size()
 	p.stream = sounds[sound_name]
+	p.volume_db = float(loud.get(sound_name, -8.0))
+	p.pitch_scale = 1.0 + rng.randf_range(-vary, vary)
 	p.play()
+
+
+# For the self-test: how many tunes, background loops and recorded sounds loaded, and whether they decode.
+func report() -> String:
+	var recorded: int = 0
+	var shortest: float = 99.0
+	for key in sounds.keys():
+		if sounds[key] is AudioStreamMP3:
+			recorded += 1
+			shortest = minf(shortest, sounds[key].get_length())
+	var tune_len: float = 0.0
+	for key in tunes.keys():
+		tune_len += tunes[key].get_length()
+	return "tunes " + str(tunes.size()) + " loops " + str(amb.size()) + " recorded " + str(recorded) + " of " + str(sounds.size()) + " shortest " + str(snappedf(shortest, 0.01)) + " tune seconds " + str(int(tune_len)) + " mood " + mood

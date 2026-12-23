@@ -275,8 +275,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		model.position.y = 0.0
 		if dir.length() > 0.1 and is_on_floor():
+			var before: float = anim_time
 			anim_time += delta * speed / WALK_SPEED
 			U.swing(limbs, anim_time, 0.7)
+			# A soft footstep each time a foot comes down
+			if floorf(anim_time * 10.0 / PI) != floorf(before * 10.0 / PI):
+				main.sfx.play("step", 0.12)
 			# Little puffs of dust at Max's heels when he runs
 			if speed > WALK_SPEED * 1.2:
 				dust_timer -= delta

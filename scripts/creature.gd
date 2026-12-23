@@ -568,6 +568,10 @@ func _physics_process(delta: float) -> void:
 			zlabel.font_size = 190
 			zlabel.position.y = 2.9
 			zlabel.no_depth_test = true
+			if big > 1.6:
+				main.sfx.play("roar")
+		if big > 1.6 and victim != null:
+			main.boss_near = 6.0
 		chasing_max = victim == main.player
 		if alert_timer > 0.0:
 			alert_timer -= delta
