@@ -239,6 +239,9 @@ func _ready() -> void:
 		print("SELFTEST music ", sfx.music != null, " toggle ", sfx.toggle_music(), " ", sfx.toggle_music())
 		_selftest()
 	elif start_at == "sea":
+		for a in args:
+			if a.begins_with("--own="):
+				upgrades[a.substr(6)] = true
 		set_sail()
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06
