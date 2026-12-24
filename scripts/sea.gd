@@ -171,11 +171,11 @@ func _add_race() -> void:
 		gate.position = at
 		add_child(gate)
 		var col: Color = Color(1.0, 0.45, 0.05)
-		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(-16, 6, 0), Vector3.ZERO, 0.8)
-		U.mesh(gate, U.cyl(0.6, 0.6, 14.0), col, Vector3(16, 6, 0), Vector3.ZERO, 0.8)
-		U.mesh(gate, U.box(Vector3(32.0, 1.2, 0.5)), col, Vector3(0, 13, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.cyl(0.6, 0.6, 27.0), col, Vector3(-16, 12.5, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.cyl(0.6, 0.6, 27.0), col, Vector3(16, 12.5, 0), Vector3.ZERO, 0.8)
+		U.mesh(gate, U.box(Vector3(32.0, 1.2, 0.5)), col, Vector3(0, 26, 0), Vector3.ZERO, 0.8)
 		var tag: String = "RACE START" if i == 0 else str(i)
-		var sign_label: Label3D = U.label3d(gate, tag, Vector3(0, 19, 0), 160, Color(1.0, 0.8, 0.3))
+		var sign_label: Label3D = U.label3d(gate, tag, Vector3(0, 31, 0), 160, Color(1.0, 0.8, 0.3))
 		sign_label.pixel_size = 0.04
 		gates.append(gate)
 	_show_gates()

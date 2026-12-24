@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "12.1"
+const VERSION = "12.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -50,6 +50,7 @@ var star_root: Node3D
 var star_mat: StandardMaterial3D
 var fireflies: CPUParticles3D
 var butterflies: CPUParticles3D
+var drifts: Dictionary = {}  # "snow", "embers", "leaves" -> particles in the air around Max
 var title_yaw: float = 0.0
 var gulls: Array = []
 var gull_time: float = 0.0
@@ -191,6 +192,8 @@ func _ready() -> void:
 	star_mat = star_parts[1]
 	fireflies = Look.fireflies(self)
 	butterflies = Look.butterflies(self)
+	for drift_kind in ["snow", "embers", "leaves"]:
+		drifts[drift_kind] = Look.drift(self, drift_kind)
 	for g in range(5):
 		gulls.append(Look.gull(self))
 
@@ -419,6 +422,21 @@ func _update_look(delta: float) -> void:
 			butterflies.emitting = sunny
 		if sunny and player != null:
 			butterflies.global_position = player.global_position + Vector3(0, 1.2, 0)
+	# Snow on the frozen island, glowing embers on the fire islands, falling leaves in the jungle and garden
+	var air: String = ""
+	if mode == "island" and player != null:
+		if island_id == "frost":
+			air = "snow"
+		elif island_id == "ember" or island_id == "dragon":
+			air = "embers"
+		elif (island_id == "jungle" or island_id == "garden" or island_id == "marsh") and rain_amount < 0.2:
+			air = "leaves"
+	for drift_kind in drifts.keys():
+		var dp: CPUParticles3D = drifts[drift_kind]
+		if dp.emitting != (drift_kind == air):
+			dp.emitting = drift_kind == air
+		if drift_kind == air:
+			dp.global_position = player.global_position + Vector3(0, 0.3 if air == "embers" else 9.0, 0)
 	if title_open and mode == "island" and player != null:
 		player.yaw += delta * 0.1
 	# Far-away things go softly out of focus on the best graphics setting, like a tiny model world

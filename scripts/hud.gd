@@ -151,6 +151,7 @@ var time_icon: Icon
 var time_text: Label
 var keys_panel: PanelContainer
 var keys_grid: GridContainer
+var sea_view: bool = false  # at sea the chart panel is wide, so the message box stays narrow
 var toast: PanelContainer
 var toast_text: Label
 var toast_style: StyleBoxFlat
@@ -548,6 +549,7 @@ func set_status(d: Dictionary) -> void:
 		if extra != "":
 			extra += "\n"
 		extra += str(line)
+	sea_view = not island
 	extra_label.custom_minimum_size.x = 296.0 if island else 430.0
 	extra_label.add_theme_font_size_override("font_size", 14 if island else 15)
 	extra_label.text = n(extra)
@@ -642,7 +644,7 @@ func _show_message(shown: String, seconds: float) -> void:
 	elif shown.contains("VICTORY") or shown.contains("gold") or shown.contains("BADGE") or shown.contains("EARNED") or shown.contains("!  +"):
 		edge = GOLD
 	toast_style.border_color = edge
-	_fit(toast_text, shown, 21, 620.0)
+	_fit(toast_text, shown, 21, 340.0 if sea_view else 620.0)
 	toast.visible = shown != "" and world_shown
 	toast.modulate.a = 0.0
 

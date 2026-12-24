@@ -175,6 +175,9 @@ void fragment() {
 	float r = length(p);
 	float wet = smoothstep(isle_radius + 3.4, isle_radius + 5.4, r);
 	scol = mix(scol, sand * vec3(0.6, 0.58, 0.55), wet);
+	// Under the shallow water, wobbling lines of light dance on the sand
+	float caus = vnoise(p * 0.9 + vec2(TIME * 0.35, TIME * 0.2)) * vnoise(p * 1.3 - vec2(TIME * 0.3, -TIME * 0.25));
+	scol += vec3(0.2, 0.26, 0.2) * (1.0 - abs(smoothstep(0.18, 0.34, caus) * 2.0 - 1.0)) * wet;
 	vec3 col = mix(scol, gcol, g);
 	// A darker band of soil and dry grass where meadow meets sand
 	float band = smoothstep(0.0, 0.5, g) * (1.0 - smoothstep(0.5, 1.0, g));
@@ -482,6 +485,73 @@ static func butterflies(parent: Node) -> CPUParticles3D:
 	fade.add_point(Vector2(0.0, 0.0))
 	fade.add_point(Vector2(0.08, 1.0))
 	fade.add_point(Vector2(0.92, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = fade
+	p.local_coords = false
+	p.emitting = false
+	parent.add_child(p)
+	return p
+
+
+# Things that drift in the air around Max: "snow", "embers" or "leaves".
+static func drift(parent: Node, kind: String) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var bit: BoxMesh = BoxMesh.new()
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var hues: Gradient = Gradient.new()
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.spread = 25.0
+	p.angular_velocity_min = -120.0
+	p.angular_velocity_max = 120.0
+	if kind == "snow":
+		bit.size = Vector3(0.07, 0.07, 0.07)
+		hues.set_color(0, Color(1.0, 1.0, 1.0))
+		hues.set_color(1, Color(0.85, 0.93, 1.0))
+		p.amount = 170
+		p.lifetime = 6.0
+		p.emission_box_extents = Vector3(17.0, 0.5, 17.0)
+		p.direction = Vector3(0.25, -1, 0.1)
+		p.initial_velocity_min = 1.6
+		p.initial_velocity_max = 2.6
+		p.gravity = Vector3.ZERO
+	elif kind == "embers":
+		bit.size = Vector3(0.06, 0.06, 0.06)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.45, 0.1)
+		m.emission_energy_multiplier = 2.5
+		hues.set_color(0, Color(1.0, 0.75, 0.25))
+		hues.set_color(1, Color(1.0, 0.3, 0.08))
+		p.amount = 60
+		p.lifetime = 5.0
+		p.emission_box_extents = Vector3(16.0, 0.4, 16.0)
+		p.direction = Vector3(0.2, 1, 0.1)
+		p.initial_velocity_min = 0.8
+		p.initial_velocity_max = 2.0
+		p.gravity = Vector3(0.3, 0.25, 0.0)
+	else:
+		bit.size = Vector3(0.2, 0.012, 0.11)
+		hues.set_color(0, Color(0.45, 0.72, 0.22))
+		hues.set_color(1, Color(0.85, 0.7, 0.2))
+		p.amount = 26
+		p.lifetime = 7.0
+		p.emission_box_extents = Vector3(15.0, 0.5, 15.0)
+		p.direction = Vector3(0.5, -1, 0.2)
+		p.spread = 40.0
+		p.initial_velocity_min = 0.7
+		p.initial_velocity_max = 1.4
+		p.gravity = Vector3.ZERO
+		p.angular_velocity_min = -260.0
+		p.angular_velocity_max = 260.0
+	p.mesh = bit
+	p.material_override = m
+	p.color_initial_ramp = hues
+	var fade: Curve = Curve.new()
+	fade.add_point(Vector2(0.0, 0.0))
+	fade.add_point(Vector2(0.1, 1.0))
+	fade.add_point(Vector2(0.85, 1.0))
 	fade.add_point(Vector2(1.0, 0.0))
 	p.scale_amount_curve = fade
 	p.local_coords = false
