@@ -99,15 +99,16 @@ func _add_storm_wall() -> void:
 	var wrng: RandomNumberGenerator = RandomNumberGenerator.new()
 	wrng.seed = 2468
 	var parts: Array = []
-	var lump: SphereMesh = U.ball(1.0, 8)
+	var lump: SphereMesh = U.ball(1.0, 18)
 	for i in range(44):
 		var a: float = TAU * float(i) / 44.0
 		var c: Vector3 = Vector3(cos(a), 0, sin(a)) * (WALL + 45.0 + wrng.randf_range(-12.0, 12.0))
-		for k in range(3):
-			var size: float = wrng.randf_range(26.0, 40.0)
-			var at: Vector3 = c + Vector3(wrng.randf_range(-16.0, 16.0), 22.0 + float(k) * 20.0 + wrng.randf_range(-5.0, 5.0), wrng.randf_range(-16.0, 16.0))
+		for k in range(6):
+			# Big lumps low down, smaller puffs piled on top, so the wall billows like real storm cloud
+			var size: float = wrng.randf_range(26.0, 40.0) * (1.0 if k < 3 else 0.6)
+			var at: Vector3 = c + Vector3(wrng.randf_range(-20.0, 20.0), 20.0 + float(k % 3) * 20.0 + (14.0 if k >= 3 else 0.0) + wrng.randf_range(-6.0, 6.0), wrng.randf_range(-20.0, 20.0))
 			var tone: float = wrng.randf_range(0.2, 0.32)
-			parts.append([lump, Color(tone, tone + 0.02, tone + 0.07), U.xf(at, Vector3.ZERO, Vector3(size, size * 0.62, size))])
+			parts.append([lump, Color(tone, tone + 0.02, tone + 0.07), U.xf(at, Vector3(0, wrng.randf_range(0.0, TAU), 0), Vector3(size * wrng.randf_range(0.9, 1.25), size * wrng.randf_range(0.55, 0.75), size))])
 	var wall: MeshInstance3D = U.baked(self, U.merge(parts))
 	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Lightning flickers inside the clouds

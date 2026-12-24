@@ -237,11 +237,12 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	var blob: SphereMesh = SphereMesh.new()
 	blob.radius = 0.5
 	blob.height = 0.14
-	blob.radial_segments = 8
-	blob.rings = 4
+	blob.radial_segments = 20
+	blob.rings = 6
 	p.mesh = blob
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
+	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_fog = true
@@ -264,6 +265,12 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	shrink.add_point(Vector2(0.25, 1.0))
 	shrink.add_point(Vector2(1.0, 0.0))
 	p.scale_amount_curve = shrink
+	# The foam melts away into the water instead of popping out
+	var melt: Gradient = Gradient.new()
+	melt.set_color(0, Color(1.0, 1.0, 1.0, 0.9))
+	melt.set_color(1, Color(0.85, 0.95, 1.0, 0.0))
+	melt.add_point(0.35, Color(1.0, 1.0, 1.0, 0.7))
+	p.color_ramp = melt
 	p.position = pos
 	p.emitting = false
 	parent.add_child(p)
@@ -501,6 +508,10 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Bits that drift right past the camera fade out, so they never fill the view
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	m.distance_fade_min_distance = 2.5
+	m.distance_fade_max_distance = 7.0
 	var hues: Gradient = Gradient.new()
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.spread = 25.0
@@ -532,10 +543,11 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 		p.initial_velocity_max = 2.0
 		p.gravity = Vector3(0.3, 0.25, 0.0)
 	else:
-		bit.size = Vector3(0.2, 0.012, 0.11)
-		hues.set_color(0, Color(0.45, 0.72, 0.22))
-		hues.set_color(1, Color(0.85, 0.7, 0.2))
-		p.amount = 26
+		bit.size = Vector3(0.34, 0.015, 0.18)
+		hues.set_color(0, Color(0.3, 0.75, 0.2))
+		hues.set_color(1, Color(0.95, 0.6, 0.15))
+		hues.add_point(0.6, Color(0.6, 0.85, 0.25))
+		p.amount = 40
 		p.lifetime = 7.0
 		p.emission_box_extents = Vector3(15.0, 0.5, 15.0)
 		p.direction = Vector3(0.5, -1, 0.2)
