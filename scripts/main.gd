@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.1"
+const VERSION = "15.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2341,7 +2341,10 @@ func wish_text() -> String:
 	var count: String = ""
 	if int(wish["need"]) > 1:
 		count = "  (" + str(wish["done"]) + " of " + str(wish["need"]) + ")"
-	return "Keeper's wish: " + what + count + ", for 60 gold"
+	var next_pay: int = 60
+	if int(deeds.get("streak_day", 0)) == day_number - 1:
+		next_pay = mini(60 + 10 * int(deeds.get("streak", 0)), 100)
+	return "Keeper's wish: " + what + count + ", for " + str(next_pay) + " gold"
 
 
 # Seasoned captains see the keeper's wish as their goal at sea in place of the sailing lesson.
@@ -2364,10 +2367,20 @@ func wish_event(kind: String) -> void:
 	wish["paid"] = true
 	deeds["wish"] = int(deeds.get("wish", 0)) + 1
 	_sea_hint()
-	gold += 60
+	# Wishes granted on days in a row pay a little more each day
+	var streak: int = 1
+	if int(deeds.get("streak_day", 0)) == day_number - 1:
+		streak = int(deeds.get("streak", 0)) + 1
+	deeds["streak"] = streak
+	deeds["streak_day"] = day_number
+	var pay: int = mini(60 + 10 * (streak - 1), 100)
+	gold += pay
 	sfx.play("fanfare")
-	hud.message("The lighthouse keeper's wish came true!  +60 gold. The lamp blinks a thank-you. A new wish comes tomorrow.", 8.0)
-	print("WISH done ", kind, " gold ", gold, " deeds ", deeds)
+	var row_text: String = ""
+	if streak > 1:
+		row_text = " That is " + str(streak) + " days in a row!"
+	hud.message("The lighthouse keeper's wish came true!  +" + str(pay) + " gold." + row_text + " A new wish comes tomorrow.", 8.0)
+	print("WISH done ", kind, " gold ", gold, " pay ", pay, " deeds ", deeds)
 
 
 func add_gold(amount: int, text: String) -> void:
@@ -3043,6 +3056,14 @@ func _selftest() -> void:
 	_update_crew(41.0)
 	print("SELFTEST fisher snacks ", snacks, " (from 0)")
 	snacks = fish_before
+	var day_keep: int = day_number
+	wish = {"day": day_number, "kind": "crates", "need": 1, "done": 0, "paid": false}
+	wish_event("crates")
+	day_number += 1
+	wish = {"day": day_number, "kind": "crates", "need": 1, "done": 0, "paid": false}
+	wish_event("crates")
+	print("SELFTEST wish streak ", deeds.get("streak", 0), " next ", wish_text())
+	day_number = day_keep
 	print("SELFTEST hearts max ", player.MAX_HEARTS, " menu items ", menu_items.size())
 	print("SELFTEST can land ember ", can_land(Data.island("ember")), " lava test ", island != null)
 	for def in open_islands():
