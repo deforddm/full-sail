@@ -470,6 +470,18 @@ def effects():
 
 def extra():
     """Sounds added after the first batch. Kept apart so the older files are not re-rendered."""
+    # The Far Sea: slow, strange and grand, in D minor, six beats to the bar
+    m1 = [(0, 3, 0), (3, 2, 2), (5, 1, 4)]
+    m2 = [(0, 4, 5), (4, 2, 4)]
+    m3 = [(0, 2, 7), (2, 1, 5), (3, 3, 4)]
+    m4 = [(0, 5, 2)]
+    m5 = [(0, 3, 4), (3, 2, 5), (5, 1, 7)]
+    m6 = [(0, 3, 9), (3, 3, 7)]
+    m7 = [(0, 2, 5), (2, 1, 4), (3, 2, 2), (5, 1, 1)]
+    m8 = [(0, 5, 0)]
+    x, n = song(100, 16, 6, [0, 5, 3, 4, 0, 6, 3, 0, 5, 3, 6, 4, 0, 5, 4, 0], [m1, m2, m3, m4, m5, m6, m7, m8, m5, m6, m3, m4, m1, m2, m7, m8], 50, MINOR, "sea")
+    save("music_far", finish(reverb(x, 0.38, 1.8), n + 1.8, 0.5, 2.0, 0.8), "64k")
+
     # Ghost Ship: three airy notes sinking, with a long tail
     tr = Track(2.4)
     for i, n in enumerate([76, 72, 69]):

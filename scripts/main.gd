@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.3"
+const VERSION = "15.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -716,11 +716,18 @@ func _update_sound(delta: float) -> void:
 	if mode == "sea":
 		want = "sea"
 		background = "sea"
+		# Beyond the Storm Wall the music turns strange and grand
+		if sea != null and sea.boat != null and Vector2(sea.boat.position.x, sea.boat.position.z).length() > sea.WALL:
+			want = "far"
 	elif boss_near > 0.0 and not title_open:
 		want = "boss"
 	elif is_night:
 		want = "night"
 		background = "night"
+	elif island != null and bool(island.def.get("far", false)):
+		want = "far"
+	if want == "far" and not sfx.tunes.has("far"):
+		want = "sea" if mode == "sea" else "island"
 	sfx.set_mood(want, background)
 	sfx.update_mix(delta)
 
@@ -2850,7 +2857,7 @@ func _autoplay() -> void:
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/sea_%03d.png" % step)
 			print("AUTOPLAY sea t=", (step + 1) * 2, " fps=", int(Engine.get_frames_per_second()), " msg=", hud.message_label.text.left(60))
-		print("AUTOPLAY END sea")
+		print("AUTOPLAY END sea mood=", sfx.mood)
 		get_tree().quit()
 		return
 	deckhands = crew_slots()
@@ -2963,7 +2970,7 @@ func _autoplay() -> void:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
 	print("AUTOPLAY otto gap=", otto_gap())
-	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen)
+	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood)
 	get_tree().quit()
 
 

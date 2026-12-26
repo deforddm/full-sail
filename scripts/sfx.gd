@@ -63,7 +63,7 @@ func _load(file_name: String, loop: bool = false) -> AudioStream:
 # Music: one tune for each mood (island, sea, night, boss). Two players, so one tune can
 # fade out while the next fades in. Falls back to the old built-in tune if the files are missing.
 func start_music() -> void:
-	for mood_name in ["island", "sea", "night", "boss"]:
+	for mood_name in ["island", "sea", "night", "boss", "far"]:
 		var tune: AudioStream = _load("music_" + mood_name, true)
 		if tune != null:
 			tunes[mood_name] = tune
