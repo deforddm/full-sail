@@ -622,7 +622,8 @@ func _toy_blocks(pos: Vector3, size: float, pick: float) -> void:
 func _toy_ball(pos: Vector3, size: float, tone: Color) -> void:
 	var r: float = 0.38 * size
 	decor.append([U.ball(r, 12), tone, U.xf(pos + Vector3(0, r, 0))])
-	decor.append([U.ball(r, 12), Color(1.0, 1.0, 1.0), U.xf(pos + Vector3(0, r, 0), Vector3(20, 0, 30), Vector3(1.02, 0.3, 1.02))])
+	decor.append([U.ball(r, 12), Color(1.0, 1.0, 1.0), U.xf(pos + Vector3(0, r, 0), Vector3(20, 0, 30), Vector3(1.03, 0.42, 1.03))])
+	decor.append([U.ball(r, 12), tone.darkened(0.25), U.xf(pos + Vector3(0, r, 0), Vector3(20, 0, 30), Vector3(1.05, 0.14, 1.05))])
 	decor.append([U.ball(r * 0.35, 8), Color(1.0, 0.85, 0.2), U.xf(pos + Vector3(0, r * 1.75, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))])
 
 

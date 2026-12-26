@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.8"
+const VERSION = "17.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -119,7 +119,7 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const CRITTER_ISLANDS: Dictionary = {"candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
+const CRITTER_ISLANDS: Dictionary = {"toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
@@ -1286,6 +1286,20 @@ func _place_critters() -> void:
 				parts.append([U.ball(0.035, 6), Color(1, 1, 1), U.xf(Vector3(0.08 * side, 0.9, -0.16))])
 				parts.append([U.ball(1.0, 6), black, U.xf(Vector3(0.3 * side, 0.45, 0), Vector3(0, 0, 18.0 * side), Vector3(0.06, 0.26, 0.14))])
 				parts.append([U.ball(1.0, 6), orange, U.xf(Vector3(0.12 * side, 0.03, -0.08), Vector3.ZERO, Vector3(0.1, 0.04, 0.16))])
+		elif kind == "mouse":
+			# wind-up tin mice with a turning key on the back
+			var tin: Color = [Color(0.7, 0.74, 0.8), Color(0.95, 0.55, 0.2), Color(0.35, 0.6, 0.95)][i % 3]
+			var gold: Color = Color(1.0, 0.82, 0.25)
+			parts.append([U.ball(1.0, 10), tin, U.xf(Vector3(0, 0.17, 0.02), Vector3.ZERO, Vector3(0.17, 0.16, 0.28))])
+			parts.append([U.cyl_low(0.0, 0.1, 0.2, 8), tin, U.xf(Vector3(0, 0.15, -0.34), Vector3(-90, 0, 0))])
+			parts.append([U.ball(0.035, 6), Color(1.0, 0.5, 0.6), U.xf(Vector3(0, 0.15, -0.45))])
+			parts.append([U.cyl_low(0.012, 0.02, 0.3, 5), Color(1.0, 0.6, 0.7), U.xf(Vector3(0, 0.1, 0.42), Vector3(70, 0, 0))])
+			parts.append([U.cyl_low(0.02, 0.02, 0.16, 5), gold, U.xf(Vector3(0, 0.38, 0.08))])
+			parts.append([U.ball(1.0, 8), gold, U.xf(Vector3(0, 0.5, 0.08), Vector3.ZERO, Vector3(0.13, 0.08, 0.025))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(1.0, 8), Color(1.0, 0.7, 0.78), U.xf(Vector3(0.1 * side, 0.33, -0.16), Vector3.ZERO, Vector3(0.08, 0.08, 0.025))])
+				parts.append([U.ball(0.028, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.06 * side, 0.22, -0.3))])
+				parts.append([U.cyl_low(0.06, 0.06, 0.04, 8), Color(0.2, 0.2, 0.25), U.xf(Vector3(0.15 * side, 0.06, 0.08), Vector3(0, 0, 90))])
 		else:
 			var fur: Color = [Color(0.95, 0.93, 0.9), Color(0.75, 0.6, 0.45), Color(0.6, 0.6, 0.65)][i % 3]
 			parts.append([U.ball(1.0, 10), fur, U.xf(Vector3(0, 0.26, 0.04), Vector3.ZERO, Vector3(0.22, 0.22, 0.3))])
@@ -1349,6 +1363,9 @@ func _update_critters(delta: float) -> void:
 			node.rotation.z = sin(float(c[4])) * 0.16 * (0.0 if scared else 1.0)
 			node.rotation.x = lerp_angle(node.rotation.x, -1.25 if scared else 0.0, minf(1.0, 8.0 * delta))
 			node.position.y = 0.12 if scared else 0.0
+		elif str(c[5]) == "mouse":
+			# wind-up mice roll along with a little rattle from side to side
+			node.rotation.z = sin(float(c[4]) * 2.0) * 0.07
 		else:
 			node.position.y = absf(sin(float(c[4]) * 0.8)) * (0.45 if scared else 0.22)
 
