@@ -677,3 +677,63 @@ static func gull(parent: Node) -> Node3D:
 		wings.append(pivot)
 	bird.set_meta("wings", wings)
 	return bird
+
+
+# A red and white lighthouse on a rock. The child named "beam" holds two light beams:
+# turn it and show it at night.
+static func lighthouse(parent: Node, pos: Vector3) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	parent.add_child(root)
+	var white: Color = Color(0.96, 0.95, 0.9)
+	var red: Color = Color(0.85, 0.18, 0.15)
+	var parts: Array = []
+	parts.append([U.ball(1.0, 12), Color(0.42, 0.4, 0.4), U.xf(Vector3(0, -0.6, 0), Vector3.ZERO, Vector3(5.0, 2.4, 5.0))])
+	parts.append([U.ball(1.0, 8), Color(0.36, 0.35, 0.36), U.xf(Vector3(3.2, -0.5, 1.5), Vector3.ZERO, Vector3(2.2, 1.4, 2.0))])
+	parts.append([U.ball(1.0, 8), Color(0.47, 0.45, 0.44), U.xf(Vector3(-2.8, -0.6, -2.0), Vector3.ZERO, Vector3(2.4, 1.3, 2.2))])
+	# The tower narrows as it climbs, in four painted bands
+	var widths: Array = [2.3, 2.05, 1.8, 1.55, 1.3]
+	for i in range(4):
+		var band: CylinderMesh = U.cyl(widths[i + 1], widths[i], 3.6)
+		band.radial_segments = 16
+		parts.append([band, white if i % 2 == 0 else red, U.xf(Vector3(0, 3.0 + i * 3.6, 0))])
+	var deck: CylinderMesh = U.cyl(2.2, 2.2, 0.35)
+	deck.radial_segments = 16
+	parts.append([deck, Color(0.25, 0.25, 0.28), U.xf(Vector3(0, 15.75, 0))])
+	var roof: CylinderMesh = U.cyl(0.0, 1.7, 1.6)
+	roof.radial_segments = 16
+	parts.append([roof, red, U.xf(Vector3(0, 19.1, 0))])
+	parts.append([U.box(Vector3(0.9, 1.7, 0.2)), Color(0.35, 0.22, 0.12), U.xf(Vector3(0, 2.0, 2.25))])
+	U.baked(root, U.merge(parts))
+	var lamp: CylinderMesh = U.cyl(1.25, 1.25, 2.4)
+	lamp.radial_segments = 12
+	U.mesh(root, lamp, Color(1.0, 0.92, 0.55), Vector3(0, 17.1, 0), Vector3.ZERO, 2.2)
+	var beam: Node3D = Node3D.new()
+	beam.name = "beam"
+	beam.position = Vector3(0, 17.1, 0)
+	root.add_child(beam)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(1.0, 0.93, 0.6, 0.1)
+	for side in [-1.0, 1.0]:
+		var cone: CylinderMesh = U.cyl(0.5, 5.0, 70.0)
+		cone.radial_segments = 12
+		cone.cap_top = false
+		cone.cap_bottom = false
+		var ray: MeshInstance3D = MeshInstance3D.new()
+		ray.mesh = cone
+		ray.material_override = mat
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ray.rotation = Vector3(0, 0, side * (PI * 0.5 + 0.05))
+		ray.position = Vector3(side * 35.5, -1.6, 0)
+		beam.add_child(ray)
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.9, 0.6)
+	glow.light_energy = 2.5
+	glow.omni_range = 30.0
+	beam.add_child(glow)
+	beam.visible = false
+	return root

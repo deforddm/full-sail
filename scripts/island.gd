@@ -31,6 +31,8 @@ var pebble_mesh: Mesh
 
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
+var lighthouse_beam: Node3D = null
+
 func _ready() -> void:
 	radius = def["radius"]
 	rng.seed = def["seed"]
@@ -152,6 +154,8 @@ func _build_ship() -> void:
 
 func _spawn_treasures() -> void:
 	var already: Array = main.found.get(def["id"], [])
+	if def["id"] == "cove":
+		lighthouse_beam = Look.lighthouse(self, Vector3(-0.6, 0, -0.8) * (float(def["radius"]) + 6.0)).get_node("beam")
 	if def["id"] == "cove":
 		_build_trophy_row()
 	for row in def["treasures"]:
@@ -292,6 +296,9 @@ func _sign(pos: Vector3, text: String) -> void:
 func _process(_delta: float) -> void:
 	# Palm crowns nod in the wind
 	var now: float = float(Time.get_ticks_msec()) * 0.001
+	if lighthouse_beam != null:
+		lighthouse_beam.visible = main.daylight < 0.5
+		lighthouse_beam.rotation.y = now * 0.7
 	for c in crowns:
 		var ph: float = c[2]
 		c[0].rotation = Vector3(sin(now * 1.1 + ph) * 0.045, c[1], sin(now * 0.8 + ph * 1.7) * 0.04)

@@ -27,6 +27,7 @@ var ghost_centre: Vector3 = Vector3.ZERO
 var ghost_mat: StandardMaterial3D = null
 var ghost_show: float = 0.0
 var ghost_chase: bool = false
+var lighthouse_beam: Node3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
@@ -102,6 +103,12 @@ func _ready() -> void:
 		heading = PI
 		boat.rotation.y = heading
 	_add_sea_life()
+	if OS.get_cmdline_user_args().has("--lighthouse") and lighthouse_beam != null:
+		# test hook: start a little way off the lighthouse, sailing past it
+		var lh: Vector3 = lighthouse_beam.get_parent().position
+		boat.position = lh + Vector3(-34, 0, 60)
+		heading = 0.0
+		boat.rotation.y = heading
 	if OS.get_cmdline_user_args().has("--ghost") and ghost != null:
 		# test hook: start right beside the ghost ship's circle
 		ghost_chase = true
@@ -542,6 +549,10 @@ func _build_island_model(def: Dictionary) -> void:
 	beach_mesh.position = center + Vector3(0, -0.81, 0)
 	beach_mesh.material_override = land_mesh.material_override
 	add_child(beach_mesh)
+	if str(def["id"]) == "cove":
+		# Home's lighthouse: its beam sweeps the sea at night so Max can always find Pup's Cove
+		var house: Node3D = Look.lighthouse(self, center + Vector3(-0.6, 0, -0.8) * (r + 6.0))
+		lighthouse_beam = house.get_node("beam")
 	var title: String = def["name"]
 	if def.has("volcano"):
 		U.mesh(self, U.cyl(4.0, 13.0, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, -12.0))
@@ -610,6 +621,9 @@ func _build_island_model(def: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	bob += delta
+	if lighthouse_beam != null:
+		lighthouse_beam.visible = main.daylight < 0.5
+		lighthouse_beam.rotation.y = bob * 0.7
 	var turn: float = 0.0
 	var thrust: float = 0.0
 	if not main.menu_open:
