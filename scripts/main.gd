@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.9"
+const VERSION = "17.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -109,6 +109,15 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var dash_flag: Node3D = null  # Coin Dash: touch the blue flag, then grab as many coins as you can in a minute
+var dash_coins: Array = []
+var dash_time: float = 0.0
+var dash_got: int = 0
+var dash_wait: float = 0.0
+const DASH_COINS: int = 20
+const DASH_SECS: float = 60.0
+var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
+var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
 const CRITTER_ISLANDS: Dictionary = {"frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
@@ -557,6 +566,7 @@ func _enter_island(new_id: String) -> void:
 	_place_bone()
 	_place_bouncers()
 	_place_critters()
+	_place_dash()
 	aurora = null
 	if island_id in ["frost", "sky"]:
 		aurora = Look.aurora(island)
@@ -793,6 +803,7 @@ func _process(delta: float) -> void:
 		_update_bone()
 		_update_bouncers(delta)
 		_update_critters(delta)
+		_update_dash(delta)
 		if aurora != null and is_instance_valid(aurora):
 			Look.set_aurora(aurora, clampf((0.45 - daylight) * 3.0, 0.0, 1.0))
 		var burn = island.in_lava(player.global_position, -0.3)
@@ -1107,6 +1118,128 @@ const BADGES = [
 ]
 
 
+# Coin Dash: a blue flag near the landing starts a one-minute race to grab coins all over the island.
+func _place_dash() -> void:
+	dash_flag = null
+	dash_coins = []
+	dash_time = 0.0
+	dash_wait = 3.0
+	if island == null:
+		return
+	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
+	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
+	var spot: Vector3 = spawn_pos + inland * 4.0 + side * 8.0
+	for i in range(8):
+		if island._plain_ground(spot) and island._is_free(spot, 1.5):
+			break
+		spot = spawn_pos + inland * (4.0 + float(i)) - side * (8.0 if i % 2 == 0 else -9.5)
+	spot.y = 0.0
+	dash_flag = Node3D.new()
+	dash_flag.position = spot
+	island.add_child(dash_flag)
+	var blue: Color = Color(0.2, 0.55, 1.0)
+	U.baked(dash_flag, U.merge([
+		[U.cyl_low(0.07, 0.09, 3.4, 8), Color(0.9, 0.9, 0.92), U.xf(Vector3(0, 1.7, 0))],
+		[U.ball(0.14, 8), Color(1.0, 0.82, 0.2), U.xf(Vector3(0, 3.45, 0))],
+		[U.box(Vector3(1.3, 0.8, 0.05)), blue, U.xf(Vector3(0.7, 2.9, 0))],
+		[U.cyl_low(0.26, 0.26, 0.04, 12), Color(1.0, 0.82, 0.2), U.xf(Vector3(0.7, 2.9, 0.04), Vector3(90, 0, 0))],
+		[U.cyl_low(0.26, 0.26, 0.04, 12), Color(1.0, 0.82, 0.2), U.xf(Vector3(0.7, 2.9, -0.04), Vector3(90, 0, 0))]]))
+	var ring: TorusMesh = TorusMesh.new()
+	ring.outer_radius = 1.6
+	ring.inner_radius = 1.35
+	ring.rings = 28
+	ring.ring_segments = 6
+	U.mesh(dash_flag, ring, blue, Vector3(0, 0.06, 0), Vector3.ZERO, 1.2).scale = Vector3(1, 0.3, 1)
+	island.reserved.append([spot, 2.0])
+
+
+func _dash_best() -> int:
+	return int(deeds.get("dash_" + island_id, 0))
+
+
+func _start_dash() -> void:
+	dash_time = DASH_SECS
+	dash_got = 0
+	for i in range(400):
+		if dash_coins.size() >= DASH_COINS:
+			break
+		var angle: float = rng.randf_range(0.0, TAU)
+		var dist: float = sqrt(rng.randf_range(0.03, 1.0)) * island_radius * 0.72
+		var spot: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		if not island._is_free(spot, 0.9) or not island._plain_ground(spot):
+			continue
+		var coin: Node3D = Node3D.new()
+		coin.position = spot + Vector3(0, 1.0, 0)
+		coin.add_to_group("shard")
+		island.add_child(coin)
+		U.mesh(coin, U.cyl(0.42, 0.42, 0.09), Color(1.0, 0.82, 0.2), Vector3.ZERO, Vector3(90, 0, 0), 0.8)
+		U.mesh(coin, U.cyl(0.04, 0.04, 9.0), Color(1.0, 0.9, 0.4, 0.3), Vector3(0, 4.5, 0), Vector3.ZERO, 1.2)
+		dash_coins.append(coin)
+	sfx.play("bell")
+	hud.message_now("COIN DASH! Grab the " + str(dash_coins.size()) + " coins before the minute runs out. GO!", 4.0)
+	print("DASH start coins ", dash_coins.size(), " best ", _dash_best())
+
+
+func _end_dash() -> void:
+	for coin in dash_coins:
+		if is_instance_valid(coin):
+			coin.queue_free()
+	dash_coins = []
+	dash_time = 0.0
+	dash_wait = 6.0
+	var best: int = _dash_best()
+	var pay: int = dash_got * 2
+	var medal: String = "GOLD MEDAL! " if dash_got >= DASH_COINS else ("Silver medal! " if dash_got >= 15 else ("Bronze medal! " if dash_got >= 10 else ""))
+	if dash_got >= DASH_COINS and best < DASH_COINS:
+		pay += 50
+	gold += pay
+	var line: String = "Coin Dash over: " + medal + str(dash_got) + " of " + str(DASH_COINS) + " coins.  +" + str(pay) + " gold."
+	if dash_got > best:
+		deeds["dash_" + island_id] = dash_got
+		line += "  A new best for this island!"
+	else:
+		line += "  Best here: " + str(best) + "."
+	if dash_got >= 10:
+		sfx.play("fanfare")
+	hud.message_now(line, 8.0)
+	print("DASH end got ", dash_got, " pay ", pay, " best ", _dash_best())
+	save_game()
+
+
+func _update_dash(delta: float) -> void:
+	if dash_flag == null or not is_instance_valid(dash_flag):
+		return
+	dash_flag.visible = tutorial_step >= 8
+	if tutorial_step < 8:
+		return
+	var pp: Vector3 = player.global_position
+	if dash_time <= 0.0:
+		dash_wait = maxf(0.0, dash_wait - delta)
+		var gap: float = Vector2(pp.x - dash_flag.global_position.x, pp.z - dash_flag.global_position.z).length()
+		if gap < 1.7 and dash_wait <= 0.0 and not menu_open:
+			_start_dash()
+		elif gap < 6.0 and not tips.has("dash"):
+			tips["dash"] = true
+			hud.message("A Coin Dash flag! Step into the blue ring to start a one-minute coin race.", 6.0)
+		return
+	dash_time -= delta
+	for i in range(dash_coins.size() - 1, -1, -1):
+		var coin = dash_coins[i]
+		if not is_instance_valid(coin):
+			dash_coins.remove_at(i)
+			continue
+		coin.rotation.y += delta * 4.0
+		var cp: Vector3 = coin.global_position
+		if Vector2(pp.x - cp.x, pp.z - cp.z).length() < 1.6:
+			dash_coins.remove_at(i)
+			U.sparkle(self, cp, Color(1.0, 0.9, 0.4))
+			coin.queue_free()
+			dash_got += 1
+			sfx.play("coin")
+	if dash_time <= 0.0 or dash_coins.is_empty():
+		_end_dash()
+
+
 # Harmless little animals that wander about and scurry off when Max comes close.
 func _place_critters() -> void:
 	critters = []
@@ -1194,6 +1327,9 @@ func _update_critters(delta: float) -> void:
 		var step: Vector3 = to.normalized() * minf(pace * delta, to.length())
 		node.position.x += step.x
 		node.position.z += step.z
+		critter_walk += step.length()
+		if scared:
+			critter_runs += 1
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, 10.0 * delta))
 		if str(c[5]) == "penguin":
 			# waddle from side to side; slide on the belly when in a hurry
@@ -1825,6 +1961,8 @@ func _update_restock() -> void:
 
 
 func _tutorial_text() -> String:
+	if dash_time > 0.0:
+		return "COIN DASH!  " + str(dash_got) + " of " + str(DASH_COINS) + " coins.  " + str(int(ceil(dash_time))) + " seconds left. The coins show on the round map."
 	if tutorial_step == 0:
 		return "Move with W A S D and look around with the mouse. Space jumps and Shift sprints."
 	if tutorial_step == 1:
@@ -1990,6 +2128,15 @@ func _update_log() -> void:
 			deed_text += ("" if deed_text == "" else ",  ") + str(int(deeds[row[0]])) + " " + str(row[1])
 	if deed_text != "":
 		text += "\nSea deeds:  " + deed_text + "\n"
+	var dash_medals: int = 0
+	var dash_tried: bool = false
+	for dk in deeds:
+		if str(dk).begins_with("dash_"):
+			dash_tried = true
+			if int(deeds[dk]) >= DASH_COINS:
+				dash_medals += 1
+	if dash_tried:
+		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 12" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
 	text += "\nTab closes the log"
@@ -3173,6 +3320,25 @@ func _autoplay() -> void:
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/bounce_%d.png" % (bi + 1))
 		await get_tree().create_timer(1.5).timeout
+	if OS.get_cmdline_user_args().has("--dash") and dash_flag != null:
+		# test hook: a picture of the flag, then start a dash
+		if shots:
+			var dpeek: Camera3D = Camera3D.new()
+			add_child(dpeek)
+			dpeek.fov = 50.0
+			dpeek.global_position = dash_flag.global_position + Vector3(3.0, 2.2, 6.0)
+			dpeek.look_at(dash_flag.global_position + Vector3(0, 1.6, 0))
+			for _f in range(45):
+				dpeek.current = true
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("user://shots/dash_flag.png")
+			player.camera.current = true
+			dpeek.queue_free()
+		dash_wait = 0.0
+		player.global_position = Vector3(dash_flag.global_position.x, player.global_position.y, dash_flag.global_position.z)
+		await get_tree().create_timer(1.5).timeout
+		if shots:
+			get_viewport().get_texture().get_image().save_png("user://shots/dash_go.png")
 	if shots and not critters.is_empty():
 		# a close look at the little animals
 		var cpeek: Camera3D = Camera3D.new()
@@ -3356,7 +3522,7 @@ func _autoplay() -> void:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
 	print("AUTOPLAY otto gap=", otto_gap())
-	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood, " amb=", sfx.amb_now)
+	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood, " amb=", sfx.amb_now, " critters=", critters.size(), " walked=", int(critter_walk), " ran=", critter_runs)
 	get_tree().quit()
 
 
@@ -3554,6 +3720,26 @@ func _selftest() -> void:
 	_apply_upgrades()
 	print("SELFTEST dog gear level ", dog_level(), " extras ", dog.extras.get_child_count(), " scale ", snappedf(dog.model.scale.x, 0.01))
 	print("SELFTEST tips seen ", tips.keys())
+	var dash_gold: int = gold
+	var dash_step: int = tutorial_step
+	tutorial_step = 8
+	_place_dash()
+	dash_wait = 0.0
+	var dash_from: Vector3 = player.global_position
+	player.global_position = dash_flag.global_position
+	_update_dash(0.1)
+	var dash_made: int = dash_coins.size()
+	if dash_made > 0:
+		dash_coins[0].global_position = player.global_position
+	_update_dash(0.1)
+	var dash_hint: String = _tutorial_text().left(22)
+	dash_time = 0.05
+	_update_dash(0.1)
+	print("SELFTEST coin dash coins ", dash_made, " got ", dash_got, " gold +", gold - dash_gold, " best ", _dash_best(), " left ", dash_coins.size(), " hint ", dash_hint)
+	deeds.erase("dash_" + island_id)
+	player.global_position = dash_from
+	dash_wait = 600.0
+	tutorial_step = dash_step
 	var bone_gold: int = gold
 	var bone_step: int = tutorial_step
 	tutorial_step = 8
