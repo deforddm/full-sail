@@ -131,9 +131,9 @@ void fragment() {
 	float glit = vnoise(p * 5.0 + vec2(t * 0.9, t * 0.6)) * vnoise(p * 7.3 - vec2(t * 0.7, -t * 0.5));
 	EMISSION = vec3(1.0, 0.96, 0.82) * smoothstep(0.56, 0.7, glit) * (1.0 - smoothstep(20.0, 110.0, length(VERTEX))) * mix(0.45, 0.2, night);
 	ALPHA = clamp(mix(0.55, 0.97, water_depth) + foam, 0.0, 1.0);
-	ROUGHNESS = mix(0.08, 0.3, away);
+	ROUGHNESS = mix(0.17, 0.34, away);
 	METALLIC = 0.0;
-	SPECULAR = 0.6;
+	SPECULAR = 0.5;
 }
 """
 
@@ -232,15 +232,33 @@ static func lava_material() -> ShaderMaterial:
 
 
 # White foam churned up behind a moving ship. Stays on the water where it was made.
+static var _soft_dot: GradientTexture2D = null
+
+
+# A round white dot that fades softly to nothing at its rim: foam, dust and mist are made of these.
+static func soft_dot() -> GradientTexture2D:
+	if _soft_dot == null:
+		var g: Gradient = Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.8))
+		_soft_dot = GradientTexture2D.new()
+		_soft_dot.gradient = g
+		_soft_dot.width = 64
+		_soft_dot.height = 64
+		_soft_dot.fill = GradientTexture2D.FILL_RADIAL
+		_soft_dot.fill_from = Vector2(0.5, 0.5)
+		_soft_dot.fill_to = Vector2(1.0, 0.5)
+	return _soft_dot
+
+
 static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	var blob: SphereMesh = SphereMesh.new()
-	blob.radius = 0.5
-	blob.height = 0.14
-	blob.radial_segments = 20
-	blob.rings = 6
+	var blob: PlaneMesh = PlaneMesh.new()
+	blob.size = Vector2(1.5, 1.5)
 	p.mesh = blob
 	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_texture = soft_dot()
 	m.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -270,6 +288,43 @@ static func wake(parent: Node, pos: Vector3) -> CPUParticles3D:
 	melt.set_color(0, Color(1.0, 1.0, 1.0, 0.9))
 	melt.set_color(1, Color(0.85, 0.95, 1.0, 0.0))
 	melt.add_point(0.35, Color(1.0, 1.0, 1.0, 0.7))
+	p.color_ramp = melt
+	p.position = pos
+	p.emitting = false
+	parent.add_child(p)
+	return p
+
+
+# White spray thrown up where the bow cuts the water.
+static func spray(parent: Node, pos: Vector3) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	var dot: QuadMesh = QuadMesh.new()
+	dot.size = Vector2(0.7, 0.7)
+	p.mesh = dot
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_texture = soft_dot()
+	m.albedo_color = Color(1.0, 1.0, 1.0, 0.7)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	p.material_override = m
+	p.amount = 40
+	p.lifetime = 0.9
+	p.local_coords = false
+	p.direction = Vector3(0, 1, 0.3)
+	p.spread = 55.0
+	p.initial_velocity_min = 1.5
+	p.initial_velocity_max = 3.6
+	p.gravity = Vector3(0, -7.0, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.9, 0.05, 0.3)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
+	var melt: Gradient = Gradient.new()
+	melt.set_color(0, Color(1.0, 1.0, 1.0, 0.8))
+	melt.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 	p.color_ramp = melt
 	p.position = pos
 	p.emitting = false
@@ -575,8 +630,16 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 # A puff of sand or grass dust, for landings and heavy steps.
 static func puff(parent: Node, pos: Vector3, color: Color, amount: int = 10) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	p.mesh = U.ball(0.16, 6)
-	p.material_override = U.mat(Color(color.r, color.g, color.b, 0.7))
+	var dot: QuadMesh = QuadMesh.new()
+	dot.size = Vector2(0.5, 0.5)
+	p.mesh = dot
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_texture = soft_dot()
+	m.albedo_color = Color(color.r, color.g, color.b, 0.75)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	p.material_override = m
 	p.amount = amount
 	p.lifetime = 0.6
 	p.one_shot = true
