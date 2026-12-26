@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.0"
+const VERSION = "15.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2011,6 +2011,8 @@ func _refresh_menu() -> void:
 			owned += str(row[1])
 	if owned != "":
 		text += "\n\nAlready aboard:  " + owned
+	if tutorial_step >= 9:
+		text += "\n" + wish_text()
 	if is_night:
 		text += "\n\n[R]  Rest aboard until morning"
 	else:
@@ -2302,7 +2304,14 @@ func load_game() -> void:
 # Picks today's wish the first time it is asked for each day, and words it for the sea chart.
 func wish_text() -> String:
 	if int(wish["day"]) != day_number:
-		var kinds: Array = [["crates", 3], ["whale", 1], ["ghost", 1], ["crates", 4]]
+		var kinds: Array = [["crates", 3], ["whale", 1], ["creature", 4], ["ghost", 1], ["crates", 4], ["creature", 6]]
+		var treasure_left: int = 0
+		for idef in open_islands():
+			if can_land(idef):
+				treasure_left += idef["treasures"].size() - found.get(idef["id"], []).size()
+		if treasure_left >= 2:
+			kinds.append(["treasure", 2])
+			kinds.append(["treasure", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -2323,6 +2332,10 @@ func wish_text() -> String:
 			what = "say hello to Old Blue the whale"
 		"ghost":
 			what = "catch the Ghost Ship tonight"
+		"creature":
+			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
+		"treasure":
+			what = "bring " + str(wish["need"]) + (" treasure" if int(wish["need"]) == 1 else " treasures") + " to the ship"
 		"school":
 			what = "net " + str(wish["need"]) + (" school" if int(wish["need"]) == 1 else " schools") + " of fish"
 	var count: String = ""
@@ -2345,6 +2358,8 @@ func wish_event(kind: String) -> void:
 	wish["done"] = int(wish["done"]) + 1
 	if int(wish["done"]) < int(wish["need"]):
 		_sea_hint()
+		if mode == "island":
+			hud.message("Keeper's wish: " + str(wish["done"]) + " of " + str(wish["need"]) + " done.", 3.0)
 		return
 	wish["paid"] = true
 	deeds["wish"] = int(deeds.get("wish", 0)) + 1
@@ -2622,6 +2637,7 @@ func on_delivered(treasure) -> void:
 	if not found.has(island_id):
 		found[island_id] = []
 	found[island_id].append(treasure.tname)
+	wish_event("treasure")
 	add_dog_xp(2)
 	if treasure.night_only:
 		_badge("Night Owl")
@@ -2662,6 +2678,7 @@ func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
 	defeated_total += 1
+	wish_event("creature")
 	add_dog_xp(1)
 	if creature.kind == "boss":
 		_badge("Snapjaw's Bane")
