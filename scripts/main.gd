@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.0"
+const VERSION = "14.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -255,6 +255,8 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--own="):
 				upgrades[a.substr(6)] = true
+			if a.begins_with("--crew="):
+				crew[a.substr(7)] = true
 		set_sail()
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06

@@ -732,9 +732,11 @@ func _physics_process(delta: float) -> void:
 		var school: Node3D = schools[i]
 		var n: int = 0
 		for fish in school.get_children():
+			if not (fish is MeshInstance3D):
+				continue
 			var ph: float = bob * 2.4 + float(n) * 0.9
 			var fa: float = float(n) * 0.9 + bob * 0.35
-			fish.position = Vector3(cos(fa) * 3.2, sin(ph) * 1.5 - 0.7, sin(fa) * 3.2)
+			fish.position = Vector3(cos(fa) * 4.2, sin(ph) * 2.1 - 0.9, sin(fa) * 4.2)
 			fish.rotation = Vector3(-cos(ph) * 0.9, -fa, 0)
 			n += 1
 		if school.position.distance_to(pos) < 10.0:
@@ -759,15 +761,18 @@ func _physics_process(delta: float) -> void:
 			var sa: float = randf_range(0.0, TAU)
 			var spos: Vector3 = pos + Vector3(cos(sa), 0, sin(sa)) * randf_range(90.0, 190.0)
 			if school_test:
-				spos = pos + fwd * 60.0
+				spos = pos + fwd * 120.0 + Vector3(fwd.z, 0, -fwd.x) * 3.0
 			if _clear_of_islands(spos, 25.0) and Vector2(spos.x, spos.z).length() < 540.0:
 				var school: Node3D = Node3D.new()
 				school.position = spos
 				add_child(school)
 				for k in range(7):
 					U.baked(school, U.merge([
-						[U.ball(1.0, 8), Color(0.8, 0.86, 0.92), U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.22, 0.34, 0.75))],
-						[U.box(Vector3(0.06, 0.5, 0.35)), Color(0.55, 0.65, 0.8), U.xf(Vector3(0, 0, 0.8))]]))
+						[U.ball(1.0, 8), Color(0.8, 0.86, 0.92), U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.38, 0.6, 1.3))],
+						[U.box(Vector3(0.1, 0.9, 0.6)), Color(0.55, 0.65, 0.8), U.xf(Vector3(0, 0, 1.4))]]))
+				var fizz: CPUParticles3D = Look.spray(school, Vector3.ZERO)
+				fizz.amount = 30
+				fizz.emission_box_extents = Vector3(4.5, 0.1, 4.5)
 				schools.append(school)
 	_update_race(delta, pos)
 	if sunk.visible:
