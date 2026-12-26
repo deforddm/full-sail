@@ -22,6 +22,10 @@ var whale: Node3D = null  # a friendly whale; sailing close once a day earns a g
 var whale_centre: Vector3 = Vector3.ZERO
 var whale_dive: float = 0.0
 var whale_spout: CPUParticles3D = null
+var ghost: Node3D = null  # a glowing ghost ship that only sails at night; catch it for a gift
+var ghost_centre: Vector3 = Vector3.ZERO
+var ghost_mat: StandardMaterial3D = null
+var ghost_show: float = 0.0
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
@@ -97,6 +101,11 @@ func _ready() -> void:
 		heading = PI
 		boat.rotation.y = heading
 	_add_sea_life()
+	if OS.get_cmdline_user_args().has("--ghost") and ghost != null:
+		# test hook: start right beside the ghost ship's circle
+		boat.position = ghost_centre + Vector3(-10, 0, 75)
+		heading = 0.0
+		boat.rotation.y = heading
 	if OS.get_cmdline_user_args().has("--whale") and whale != null:
 		# test hook: start right beside the whale
 		boat.position = whale_centre + Vector3(-10, 0, 75)
@@ -341,6 +350,39 @@ func _add_sea_life() -> void:
 		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(2.6, 0.6, -5.2))])
 		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(-2.6, 0.6, -5.2))])
 		U.baked(whale, U.merge(wparts))
+	# The Ghost Ship: see-through and glowing, it sails a slow circle only at night
+	var gtries: int = 0
+	while ghost == null and gtries < 200:
+		gtries += 1
+		var ga: float = rng.randf_range(0.0, TAU)
+		var gd: float = rng.randf_range(170.0, 380.0)
+		var gc: Vector3 = Vector3(cos(ga) * gd, 0, sin(ga) * gd)
+		if not _clear_of_islands(gc, 95.0):
+			continue
+		if whale != null and gc.distance_to(whale_centre) < 150.0:
+			continue
+		ghost_centre = gc
+		ghost = U.ship(self)
+		ghost.scale = Vector3(1.25, 1.25, 1.25)
+		ghost_mat = StandardMaterial3D.new()
+		ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ghost_mat.albedo_color = Color(0.55, 1.0, 0.9, 0.0)
+		ghost_mat.emission_enabled = true
+		ghost_mat.emission = Color(0.3, 1.0, 0.85)
+		ghost_mat.emission_energy_multiplier = 1.3
+		ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for part in ghost.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = ghost_mat
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for part in ghost.find_children("*", "Label3D", true, false):
+			part.visible = false
+		var glow: OmniLight3D = OmniLight3D.new()
+		glow.light_color = Color(0.4, 1.0, 0.85)
+		glow.light_energy = 2.0
+		glow.omni_range = 26.0
+		glow.position = Vector3(0, 4.0, 0)
+		ghost.add_child(glow)
+		ghost.visible = false
 		whale_spout = Look.spray(whale, Vector3(0, 2.6, -3.0))
 		whale_spout.amount = 70
 		whale_spout.lifetime = 1.6
@@ -387,6 +429,27 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			Look.puff(self, Vector3(d.position.x, 0.2, d.position.z), Color(1.0, 1.0, 1.0), 6)
 		d.rotation.y = heading
 		d.rotation.x = cos(t) * 0.7
+	# The Ghost Ship fades in at night, sails its circle, and leaves a gift for a ship brave enough to come close
+	if ghost != null:
+		var caught: bool = int(main.tips.get("ghost_day", 0)) == main.day_number
+		ghost_show = move_toward(ghost_show, 1.0 if (main.is_night and not caught) else 0.0, delta * 0.5)
+		ghost.visible = ghost_show > 0.01
+		if ghost.visible:
+			var gang: float = bob * 0.1
+			ghost.position = ghost_centre + Vector3(cos(gang), 0, sin(gang)) * 30.0
+			ghost.position.y = 0.5 + sin(bob * 0.8) * 0.35
+			ghost.rotation.y = -gang + PI
+			ghost.rotation.z = sin(bob * 0.6) * 0.06
+			ghost_mat.albedo_color.a = ghost_show * (0.42 + sin(bob * 1.7) * 0.08)
+			var ggap: float = Vector2(ghost.position.x - ship_pos.x, ghost.position.z - ship_pos.z).length()
+			if ggap < 24.0 and not caught and ghost_show > 0.6:
+				main.tips["ghost_day"] = main.day_number
+				main.gold += 40
+				main.sfx.play("sparkle")
+				main.sfx.play("coin")
+				U.sparkle(self, ghost.position + Vector3(0, 5.0, 0), Color(0.5, 1.0, 0.9))
+				main.hud.message("You caught the Ghost Ship! Its glowing crew waves and tosses over a chest.  +40 gold. It sails again tomorrow night.", 8.0)
+				print("GHOST caught gold ", main.gold)
 	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift
 	if whale != null:
 		var wang: float = bob * 0.12
@@ -701,6 +764,8 @@ func chart_text() -> String:
 				text += "  (best " + str(snappedf(main.race_best, 0.1)) + " s)"
 	if whale != null and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
+	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
+		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	if needs_ship:

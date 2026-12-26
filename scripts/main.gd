@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.5"
+const VERSION = "13.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2092,6 +2092,7 @@ func save_game() -> void:
 		"beetles": beetles,
 		"tips": tips.keys(),
 		"whale_day": int(tips.get("whale_day", 0)),
+		"ghost_day": int(tips.get("ghost_day", 0)),
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -2165,8 +2166,6 @@ func load_game() -> void:
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
 	deckhands = int(parsed.get("deckhands", 0))
-	if int(parsed.get("whale_day", 0)) > 0:
-		tips["whale_day"] = int(parsed.get("whale_day", 0))
 	badges = {}
 	for b in parsed.get("badges", []):
 		badges[str(b)] = true
@@ -2182,9 +2181,13 @@ func load_game() -> void:
 	beetles = int(parsed.get("beetles", 0))
 	tips = {}
 	for t in parsed.get("tips", []):
-		if str(t) == "whale_day":
+		if str(t) == "whale_day" or str(t) == "ghost_day":
 			continue
 		tips[str(t)] = true
+	if int(parsed.get("ghost_day", 0)) > 0:
+		tips["ghost_day"] = int(parsed.get("ghost_day", 0))
+	if int(parsed.get("whale_day", 0)) > 0:
+		tips["whale_day"] = int(parsed.get("whale_day", 0))
 	bottles = {}
 	for b in parsed.get("bottles", []):
 		bottles[str(b)] = true
