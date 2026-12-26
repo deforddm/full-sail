@@ -74,10 +74,20 @@ func _ready() -> void:
 			[U.cyl_low(0.03, 0.03, 0.55, 6), wood, U.xf(Vector3(0, -0.78, -0.17), Vector3(35, 0, 0))],
 			[U.cyl_low(0.07, 0.07, 0.24, 8), Color(0.45, 0.46, 0.5), U.xf(Vector3(0, -0.99, -0.33), Vector3(35, 0, 90))]]))
 	elif crew_id == "medic":
-		# A white satchel with a red mark
-		U.baked(model, U.merge([
-			[U.ball(1.0, 10), Color(0.96, 0.96, 0.94), U.xf(Vector3(-0.47, 0.88, 0.02), Vector3.ZERO, Vector3(0.12, 0.2, 0.24))],
-			[U.ball(1.0, 8), Color(0.85, 0.15, 0.15), U.xf(Vector3(-0.58, 0.9, 0.02), Vector3.ZERO, Vector3(0.03, 0.08, 0.08))]]))
+		# A white doctor's case with a red cross, carried by its handle
+		var red: Color = Color(0.85, 0.12, 0.12)
+		U.baked(arms[3], U.merge([
+			[U.ball(1.0, 10), Color(0.97, 0.97, 0.95), U.xf(Vector3(0, -0.92, -0.02), Vector3.ZERO, Vector3(0.13, 0.19, 0.26))],
+			[U.ball(1.0, 8), red, U.xf(Vector3(-0.125, -0.92, -0.02), Vector3.ZERO, Vector3(0.02, 0.11, 0.035))],
+			[U.ball(1.0, 8), red, U.xf(Vector3(-0.125, -0.92, -0.02), Vector3.ZERO, Vector3(0.02, 0.035, 0.11))],
+			[U.ball(1.0, 8), red, U.xf(Vector3(0.125, -0.92, -0.02), Vector3.ZERO, Vector3(0.02, 0.11, 0.035))],
+			[U.ball(1.0, 8), red, U.xf(Vector3(0.125, -0.92, -0.02), Vector3.ZERO, Vector3(0.02, 0.035, 0.11))]]))
+	elif crew_id == "otto":
+		# Big Otto carries a keg under one arm
+		U.baked(arms[2], U.merge([
+			[U.cyl_low(0.2, 0.2, 0.5, 10), wood, U.xf(Vector3(0.02, -0.5, -0.26), Vector3(90, 0, 0))],
+			[U.cyl_low(0.205, 0.205, 0.05, 10), Color(0.3, 0.3, 0.33), U.xf(Vector3(0.02, -0.5, -0.4), Vector3(90, 0, 0))],
+			[U.cyl_low(0.205, 0.205, 0.05, 10), Color(0.3, 0.3, 0.33), U.xf(Vector3(0.02, -0.5, -0.12), Vector3(90, 0, 0))]]))
 	elif crew_id == "fisher":
 		# The rod stands in her hand, with the line and a red float hanging from its tip
 		U.baked(arms[3], U.merge([
