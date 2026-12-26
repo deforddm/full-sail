@@ -50,6 +50,34 @@ func _ready() -> void:
 			[U.ball(1.0, 10), wood, U.xf(Vector3(0, -1.2, -0.13), Vector3.ZERO, Vector3(0.2, 0.24, 0.09))]]))
 		U.baked(arms[3], U.merge([
 			[U.cyl_low(0.02, 0.02, 0.85, 5), Color(0.92, 0.88, 0.72), U.xf(Vector3(0, -0.85, -0.3), Vector3(40, 0, 0))]]))
+	elif crew_id == "cook":
+		# A tall white hat and a ladle
+		U.baked(model, U.merge([
+			[U.cyl_low(0.27, 0.24, 0.3, 10), Color(0.97, 0.97, 0.95), U.xf(Vector3(0, 2.02, 0))],
+			[U.ball(1.0, 10), Color(0.97, 0.97, 0.95), U.xf(Vector3(0, 2.2, 0), Vector3.ZERO, Vector3(0.33, 0.2, 0.33))]]))
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.025, 0.025, 0.6, 5), Color(0.75, 0.75, 0.78), U.xf(Vector3(0, -0.8, -0.2), Vector3(35, 0, 0))],
+			[U.ball(1.0, 8), Color(0.75, 0.75, 0.78), U.xf(Vector3(0, -1.03, -0.37), Vector3.ZERO, Vector3(0.1, 0.07, 0.1))]]))
+	elif crew_id == "navigator":
+		# A rolled sea chart
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.06, 0.06, 0.6, 8), Color(0.93, 0.87, 0.68), U.xf(Vector3(0, -0.62, -0.1), Vector3(80, 0, 0))],
+			[U.cyl_low(0.065, 0.065, 0.08, 8), Color(0.75, 0.2, 0.2), U.xf(Vector3(0, -0.62, -0.1), Vector3(80, 0, 0))]]))
+	elif crew_id == "lookout":
+		# A brass spyglass
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.05, 0.065, 0.42, 8), Color(0.85, 0.65, 0.2), U.xf(Vector3(0, -0.62, -0.18), Vector3(85, 0, 0))],
+			[U.cyl_low(0.04, 0.05, 0.3, 8), Color(0.3, 0.22, 0.15), U.xf(Vector3(0, -0.6, -0.5), Vector3(85, 0, 0))]]))
+	elif crew_id == "shipwright":
+		# A hammer
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.03, 0.03, 0.55, 6), wood, U.xf(Vector3(0, -0.78, -0.17), Vector3(35, 0, 0))],
+			[U.cyl_low(0.07, 0.07, 0.24, 8), Color(0.45, 0.46, 0.5), U.xf(Vector3(0, -0.99, -0.33), Vector3(35, 0, 90))]]))
+	elif crew_id == "medic":
+		# A white satchel with a red mark
+		U.baked(model, U.merge([
+			[U.ball(1.0, 10), Color(0.96, 0.96, 0.94), U.xf(Vector3(-0.47, 0.88, 0.02), Vector3.ZERO, Vector3(0.12, 0.2, 0.24))],
+			[U.ball(1.0, 8), Color(0.85, 0.15, 0.15), U.xf(Vector3(-0.58, 0.9, 0.02), Vector3.ZERO, Vector3(0.03, 0.08, 0.08))]]))
 	elif crew_id == "fisher":
 		# The rod stands in her hand, with the line and a red float hanging from its tip
 		U.baked(arms[3], U.merge([
