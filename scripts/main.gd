@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.5"
+const VERSION = "17.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -222,7 +222,7 @@ func _ready() -> void:
 	star_mat = star_parts[1]
 	fireflies = Look.fireflies(self)
 	butterflies = Look.butterflies(self)
-	for drift_kind in ["snow", "embers", "leaves"]:
+	for drift_kind in ["snow", "embers", "leaves", "sprinkles"]:
 		drifts[drift_kind] = Look.drift(self, drift_kind)
 	for g in range(5):
 		gulls.append(Look.gull(self))
@@ -486,6 +486,8 @@ func _update_look(delta: float) -> void:
 			air = "embers"
 		elif (island_id == "jungle" or island_id == "garden" or island_id == "marsh") and rain_amount < 0.2:
 			air = "leaves"
+		elif island_id == "candy" and rain_amount < 0.2:
+			air = "sprinkles"
 	for drift_kind in drifts.keys():
 		var dp: CPUParticles3D = drifts[drift_kind]
 		if dp.emitting != (drift_kind == air):

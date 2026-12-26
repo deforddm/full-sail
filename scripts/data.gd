@@ -268,7 +268,7 @@ static func islands() -> Array:
 				["Candy Cane Cutlass", Vector3(24, 0, -24), "mound", false, Color(1.0, 0.95, 0.95)],
 				["Gumdrop Goblet", Vector3(-30, 0, -30), "none", false, Color(0.3, 0.7, 1.0)],
 				["The Golden Gobstopper", Vector3(2, 0, -46), "boulder", false, Color(1.0, 0.82, 0.2), 4],
-				["Caramel Treasure Map", Vector3(40, 0, -12), "mound", false, Color(0.85, 0.6, 0.3)],
+				["Caramel Treasure Map", Vector3(40, 0, -12), "mound", false, Color(0.85, 0.6, 0.3), 0, "bottle"],
 			],
 			"creatures": [
 				["crab", Vector3(12, 0, 29)], ["thorn", Vector3(-26, 0, 19)], ["crab", Vector3(-34, 0, 1)],
