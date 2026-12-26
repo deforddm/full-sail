@@ -30,6 +30,8 @@ var anim_time: float = 0.0
 var last_attacker = null
 var model: Node3D
 var big: float = 1.0  # resting model scale
+var wind: float = 0.0  # the Tin Titan runs down every so often and has to stop
+var wound_down: bool = false
 var zlabel: Label3D
 var parts: Array = []  # model pieces, baked into one mesh so a creature is one draw
 
@@ -137,8 +139,8 @@ func _ready() -> void:
 		model.scale = Vector3(2.4, 2.4, 2.4)
 	elif kind == "gummy":
 		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
-		hp = 66
-		speed = 5.6
+		hp = 80
+		speed = 5.8
 		damage = 2
 		hit_range = 3.0
 		stop_range = 2.3
@@ -619,14 +621,31 @@ func _physics_process(delta: float) -> void:
 		if alert_timer > 0.0:
 			alert_timer = 0.0
 			_calm_label()
-		zlabel.text = "@ @ @"
+		zlabel.text = "wound down!" if wound_down else "@ @ @"
 		zlabel.visible = true
-		model.rotation.y += delta * 9.0
+		if wound_down:
+			# slumped forward and ticking while the key slowly turns
+			model.rotation.x = lerpf(model.rotation.x, -0.35, minf(1.0, 4.0 * delta))
+		else:
+			model.rotation.y += delta * 9.0
 		if stun_timer <= 0.0:
 			zlabel.text = "z z z"
 			model.rotation.y = 0.0
+			model.rotation.x = 0.0
+			wound_down = false
 		move_and_slide()
 		return
+	if kind == "tinbot" and full_hp > 0 and hp < full_hp:
+		wind += delta
+		if wind > 11.0:
+			wind = 0.0
+			wound_down = true
+			stun_timer = 3.5
+			main.hud.message("The Tin Titan has wound down!  Send everyone in!", 3.0)
+			main.sfx.play("tick")
+			print("TINBOT wound down hp ", hp)
+			move_and_slide()
+			return
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
 	if rest_timer > 0.0 and awake:

@@ -177,7 +177,7 @@ func _build_model() -> void:
 	var bee: Node3D = _new_hat()
 	U.mesh(bee, U.sphere(1.0), Color(1.0, 0.8, 0.15), Vector3(0, 0.13, 0)).scale = Vector3(0.36, 0.2, 0.36)
 	U.mesh(bee, U.cyl(0.352, 0.365, 0.08), Color(0.12, 0.1, 0.1), Vector3(0, 0.07, 0))
-	U.mesh(bee, U.cyl(0.22, 0.3, 0.05), Color(0.12, 0.1, 0.1), Vector3(0, 0.24, 0))
+	U.mesh(bee, U.cyl(0.25, 0.325, 0.07), Color(0.12, 0.1, 0.1), Vector3(0, 0.21, 0))
 	for side in [-1.0, 1.0]:
 		U.mesh(bee, U.cyl(0.015, 0.02, 0.36), Color(0.12, 0.1, 0.1), Vector3(0.16 * side, 0.45, -0.06), Vector3(-12, 0, -18.0 * side))
 		U.mesh(bee, U.sphere(0.07), Color(1.0, 0.8, 0.15), Vector3(0.22 * side, 0.64, -0.1), Vector3.ZERO, 0.8)

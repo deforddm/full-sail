@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "18.1"
+const VERSION = "18.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2192,6 +2192,7 @@ func _update_log() -> void:
 			if int(deeds[dk]) >= DASH_COINS:
 				dash_medals += 1
 	if dash_tried:
+		text += "\nPrize hats won from bosses:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size())
 		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 14" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
