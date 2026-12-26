@@ -145,6 +145,16 @@ func _ready() -> void:
 		_build_gummy()
 		big = 2.3
 		model.scale = Vector3(2.3, 2.3, 2.3)
+	elif kind == "tinbot":
+		# The Tin Titan of Toybox Island: a giant wind-up toy robot
+		hp = 105
+		speed = 6.2
+		damage = 2
+		hit_range = 3.1
+		stop_range = 2.4
+		_build_tinbot()
+		big = 2.5
+		model.scale = Vector3(2.5, 2.5, 2.5)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
 		hp = 90
@@ -299,6 +309,35 @@ func _build_drake() -> void:
 		_p(U.cyl_low(0.0, 0.07, 0.24, 5), belly, Vector3(0, 1.28 - absf(z) * 0.25, z + 0.1))
 
 
+func _build_tinbot() -> void:
+	var tin: Color = Color(0.55, 0.68, 0.78)
+	var dark: Color = Color(0.25, 0.3, 0.38)
+	var red: Color = Color(0.9, 0.2, 0.2)
+	var gold: Color = Color(1.0, 0.82, 0.25)
+	# Boxy body and head, facing -z
+	_p(U.box(Vector3(0.8, 0.75, 0.55)), tin, Vector3(0, 0.82, 0))
+	_p(U.box(Vector3(0.5, 0.36, 0.06)), dark, Vector3(0, 0.86, -0.28))
+	_p(U.sphere(0.07), red, Vector3(-0.13, 0.9, -0.31), Vector3.ZERO, Vector3.ONE, 1.5)
+	_p(U.sphere(0.07), gold, Vector3(0.0, 0.9, -0.31), Vector3.ZERO, Vector3.ONE, 1.5)
+	_p(U.sphere(0.07), Color(0.3, 0.9, 0.4), Vector3(0.13, 0.9, -0.31), Vector3.ZERO, Vector3.ONE, 1.5)
+	_p(U.cyl_low(0.1, 0.1, 0.1, 8), dark, Vector3(0, 1.24, 0))
+	_p(U.box(Vector3(0.6, 0.48, 0.5)), tin, Vector3(0, 1.52, 0))
+	_p(U.box(Vector3(0.36, 0.07, 0.05)), dark, Vector3(0, 1.38, -0.26))
+	_eyes(Vector3(0, 1.58, -0.26), 0.14, 0.09, Color(1.0, 0.9, 0.2), 2.0, 1.0)
+	_p(U.cyl_low(0.02, 0.02, 0.26, 5), dark, Vector3(0, 1.88, 0))
+	_p(U.sphere(0.07), red, Vector3(0, 2.03, 0), Vector3.ZERO, Vector3.ONE, 2.0)
+	for side in [-1.0, 1.0]:
+		_p(U.sphere(0.09), dark, Vector3(0.33 * side, 1.52, 0), Vector3.ZERO, Vector3(0.6, 1.0, 1.0))
+		_p(U.cyl_low(0.1, 0.1, 0.62, 8), dark, Vector3(0.52 * side, 0.82, -0.04), Vector3(12, 0, 0))
+		_p(U.sphere(0.17), red, Vector3(0.52 * side, 0.48, -0.12))
+		_p(U.cyl_low(0.12, 0.12, 0.42, 8), dark, Vector3(0.22 * side, 0.26, 0))
+		_p(U.box(Vector3(0.3, 0.12, 0.44)), tin, Vector3(0.22 * side, 0.06, -0.05))
+	# The wind-up key in its back
+	_p(U.cyl_low(0.04, 0.04, 0.3, 6), gold, Vector3(0, 0.95, 0.42), Vector3(90, 0, 0), Vector3.ONE, 0.4)
+	_p(U.cyl_low(0.2, 0.2, 0.05, 12), gold, Vector3(-0.17, 0.95, 0.58), Vector3(90, 0, 0), Vector3.ONE, 0.4)
+	_p(U.cyl_low(0.2, 0.2, 0.05, 12), gold, Vector3(0.17, 0.95, 0.58), Vector3(90, 0, 0), Vector3.ONE, 0.4)
+
+
 func _build_gummy() -> void:
 	var jelly: Color = Color(0.95, 0.2, 0.3)
 	var shine: Color = Color(1.0, 0.55, 0.6)
@@ -445,6 +484,8 @@ func display_name() -> String:
 		return "the Bumble Queen"
 	if kind == "gummy":
 		return "the Gummy King"
+	if kind == "tinbot":
+		return "the Tin Titan"
 	if kind == "drake":
 		return "the Lava Drake"
 	if kind == "wisp":
@@ -455,7 +496,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot":
 		return true
 	return main.is_night
 

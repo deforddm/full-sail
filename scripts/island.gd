@@ -588,6 +588,13 @@ func _scatter_decor() -> void:
 				_mushroom(pos, size * 4.0, Color(0.9, 0.25, 0.2) if pick < 0.15 else Color(0.95, 0.6, 0.15), 0.0)
 			else:
 				_flower(pos, size * 4.5, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
+		elif id == "toy":
+			if pick < 0.5:
+				_toy_blocks(pos, size, pick)
+			elif pick < 0.8:
+				_toy_ball(pos, size, Color.from_hsv(floorf(pick * 20.0) / 6.0, 0.75, 1.0))
+			else:
+				_toy_top(pos, size, Color.from_hsv(floorf(pick * 30.0) / 7.0, 0.7, 1.0))
 		elif id == "candy":
 			if pick < 0.6:
 				_lollipop(pos, size * 1.5, Color.from_hsv(floorf(pick * 10.0) / 6.0, 0.7, 1.0))
@@ -598,6 +605,32 @@ func _scatter_decor() -> void:
 		else:
 			# Orange through blue only: pink is kept for the shells
 			_flower(pos, size, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
+
+
+# Toybox Island: stacks of building blocks, striped balls and spinning tops.
+func _toy_blocks(pos: Vector3, size: float, pick: float) -> void:
+	var tones: Array = [Color(0.95, 0.25, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15), Color(0.25, 0.75, 0.35)]
+	var edge: float = 0.5 * size
+	var n: int = 1 + int(pick * 6.0) % 3
+	for k in range(n):
+		var tone: Color = tones[(k + int(pick * 40.0)) % 4]
+		var at: Vector3 = pos + Vector3(0.06 * float(k % 2), edge * (0.5 + float(k)), 0.05 * float(k))
+		decor.append([U.box(Vector3(edge, edge, edge)), tone, U.xf(at, Vector3(0, 17.0 * float(k) + pick * 90.0, 0))])
+		decor.append([U.box(Vector3(edge * 0.5, edge * 0.5, edge * 1.03)), tone.lightened(0.45), U.xf(at, Vector3(0, 17.0 * float(k) + pick * 90.0, 0))])
+
+
+func _toy_ball(pos: Vector3, size: float, tone: Color) -> void:
+	var r: float = 0.38 * size
+	decor.append([U.ball(r, 12), tone, U.xf(pos + Vector3(0, r, 0))])
+	decor.append([U.ball(r, 12), Color(1.0, 1.0, 1.0), U.xf(pos + Vector3(0, r, 0), Vector3(20, 0, 30), Vector3(1.02, 0.3, 1.02))])
+	decor.append([U.ball(r * 0.35, 8), Color(1.0, 0.85, 0.2), U.xf(pos + Vector3(0, r * 1.75, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))])
+
+
+func _toy_top(pos: Vector3, size: float, tone: Color) -> void:
+	var lean: Vector3 = Vector3(14, size * 200.0, 0)
+	decor.append([U.cyl_low(0.42 * size, 0.0, 0.5 * size, 12), tone, U.xf(pos + Vector3(0, 0.25 * size, 0), lean)])
+	decor.append([U.cyl_low(0.3 * size, 0.42 * size, 0.14 * size, 12), Color(1.0, 0.85, 0.2), U.xf(pos + Vector3(0, 0.57 * size, 0.07 * size), lean)])
+	decor.append([U.cyl_low(0.04 * size, 0.04 * size, 0.34 * size, 6), Color(0.9, 0.9, 0.92), U.xf(pos + Vector3(0, 0.8 * size, 0.13 * size), lean)])
 
 
 func _lollipop(pos: Vector3, size: float, sweet: Color) -> void:

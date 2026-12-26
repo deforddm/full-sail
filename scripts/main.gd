@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.7"
+const VERSION = "17.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -122,8 +122,8 @@ var critters: Array = []  # harmless little animals: [node, home, target, wait, 
 const CRITTER_ISLANDS: Dictionary = {"candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
-const BOUNCE_ISLANDS: Dictionary = {"candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
-const BONE_TOTAL: int = 13
+const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
+const BONE_TOTAL: int = 14
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
@@ -265,7 +265,7 @@ func _ready() -> void:
 	_enter_island(island_id)
 	if tutorial_step >= 8:
 		hud.set_help(false)
-	if tutorial_step == 0:
+	if tutorial_step == 0 and island_id == "cove":
 		hud.message("Welcome to Pup's Cove, Captain Max!", 5.0)
 	else:
 		hud.message("Welcome back, Captain Max!", 4.0)
@@ -493,7 +493,10 @@ func _update_look(delta: float) -> void:
 		if dp.emitting != (drift_kind == air):
 			dp.emitting = drift_kind == air
 		if drift_kind == air:
-			dp.global_position = player.global_position + Vector3(0, 0.3 if air == "embers" else 9.0, 0)
+			# The bits start ahead of a walking Max, so he walks into them and not away from them
+			var lead: Vector3 = Vector3(player.velocity.x, 0, player.velocity.z) * 2.2
+			var drop: float = 0.3 if air == "embers" else (9.0 if air == "snow" else 6.0)
+			dp.global_position = player.global_position + Vector3(0, drop, 0) + lead
 	if title_open and mode == "island" and player != null:
 		player.yaw += delta * 0.1
 	# Far-away things go softly out of focus on the best graphics setting, like a tiny model world
@@ -2145,7 +2148,7 @@ func _update_log() -> void:
 			if int(deeds[dk]) >= DASH_COINS:
 				dash_medals += 1
 	if dash_tried:
-		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 13" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
+		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 14" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
 	text += "\nTab closes the log"
@@ -2882,6 +2885,8 @@ func guardian_of(target):
 		want = "drake"
 	elif target.tname == "The Golden Gobstopper":
 		want = "gummy"
+	elif target.tname == "The Toymaker's Master Key":
+		want = "tinbot"
 	if want == "":
 		return null
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -3207,7 +3212,7 @@ func _zoo() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"], ["queen", "drake", "gummy"]]
+	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"], ["queen", "drake", "gummy", "tinbot"]]
 	for r in range(rows.size()):
 		var made: Array = []
 		var gap: float = 2.7 if r == 0 else 7.5
@@ -3853,7 +3858,7 @@ func _selftest() -> void:
 		for row in def["treasures"]:
 			if Data.lore(row[0]) != "":
 				with_lore += 1
-	print("SELFTEST treasure lore lines ", with_lore, " of 112")
+	print("SELFTEST treasure lore lines ", with_lore, " of 121")
 	gentle = true
 	player.invuln = 0.0
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))

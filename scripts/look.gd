@@ -606,14 +606,14 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 		hues.add_point(0.25, Color(1.0, 0.7, 0.0))
 		hues.add_point(0.5, Color(0.05, 0.75, 0.25))
 		hues.add_point(0.75, Color(0.6, 0.15, 0.9))
-		p.amount = 130
-		p.preprocess = 5.0
-		p.lifetime = 7.0
-		p.emission_box_extents = Vector3(16.0, 0.5, 16.0)
+		p.amount = 150
+		p.preprocess = 4.0
+		p.lifetime = 5.0
+		p.emission_box_extents = Vector3(20.0, 0.5, 20.0)
 		p.direction = Vector3(0.3, -1, 0.15)
 		p.spread = 35.0
-		p.initial_velocity_min = 0.9
-		p.initial_velocity_max = 1.7
+		p.initial_velocity_min = 1.3
+		p.initial_velocity_max = 2.2
 		p.gravity = Vector3.ZERO
 		p.angular_velocity_min = -300.0
 		p.angular_velocity_max = 300.0
