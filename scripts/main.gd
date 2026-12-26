@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.2"
+const VERSION = "17.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3849,7 +3849,7 @@ func _selftest() -> void:
 		for row in def["treasures"]:
 			if Data.lore(row[0]) != "":
 				with_lore += 1
-	print("SELFTEST treasure lore lines ", with_lore, " of 103")
+	print("SELFTEST treasure lore lines ", with_lore, " of 112")
 	gentle = true
 	player.invuln = 0.0
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))

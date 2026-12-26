@@ -258,7 +258,7 @@ static func islands() -> Array:
 		{
 			"id": "candy", "name": "Lollipop Lagoon", "sea_pos": Vector2(-200, 250), "radius": 60.0,
 			"locked": false, "ship": 2, "seed": 6262, "trees": 20, "rocks": 14, "bushes": 40, "shells": 60,
-			"sand": Color(1.0, 0.87, 0.9), "grass": Color(0.6, 0.92, 0.75), "leaf": Color(1.0, 0.55, 0.75),
+			"sand": Color(1.0, 0.87, 0.9), "grass": Color(0.48, 0.86, 0.66), "leaf": Color(1.0, 0.55, 0.75),
 			"treasures": [
 				["Chocolate Coin Chest", Vector3(14, 0, 32), "none", false, Color(0.55, 0.32, 0.15)],
 				["Peppermint Compass", Vector3(-24, 0, 22), "mound", false, Color(1.0, 0.3, 0.35)],
@@ -275,7 +275,7 @@ static func islands() -> Array:
 				["gloom", Vector3(-8, 0, -5)], ["thorn", Vector3(22, 0, -21)], ["gloom", Vector3(-28, 0, -27)],
 				["thorn", Vector3(8, 0, -38)], ["gloom", Vector3(-4, 0, -42)], ["wisp", Vector3(31, 0, 4)],
 			],
-			"signs": [[Vector3(-7, 0, 40), "LOLLIPOP LAGOON\nThe sweetest island on the sea.\nThe Golden Gobstopper is heavy.\nBring 4 deckhands to lift it."]],
+			"signs": [[Vector3(-7, 0, 40), "LOLLIPOP LAGOON\nSweetest island at sea!\nThe Golden Gobstopper\nis heavy. Bring 4\ndeckhands to lift it."]],
 			"stone_rings": [Vector3(33, 0, 6)],
 			"recruits": [],
 		},

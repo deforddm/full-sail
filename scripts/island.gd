@@ -588,7 +588,7 @@ func _scatter_decor() -> void:
 				_flower(pos, size * 4.5, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
 		elif id == "candy":
 			if pick < 0.6:
-				_lollipop(pos, size * 2.2, Color.from_hsv(floorf(pick * 10.0) / 6.0, 0.7, 1.0))
+				_lollipop(pos, size * 1.5, Color.from_hsv(floorf(pick * 10.0) / 6.0, 0.7, 1.0))
 			else:
 				_candy_cane(pos, size * 1.6)
 		elif id == "jungle" and pick < 0.3:
@@ -601,9 +601,12 @@ func _scatter_decor() -> void:
 func _lollipop(pos: Vector3, size: float, sweet: Color) -> void:
 	decor.append([U.cyl_low(0.04 * size, 0.04 * size, 1.0 * size, 6), Color(0.97, 0.97, 0.95), U.xf(pos + Vector3(0, 0.5 * size, 0))])
 	var turn: float = size * 137.0
-	decor.append([U.ball(0.36 * size, 12), sweet, U.xf(pos + Vector3(0, 1.2 * size, 0), Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.3))])
-	decor.append([U.ball(0.24 * size, 10), Color(1.0, 1.0, 1.0), U.xf(pos + Vector3(0, 1.2 * size, 0), Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.36))])
-	decor.append([U.ball(0.12 * size, 8), sweet, U.xf(pos + Vector3(0, 1.2 * size, 0), Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.85))])
+	var at: Vector3 = pos + Vector3(0, 1.2 * size, 0)
+	# a flat sweet with rings of colour and white showing on both faces
+	decor.append([U.ball(0.36 * size, 12), sweet, U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.28))])
+	decor.append([U.ball(0.27 * size, 10), Color(1.0, 1.0, 1.0), U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.5))])
+	decor.append([U.ball(0.18 * size, 8), sweet, U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.85))])
+	decor.append([U.ball(0.09 * size, 8), Color(1.0, 1.0, 1.0), U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 1.85))])
 
 
 func _candy_cane(pos: Vector3, size: float) -> void:
@@ -611,11 +614,11 @@ func _candy_cane(pos: Vector3, size: float) -> void:
 	var white: Color = Color(1.0, 1.0, 1.0)
 	for k in range(5):
 		decor.append([U.cyl_low(0.08 * size, 0.08 * size, 0.2 * size, 8), red if k % 2 == 0 else white, U.xf(pos + Vector3(0, (0.1 + 0.2 * float(k)) * size, 0))])
-	# the hook at the top, three short pieces bending over
-	for k in range(3):
-		var bend: float = 45.0 * float(k + 1)
-		var at: Vector3 = pos + Vector3(0.13 * size * float(k + 1) * 0.75, (1.0 + [0.09, 0.14, 0.1][k]) * size, 0)
-		decor.append([U.cyl_low(0.08 * size, 0.08 * size, 0.2 * size, 8), white if k % 2 == 0 else red, U.xf(at, Vector3(0, 0, -bend))])
+	# the hook at the top: a smooth arc of little stripy beads
+	for k in range(9):
+		var t: float = PI * float(k) / 8.0
+		var bead: Vector3 = pos + Vector3((0.2 - 0.2 * cos(t)) * size, (1.0 + 0.2 * sin(t)) * size, 0)
+		decor.append([U.ball(0.088 * size, 8), white if (k / 2) % 2 == 0 else red, U.xf(bead)])
 
 
 func _flower(pos: Vector3, size: float, petal: Color) -> void:
