@@ -273,9 +273,9 @@ static func islands() -> Array:
 			"creatures": [
 				["crab", Vector3(12, 0, 29)], ["thorn", Vector3(-26, 0, 19)], ["crab", Vector3(-34, 0, 1)],
 				["gloom", Vector3(-8, 0, -5)], ["thorn", Vector3(22, 0, -21)], ["gloom", Vector3(-28, 0, -27)],
-				["thorn", Vector3(8, 0, -38)], ["gloom", Vector3(-4, 0, -42)], ["wisp", Vector3(31, 0, 4)],
+				["thorn", Vector3(10, 0, -34)], ["gummy", Vector3(0, 0, -41)], ["wisp", Vector3(31, 0, 4)],
 			],
-			"signs": [[Vector3(-7, 0, 40), "LOLLIPOP LAGOON\nSweetest island at sea!\nThe Golden Gobstopper\nis heavy. Bring 4\ndeckhands to lift it."]],
+			"signs": [[Vector3(-7, 0, 40), "LOLLIPOP LAGOON\nSweetest island at sea!\nThe Gummy King guards\nthe Golden Gobstopper.\nBring 4 deckhands."]],
 			"stone_rings": [Vector3(33, 0, 6)],
 			"recruits": [],
 		},

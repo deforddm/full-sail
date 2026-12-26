@@ -135,6 +135,16 @@ func _ready() -> void:
 		_build_bee()
 		big = 2.4
 		model.scale = Vector3(2.4, 2.4, 2.4)
+	elif kind == "gummy":
+		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
+		hp = 66
+		speed = 5.6
+		damage = 2
+		hit_range = 3.0
+		stop_range = 2.3
+		_build_gummy()
+		big = 2.3
+		model.scale = Vector3(2.3, 2.3, 2.3)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
 		hp = 90
@@ -289,6 +299,29 @@ func _build_drake() -> void:
 		_p(U.cyl_low(0.0, 0.07, 0.24, 5), belly, Vector3(0, 1.28 - absf(z) * 0.25, z + 0.1))
 
 
+func _build_gummy() -> void:
+	var jelly: Color = Color(0.95, 0.2, 0.3)
+	var shine: Color = Color(1.0, 0.55, 0.6)
+	var gold: Color = Color(1.0, 0.85, 0.3)
+	# Round belly, head, stubby arms and legs, like a giant jelly sweet
+	_p(U.sphere(0.5), jelly, Vector3(0, 0.62, 0), Vector3.ZERO, Vector3(1.0, 1.1, 0.85), 0.25)
+	_p(U.sphere(0.3), shine, Vector3(0, 0.6, -0.22), Vector3.ZERO, Vector3(1.0, 1.1, 0.6), 0.25)
+	_p(U.sphere(0.36), jelly, Vector3(0, 1.3, -0.05), Vector3.ZERO, Vector3(1.05, 0.95, 0.95), 0.25)
+	_p(U.sphere(0.16), shine, Vector3(0, 1.22, -0.33), Vector3.ZERO, Vector3(1.1, 0.8, 0.8), 0.25)
+	_p(U.sphere(0.05), Color(0.2, 0.05, 0.08), Vector3(0, 1.26, -0.47))
+	_eyes(Vector3(0, 1.4, -0.32), 0.14, 0.085, Color(0.3, 0.1, 0.1), 0.0, 1.0)
+	for side in [-1.0, 1.0]:
+		_p(U.sphere(0.13), jelly, Vector3(0.27 * side, 1.62, -0.02), Vector3.ZERO, Vector3(1.0, 1.0, 0.6), 0.25)
+		_p(U.sphere(0.07), shine, Vector3(0.27 * side, 1.62, -0.08), Vector3.ZERO, Vector3(1.0, 1.0, 0.5), 0.25)
+		_p(U.sphere(0.17), jelly, Vector3(0.5 * side, 0.82, -0.1), Vector3(0, 0, 30.0 * side), Vector3(0.8, 1.4, 0.8), 0.25)
+		_p(U.sphere(0.2), jelly, Vector3(0.24 * side, 0.16, -0.05), Vector3.ZERO, Vector3(0.9, 0.8, 1.2), 0.25)
+	# A little golden crown between the ears
+	_p(U.cyl_low(0.15, 0.13, 0.1, 10), gold, Vector3(0, 1.7, -0.02), Vector3.ZERO, Vector3.ONE, 0.5)
+	for k in range(5):
+		var ca: float = TAU * float(k) / 5.0
+		_p(U.cyl_low(0.0, 0.04, 0.12, 5), gold, Vector3(cos(ca) * 0.12, 1.8, sin(ca) * 0.12 - 0.02), Vector3.ZERO, Vector3.ONE, 0.5)
+
+
 func _build_bee() -> void:
 	var yellow: Color = Color(1.0, 0.8, 0.12)
 	var dark: Color = Color(0.13, 0.1, 0.08)
@@ -410,6 +443,8 @@ func display_name() -> String:
 		return "the Star Guardian"
 	if kind == "queen":
 		return "the Bumble Queen"
+	if kind == "gummy":
+		return "the Gummy King"
 	if kind == "drake":
 		return "the Lava Drake"
 	if kind == "wisp":
@@ -420,7 +455,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake":
+	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy":
 		return true
 	return main.is_night
 
