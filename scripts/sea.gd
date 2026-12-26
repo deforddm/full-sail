@@ -590,7 +590,7 @@ func _build_island_model(def: Dictionary) -> void:
 			var base: Transform3D = U.xf(p, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -9.0))
 			parts.append([U.cyl_low(0.2, 0.32, tall, 6), bark, base * U.xf(Vector3(0, tall * 0.5, 0))])
 			var top: Transform3D = base * U.xf(Vector3(0, tall, 0))
-			for k in range(7):
+			for k in range(9):
 				var frond: Transform3D = top * U.xf(Vector3.ZERO, Vector3(0, 51.4 * float(k), 0)) * U.xf(Vector3.ZERO, Vector3(-18, 0, 0))
 				parts.append([U.box(Vector3(0.6, 0.06, 1.3)), leaf if k % 2 == 0 else leaf2, frond * U.xf(Vector3(0, 0, 0.65))])
 				frond = frond * U.xf(Vector3(0, 0, 1.3)) * U.xf(Vector3.ZERO, Vector3(34, 0, 0))
@@ -732,14 +732,25 @@ func _physics_process(delta: float) -> void:
 		var school: Node3D = schools[i]
 		var n: int = 0
 		for fish in school.get_children():
+			if fish.has_meta("wings"):
+				# Gulls wheel over the school, so it can be spotted from far off
+				var ga2: float = bob * 0.9 + float(n) * 2.1
+				fish.position = Vector3(cos(ga2) * 7.0, 9.0 + sin(bob + float(n)) * 1.0, sin(ga2) * 7.0)
+				fish.rotation.y = -ga2
+				var flap: float = sin(bob * 6.0 + float(n)) * 0.55
+				var wings: Array = fish.get_meta("wings")
+				wings[0].rotation.z = flap
+				wings[1].rotation.z = -flap
+				n += 1
+				continue
 			if not (fish is MeshInstance3D):
 				continue
 			var ph: float = bob * 2.4 + float(n) * 0.9
 			var fa: float = float(n) * 0.9 + bob * 0.35
-			fish.position = Vector3(cos(fa) * 4.2, sin(ph) * 2.1 - 0.9, sin(fa) * 4.2)
+			fish.position = Vector3(cos(fa) * 6.0, sin(ph) * 3.0 - 1.2, sin(fa) * 6.0)
 			fish.rotation = Vector3(-cos(ph) * 0.9, -fa, 0)
 			n += 1
-		if school.position.distance_to(pos) < 10.0:
+		if school.position.distance_to(pos) < 12.0:
 			schools.remove_at(i)
 			Look.puff(self, school.position + Vector3(0, 0.3, 0), Color(1.0, 1.0, 1.0), 10)
 			school.queue_free()
@@ -768,11 +779,16 @@ func _physics_process(delta: float) -> void:
 				add_child(school)
 				for k in range(7):
 					U.baked(school, U.merge([
-						[U.ball(1.0, 8), Color(0.8, 0.86, 0.92), U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.38, 0.6, 1.3))],
-						[U.box(Vector3(0.1, 0.9, 0.6)), Color(0.55, 0.65, 0.8), U.xf(Vector3(0, 0, 1.4))]]))
+						[U.ball(1.0, 8), Color(0.8, 0.86, 0.92), U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.6, 0.95, 2.0))],
+						[U.box(Vector3(0.14, 1.4, 0.9)), Color(0.55, 0.65, 0.8), U.xf(Vector3(0, 0, 2.2))]]))
 				var fizz: CPUParticles3D = Look.spray(school, Vector3.ZERO)
-				fizz.amount = 30
-				fizz.emission_box_extents = Vector3(4.5, 0.1, 4.5)
+				fizz.amount = 70
+				fizz.emission_box_extents = Vector3(6.5, 0.1, 6.5)
+				fizz.scale_amount_min = 1.5
+				fizz.scale_amount_max = 3.0
+				for g in range(3):
+					var bird: Node3D = Look.gull(school)
+					bird.scale = Vector3(1.6, 1.6, 1.6)
 				schools.append(school)
 	_update_race(delta, pos)
 	if sunk.visible:
@@ -838,6 +854,12 @@ func chart_text() -> String:
 		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
+	var near_school: Node3D = null
+	for s in schools:
+		if near_school == null or s.position.distance_to(boat.position) < near_school.position.distance_to(boat.position):
+			near_school = s
+	if near_school != null:
+		text += "\nLeaping fish: " + _where(Vector2(near_school.position.x - boat.position.x, near_school.position.z - boat.position.z), fwd)
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	if needs_ship:
