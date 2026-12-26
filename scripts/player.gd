@@ -117,11 +117,11 @@ func _build_model() -> void:
 	# A red bandana tied at the back
 	var red: Color = Color(0.85, 0.15, 0.15)
 	var bandana: Node3D = _new_hat()
-	U.mesh(bandana, U.sphere(1.0), red, Vector3(0, 0.0, 0.03)).scale = Vector3(0.38, 0.2, 0.38)
+	U.mesh(bandana, U.sphere(1.0), red, Vector3(0, 0.09, 0.03)).scale = Vector3(0.38, 0.16, 0.38)
 	U.mesh(bandana, U.sphere(0.09), red, Vector3(0, -0.08, 0.37))
 	U.mesh(bandana, U.box(Vector3(0.09, 0.3, 0.04)), red, Vector3(0.07, -0.24, 0.4), Vector3(18, 0, 14))
 	U.mesh(bandana, U.box(Vector3(0.09, 0.26, 0.04)), red, Vector3(-0.07, -0.22, 0.4), Vector3(18, 0, -14))
-	for dot in [Vector3(0.18, 0.1, -0.2), Vector3(-0.2, 0.09, -0.12), Vector3(0.0, 0.14, 0.1), Vector3(0.24, 0.08, 0.12), Vector3(-0.16, 0.1, 0.2)]:
+	for dot in [Vector3(0.18, 0.2, -0.2), Vector3(-0.2, 0.19, -0.12), Vector3(0.0, 0.245, 0.1), Vector3(0.24, 0.18, 0.12), Vector3(-0.16, 0.2, 0.2)]:
 		U.mesh(bandana, U.sphere(0.04), Color(1, 1, 1), dot)
 	# A golden crown with gems
 	var crown: Node3D = _new_hat()
@@ -147,12 +147,12 @@ func _build_model() -> void:
 	# A horned helmet
 	var steel: Color = Color(0.6, 0.62, 0.66)
 	var helmet: Node3D = _new_hat()
-	U.mesh(helmet, U.sphere(1.0), steel, Vector3(0, 0.05, 0)).scale = Vector3(0.37, 0.28, 0.37)
-	U.mesh(helmet, U.cyl(0.375, 0.375, 0.07), gold, Vector3(0, 0.06, 0), Vector3.ZERO, 0.2)
+	U.mesh(helmet, U.sphere(1.0), steel, Vector3(0, 0.17, 0)).scale = Vector3(0.37, 0.24, 0.37)
+	U.mesh(helmet, U.cyl(0.345, 0.345, 0.07), gold, Vector3(0, 0.02, 0), Vector3.ZERO, 0.2)
 	for side in [-1.0, 1.0]:
-		U.mesh(helmet, U.cyl(0.08, 0.1, 0.2), Color(0.95, 0.93, 0.85), Vector3(0.4 * side, 0.14, 0), Vector3(0, 0, -70.0 * side))
-		U.mesh(helmet, U.sphere(0.08), Color(0.95, 0.93, 0.85), Vector3(0.49 * side, 0.175, 0))
-		U.mesh(helmet, U.cyl(0.0, 0.08, 0.26), Color(0.95, 0.93, 0.85), Vector3(0.52 * side, 0.3, 0), Vector3(0, 0, -14.0 * side))
+		U.mesh(helmet, U.cyl(0.08, 0.1, 0.2), Color(0.95, 0.93, 0.85), Vector3(0.38 * side, 0.2, 0), Vector3(0, 0, -70.0 * side))
+		U.mesh(helmet, U.sphere(0.08), Color(0.95, 0.93, 0.85), Vector3(0.47 * side, 0.235, 0))
+		U.mesh(helmet, U.cyl(0.0, 0.08, 0.26), Color(0.95, 0.93, 0.85), Vector3(0.5 * side, 0.36, 0), Vector3(0, 0, -14.0 * side))
 	set_hat(0)
 
 
