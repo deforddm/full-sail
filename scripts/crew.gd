@@ -39,19 +39,23 @@ func _ready() -> void:
 	cs.position.y = 0.9
 	add_child(cs)
 	model = U.person(self, coat)
-	# A few of the crew carry the tool of their trade
+	# A few of the crew carry the tool of their trade, held in the hand so it swings with the arm
 	var wood: Color = Color(0.5, 0.28, 0.12)
+	var arms: Array = model.get_meta("limbs")
 	if crew_id == "fiddler":
-		U.baked(model, U.merge([
-			[U.ball(1.0, 10), wood, U.xf(Vector3(0.3, 1.28, -0.34), Vector3(0, 0, 35), Vector3(0.2, 0.3, 0.09))],
-			[U.ball(1.0, 10), wood, U.xf(Vector3(0.2, 1.44, -0.34), Vector3(0, 0, 35), Vector3(0.15, 0.2, 0.09))],
-			[U.cyl_low(0.035, 0.035, 0.5, 6), Color(0.2, 0.12, 0.06), U.xf(Vector3(0.02, 1.68, -0.34), Vector3(0, 0, 35))],
-			[U.cyl_low(0.02, 0.02, 0.8, 5), Color(0.9, 0.85, 0.7), U.xf(Vector3(0.25, 1.3, -0.46), Vector3(0, 0, -50))]]))
+		# The fiddle hangs by its neck from one hand, the bow from the other
+		U.baked(arms[2], U.merge([
+			[U.cyl_low(0.035, 0.035, 0.42, 6), Color(0.2, 0.12, 0.06), U.xf(Vector3(0, -0.72, -0.13))],
+			[U.ball(1.0, 10), wood, U.xf(Vector3(0, -0.98, -0.13), Vector3.ZERO, Vector3(0.15, 0.17, 0.08))],
+			[U.ball(1.0, 10), wood, U.xf(Vector3(0, -1.2, -0.13), Vector3.ZERO, Vector3(0.2, 0.24, 0.09))]]))
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.02, 0.02, 0.85, 5), Color(0.92, 0.88, 0.72), U.xf(Vector3(0, -0.85, -0.3), Vector3(40, 0, 0))]]))
 	elif crew_id == "fisher":
-		U.baked(model, U.merge([
-			[U.cyl_low(0.03, 0.045, 2.2, 6), wood, U.xf(Vector3(-0.55, 1.7, -0.25), Vector3(-18, 0, 8))],
-			[U.cyl_low(0.008, 0.008, 1.3, 4), Color(0.95, 0.95, 0.95), U.xf(Vector3(-0.62, 2.1, -0.6))],
-			[U.ball(1.0, 8), Color(0.9, 0.2, 0.15), U.xf(Vector3(-0.62, 1.42, -0.6), Vector3.ZERO, Vector3(0.08, 0.08, 0.08))]]))
+		# The rod stands in her hand, with the line and a red float hanging from its tip
+		U.baked(arms[3], U.merge([
+			[U.cyl_low(0.03, 0.045, 2.3, 6), wood, U.xf(Vector3(0, 0.3, -0.16), Vector3(-9, 0, 0))],
+			[U.cyl_low(0.008, 0.008, 1.0, 4), Color(0.95, 0.95, 0.95), U.xf(Vector3(0, 0.93, -0.35))],
+			[U.ball(1.0, 8), Color(0.9, 0.2, 0.15), U.xf(Vector3(0, 0.42, -0.35), Vector3.ZERO, Vector3(0.08, 0.08, 0.08))]]))
 	if hired:
 		model.scale = Vector3(1.25, 1.25, 1.25)
 		sign_label = U.label3d(self, crew_name, Vector3(0, 2.9, 0), 48, Color(0.8, 1.0, 0.8))
