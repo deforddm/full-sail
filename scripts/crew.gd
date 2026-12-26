@@ -78,12 +78,12 @@ func _ready() -> void:
 		var red: Color = Color(0.85, 0.12, 0.12)
 		var white: Color = Color(0.97, 0.97, 0.95)
 		U.baked(arms[3], U.merge([
-			[U.box(Vector3(0.4, 0.28, 0.14)), white, U.xf(Vector3(0, -0.98, -0.1))],
-			[U.box(Vector3(0.14, 0.06, 0.04)), Color(0.3, 0.3, 0.33), U.xf(Vector3(0, -0.81, -0.1))],
-			[U.box(Vector3(0.18, 0.055, 0.03)), red, U.xf(Vector3(0, -0.98, -0.18))],
-			[U.box(Vector3(0.055, 0.18, 0.03)), red, U.xf(Vector3(0, -0.98, -0.18))],
-			[U.box(Vector3(0.18, 0.055, 0.03)), red, U.xf(Vector3(0, -0.98, -0.02))],
-			[U.box(Vector3(0.055, 0.18, 0.03)), red, U.xf(Vector3(0, -0.98, -0.02))]]))
+			[U.box(Vector3(0.4, 0.28, 0.14)), white, U.xf(Vector3(0, -0.9, -0.1))],
+			[U.box(Vector3(0.14, 0.06, 0.04)), Color(0.3, 0.3, 0.33), U.xf(Vector3(0, -0.73, -0.1))],
+			[U.box(Vector3(0.18, 0.055, 0.03)), red, U.xf(Vector3(0, -0.9, -0.18))],
+			[U.box(Vector3(0.055, 0.18, 0.03)), red, U.xf(Vector3(0, -0.9, -0.18))],
+			[U.box(Vector3(0.18, 0.055, 0.03)), red, U.xf(Vector3(0, -0.9, -0.02))],
+			[U.box(Vector3(0.055, 0.18, 0.03)), red, U.xf(Vector3(0, -0.9, -0.02))]]))
 	elif crew_id == "otto":
 		# Big Otto carries a keg under one arm
 		U.baked(arms[2], U.merge([

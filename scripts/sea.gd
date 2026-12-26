@@ -32,6 +32,10 @@ var ghost_show: float = 0.0
 var ghost_chase: bool = false
 var ghost_heard: bool = false
 var whale_chase: bool = false
+var turtle: Node3D = null  # Mossback the giant turtle; sail beside him a while for a gift
+var turtle_centre: Vector3 = Vector3.ZERO
+var turtle_time: float = 0.0
+var turtle_chase: bool = false
 var lighthouse_beam: Node3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
@@ -123,6 +127,10 @@ func _ready() -> void:
 		boat.position = ghost_centre + Vector3(-10, 0, 75)
 		heading = 0.0
 		boat.rotation.y = heading
+	if OS.get_cmdline_user_args().has("--turtle") and turtle != null:
+		# test hook: start close to the turtle and sail along with him
+		turtle_chase = true
+		boat.position = turtle_centre + Vector3(-10, 0, 85)
 	if OS.get_cmdline_user_args().has("--whale") and whale != null:
 		# test hook: start right beside the whale
 		whale_chase = true
@@ -368,6 +376,41 @@ func _add_sea_life() -> void:
 		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(2.6, 0.6, -5.2))])
 		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(-2.6, 0.6, -5.2))])
 		U.baked(whale, U.merge(wparts))
+	# Mossback, a giant old turtle with a little garden on his shell. He likes company.
+	var ttries: int = 0
+	while turtle == null and ttries < 200:
+		ttries += 1
+		var ta: float = rng.randf_range(0.0, TAU)
+		var td: float = rng.randf_range(170.0, 420.0)
+		var tc: Vector3 = Vector3(cos(ta) * td, 0, sin(ta) * td)
+		if not _clear_of_islands(tc, 110.0):
+			continue
+		if whale != null and tc.distance_to(whale_centre) < 140.0:
+			continue
+		turtle_centre = tc
+		turtle = Node3D.new()
+		add_child(turtle)
+		var shell: Color = Color(0.3, 0.42, 0.2)
+		var skin: Color = Color(0.45, 0.6, 0.3)
+		var tparts: Array = []
+		tparts.append([U.ball(1.0, 16), shell, U.xf(Vector3(0, 0, 0), Vector3.ZERO, Vector3(4.4, 2.2, 5.4))])
+		tparts.append([U.ball(1.0, 12), shell.darkened(0.25), U.xf(Vector3(0, -0.5, 0), Vector3.ZERO, Vector3(4.9, 1.2, 5.9))])
+		for spot in [Vector3(0, 1.75, 0), Vector3(2.0, 1.25, 1.6), Vector3(-2.0, 1.25, 1.6), Vector3(2.0, 1.25, -1.8), Vector3(-2.0, 1.25, -1.8), Vector3(0, 1.4, 3.2), Vector3(0, 1.4, -3.3)]:
+			tparts.append([U.ball(1.0, 8), shell.lightened(0.18), U.xf(spot, Vector3.ZERO, Vector3(1.1, 0.5, 1.1))])
+		tparts.append([U.ball(1.0, 12), skin, U.xf(Vector3(0, 0.5, -6.6), Vector3.ZERO, Vector3(1.3, 1.1, 1.9))])
+		tparts.append([U.ball(0.22, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.95, 0.9, -7.2))])
+		tparts.append([U.ball(0.22, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(-0.95, 0.9, -7.2))])
+		for side in [-1.0, 1.0]:
+			tparts.append([U.ball(1.0, 10), skin, U.xf(Vector3(4.6 * side, -0.4, -3.0), Vector3(0, 30.0 * side, 0), Vector3(2.4, 0.35, 1.1))])
+			tparts.append([U.ball(1.0, 10), skin, U.xf(Vector3(4.2 * side, -0.4, 3.6), Vector3(0, -35.0 * side, 0), Vector3(1.7, 0.3, 0.9))])
+		tparts.append([U.ball(1.0, 8), skin, U.xf(Vector3(0, -0.2, 5.9), Vector3.ZERO, Vector3(0.5, 0.3, 1.0))])
+		# the garden on his back: a small palm and two flowers
+		tparts.append([U.cyl_low(0.14, 0.2, 2.6, 6), Color(0.5, 0.36, 0.2), U.xf(Vector3(0.3, 3.1, 0.6), Vector3(0, 0, -8))])
+		for k in range(5):
+			tparts.append([U.ball(1.0, 8), Color(0.25, 0.62, 0.22), U.xf(Vector3(0.5, 4.4, 0.6), Vector3(0, 72.0 * float(k), 28), Vector3(1.5, 0.12, 0.42)) * U.xf(Vector3(0.75, 0, 0))])
+		tparts.append([U.ball(0.3, 8), Color(1.0, 0.45, 0.6), U.xf(Vector3(-1.5, 2.0, -0.6))])
+		tparts.append([U.ball(0.3, 8), Color(1.0, 0.85, 0.3), U.xf(Vector3(1.4, 1.9, -1.6))])
+		U.baked(turtle, U.merge(tparts))
 	# The Ghost Ship: see-through and glowing, it sails a slow circle only at night
 	var gtries: int = 0
 	while ghost == null and gtries < 200:
@@ -476,6 +519,31 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 				main.hud.message("You caught the Ghost Ship! Its glowing crew waves and tosses over a chest.  +40 gold. It sails again tomorrow night.", 8.0)
 				print("GHOST caught gold ", main.gold)
 				main.wish_event("ghost")
+	# Mossback paddles a wide slow circle; keep him company for a while and he shares a find
+	if turtle != null:
+		var tang: float = bob * 0.045
+		turtle.position = turtle_centre + Vector3(cos(tang), 0, sin(tang)) * 45.0
+		turtle.position.y = -0.75 + sin(bob * 0.8) * 0.12
+		turtle.rotation.y = -tang + PI
+		turtle.rotation.z = sin(bob * 0.6) * 0.04
+		var tgap: float = Vector2(turtle.position.x - ship_pos.x, turtle.position.z - ship_pos.z).length()
+		if int(main.tips.get("turtle_day", 0)) != main.day_number:
+			if tgap < 24.0:
+				if turtle_time == 0.0:
+					main.hud.message("Mossback the turtle blinks at you. Sail beside him for a little while!", 5.0)
+				turtle_time += delta
+				if turtle_time >= 8.0:
+					turtle_time = 0.0
+					main.tips["turtle_day"] = main.day_number
+					main.gold += 35
+					main.snacks = mini(main.snacks + 1, main.max_snacks)
+					main.sfx.play("sparkle")
+					main.sfx.play("coin")
+					U.sparkle(self, turtle.position + Vector3(0, 5.0, 0), Color(0.6, 1.0, 0.6))
+					main.hud.message("Mossback liked the company! He nudges over a mossy old chest.  +35 gold and a snack. He will want company again tomorrow.", 8.0)
+					print("TURTLE escorted gold ", main.gold)
+			else:
+				turtle_time = maxf(0.0, turtle_time - delta * 0.5)
 	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift
 	if whale != null:
 		var wang: float = bob * 0.12
@@ -663,6 +731,11 @@ func _physics_process(delta: float) -> void:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 0.7 * delta
+	if turtle_chase and turtle != null:
+		var tdiff: Vector3 = turtle.position - boat.position
+		heading = atan2(-tdiff.x, -tdiff.z)
+		if tdiff.length() < 14.0:
+			speed_now = minf(speed_now, 2.0)
 	if whale_chase and whale != null:
 		heading = atan2(-(whale.position.x - boat.position.x), -(whale.position.z - boat.position.z))
 	if ghost_chase and ghost != null and ghost.visible:
@@ -871,6 +944,8 @@ func chart_text() -> String:
 				text += "  (best " + str(snappedf(main.race_best, 0.1)) + " s)"
 	if whale != null and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
+	if turtle != null and Vector2(boat.position.x, boat.position.z).length() < WALL:
+		text += "\nMossback the turtle: " + _where(Vector2(turtle.position.x - boat.position.x, turtle.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("turtle_day", 0)) != main.day_number else "  (visited today)")
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
 	if Vector2(boat.position.x, boat.position.z).length() < WALL:
