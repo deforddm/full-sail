@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.7"
+const VERSION = "16.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -109,6 +109,7 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
 const BONE_TOTAL: int = 12
@@ -553,6 +554,9 @@ func _enter_island(new_id: String) -> void:
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
 	_place_bouncers()
+	aurora = null
+	if island_id in ["frost", "sky"]:
+		aurora = Look.aurora(island)
 	helpers = []
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
@@ -785,6 +789,8 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		_update_bone()
 		_update_bouncers(delta)
+		if aurora != null and is_instance_valid(aurora):
+			Look.set_aurora(aurora, clampf((0.45 - daylight) * 3.0, 0.0, 1.0))
 		var burn = island.in_lava(player.global_position, -0.3)
 		if burn != null:
 			player.take_hit(1, burn, "lava")
@@ -3066,6 +3072,22 @@ func _autoplay() -> void:
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/bounce_%d.png" % (bi + 1))
 		await get_tree().create_timer(1.5).timeout
+	if aurora != null:
+		print("AUTOPLAY aurora here, daylight ", snappedf(daylight, 0.01), " showing ", aurora.visible)
+		if shots:
+			# look up at the northern lights
+			var apeek: Camera3D = Camera3D.new()
+			add_child(apeek)
+			apeek.fov = 75.0
+			apeek.far = 3000.0
+			apeek.global_position = player.global_position + Vector3(0, 3.0, 6.0)
+			apeek.look_at(island.global_position + Vector3(0, 110, -300))
+			for _f in range(60):
+				apeek.current = true
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("user://shots/aurora.png")
+			player.camera.current = true
+			apeek.queue_free()
 	if shots and island != null and bone != null:
 		# a close look at the golden bone's mound
 		var bpeek: Camera3D = Camera3D.new()

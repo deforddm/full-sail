@@ -744,3 +744,56 @@ void fragment() {
 	beam.add_child(glow)
 	beam.visible = false
 	return root
+
+
+# Northern lights: tall glowing curtains that ripple slowly across the night sky.
+const AURORA_CODE = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float strength = 0.0;
+uniform float phase = 0.0;
+uniform vec3 low_color : source_color = vec3(0.2, 1.0, 0.5);
+uniform vec3 high_color : source_color = vec3(0.6, 0.3, 1.0);
+void vertex() {
+	VERTEX.z += sin(VERTEX.x * 0.012 + TIME * 0.12 + phase) * 45.0 + sin(VERTEX.x * 0.031 - TIME * 0.07 + phase * 2.0) * 18.0;
+}
+void fragment() {
+	float rays = 0.55 + 0.45 * sin(UV.x * 90.0 + TIME * 0.5 + phase) * sin(UV.x * 37.0 - TIME * 0.23);
+	float rise = pow(UV.y, 1.6) * smoothstep(1.0, 0.93, UV.y);
+	float ends = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.82, UV.x);
+	ALBEDO = mix(high_color, low_color, UV.y);
+	ALPHA = clamp(rise * rays * ends * strength * 0.75, 0.0, 1.0);
+}
+"""
+
+static func aurora(parent: Node) -> Node3D:
+	var root: Node3D = Node3D.new()
+	parent.add_child(root)
+	var sh: Shader = Shader.new()
+	sh.code = AURORA_CODE
+	var rows: Array = [[Vector3(-40, 150, -330), 8.0, 0.0, 560.0], [Vector3(230, 170, -200), -48.0, 2.1, 460.0], [Vector3(-260, 160, -150), 55.0, 4.4, 420.0]]
+	for row in rows:
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.orientation = PlaneMesh.FACE_Z
+		plane.size = Vector2(float(row[3]), 130.0)
+		plane.subdivide_width = 48
+		plane.subdivide_depth = 2
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("phase", float(row[2]))
+		mat.set_shader_parameter("strength", 0.0)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = plane
+		mi.material_override = mat
+		mi.position = row[0]
+		mi.rotation_degrees = Vector3(0, float(row[1]), 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 80.0
+		root.add_child(mi)
+	return root
+
+
+static func set_aurora(root: Node3D, strength: float) -> void:
+	root.visible = strength > 0.01
+	for mi in root.get_children():
+		mi.material_override.set_shader_parameter("strength", strength)
