@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.2"
+const VERSION = "13.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -334,10 +334,10 @@ func _apply_gfx() -> void:
 	env.ssao_enabled = best
 	env.glow_enabled = best
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if best else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 110.0 if best else 60.0
+	sun.directional_shadow_max_distance = 85.0 if best else 60.0
 	sun.directional_shadow_blend_splits = best
 	sun.shadow_blur = 1.6 if best else 1.0
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
 	if vignette != null:
 		vignette.visible = best
