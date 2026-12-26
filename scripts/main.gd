@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.9"
+const VERSION = "15.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -91,6 +91,7 @@ var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var fish_timer: float = 0.0
 # The lighthouse keeper's wish: one small sea errand a day, for a reward
+var deeds: Dictionary = {}  # how often Max has done each sea deed, for the log
 var wish: Dictionary = {"day": 0, "kind": "", "need": 0, "done": 0, "paid": false}
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
@@ -1674,6 +1675,12 @@ func _update_log() -> void:
 				text += "\n[  ]  ? ? ?"
 		text += "\n"
 	text += others + "\n"
+	var deed_text: String = ""
+	for row in [["wish", "keeper's wishes granted"], ["ghost", "Ghost Ships caught"], ["school", "fish schools netted"], ["whale", "visits to Old Blue"], ["crates", "crates fished up"]]:
+		if int(deeds.get(row[0], 0)) > 0:
+			deed_text += ("" if deed_text == "" else ",  ") + str(int(deeds[row[0]])) + " " + str(row[1])
+	if deed_text != "":
+		text += "\nSea deeds:  " + deed_text + "\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
@@ -2118,6 +2125,9 @@ func _erase_game() -> void:
 	bottles = {}
 	hud.dog_name = "Biscuit"
 	hud.ship_name = "Marlin"
+	deeds = {}
+	wish = {"day": 0, "kind": "", "need": 0, "done": 0, "paid": false}
+	sail_emblem = 0
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
@@ -2150,6 +2160,7 @@ func save_game() -> void:
 		"whale_day": int(tips.get("whale_day", 0)),
 		"ghost_day": int(tips.get("ghost_day", 0)),
 		"wish": wish,
+		"deeds": deeds,
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -2236,6 +2247,11 @@ func load_game() -> void:
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	sail_emblem = clampi(int(parsed.get("sail_emblem", 0)), 0, EMBLEMS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))
+	deeds = {}
+	var saved_deeds = parsed.get("deeds", null)
+	if saved_deeds is Dictionary:
+		for dk in saved_deeds:
+			deeds[str(dk)] = int(saved_deeds[dk])
 	var saved_wish = parsed.get("wish", null)
 	if saved_wish is Dictionary and saved_wish.has("kind"):
 		wish = {"day": int(saved_wish.get("day", 0)), "kind": str(saved_wish.get("kind", "")), "need": int(saved_wish.get("need", 0)), "done": int(saved_wish.get("done", 0)), "paid": bool(saved_wish.get("paid", false))}
@@ -2322,6 +2338,7 @@ func _sea_hint() -> void:
 
 
 func wish_event(kind: String) -> void:
+	deeds[kind] = int(deeds.get(kind, 0)) + 1
 	wish_text()
 	if bool(wish["paid"]) or str(wish["kind"]) != kind:
 		return
@@ -2330,11 +2347,12 @@ func wish_event(kind: String) -> void:
 		_sea_hint()
 		return
 	wish["paid"] = true
+	deeds["wish"] = int(deeds.get("wish", 0)) + 1
 	_sea_hint()
 	gold += 60
 	sfx.play("fanfare")
 	hud.message("The lighthouse keeper's wish came true!  +60 gold. The lamp blinks a thank-you. A new wish comes tomorrow.", 8.0)
-	print("WISH done ", kind, " gold ", gold)
+	print("WISH done ", kind, " gold ", gold, " deeds ", deeds)
 
 
 func add_gold(amount: int, text: String) -> void:
