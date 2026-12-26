@@ -26,6 +26,7 @@ var ghost: Node3D = null  # a glowing ghost ship that only sails at night; catch
 var ghost_centre: Vector3 = Vector3.ZERO
 var ghost_mat: StandardMaterial3D = null
 var ghost_show: float = 0.0
+var ghost_chase: bool = false
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
@@ -103,6 +104,7 @@ func _ready() -> void:
 	_add_sea_life()
 	if OS.get_cmdline_user_args().has("--ghost") and ghost != null:
 		# test hook: start right beside the ghost ship's circle
+		ghost_chase = true
 		boat.position = ghost_centre + Vector3(-10, 0, 75)
 		heading = 0.0
 		boat.rotation.y = heading
@@ -369,7 +371,7 @@ func _add_sea_life() -> void:
 		ghost_mat.albedo_color = Color(0.55, 1.0, 0.9, 0.0)
 		ghost_mat.emission_enabled = true
 		ghost_mat.emission = Color(0.3, 1.0, 0.85)
-		ghost_mat.emission_energy_multiplier = 1.3
+		ghost_mat.emission_energy_multiplier = 0.5
 		ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for part in ghost.find_children("*", "MeshInstance3D", true, false):
 			part.material_override = ghost_mat
@@ -440,7 +442,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			ghost.position.y = 0.5 + sin(bob * 0.8) * 0.35
 			ghost.rotation.y = -gang + PI
 			ghost.rotation.z = sin(bob * 0.6) * 0.06
-			ghost_mat.albedo_color.a = ghost_show * (0.42 + sin(bob * 1.7) * 0.08)
+			ghost_mat.albedo_color.a = ghost_show * (0.3 + sin(bob * 1.7) * 0.07)
 			var ggap: float = Vector2(ghost.position.x - ship_pos.x, ghost.position.z - ship_pos.z).length()
 			if ggap < 24.0 and not caught and ghost_show > 0.6:
 				main.tips["ghost_day"] = main.day_number
@@ -629,6 +631,9 @@ func _physics_process(delta: float) -> void:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 0.7 * delta
+	if ghost_chase and ghost != null and ghost.visible:
+		# test hook: steer straight at the Ghost Ship
+		heading = atan2(-(ghost.position.x - boat.position.x), -(ghost.position.z - boat.position.z))
 	boat.rotation.y = heading
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	var pos: Vector3 = boat.position + fwd * speed_now * delta
