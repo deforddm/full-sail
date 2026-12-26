@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.6"
+const VERSION = "15.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -954,7 +954,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use()
 	elif menu_open and not title_open and key == KEY_R:
 		_rest()
-	elif menu_open and not title_open and not paused and key == KEY_X:
+	elif menu_open and not title_open and not paused and key == KEY_Z:
 		sail_emblem = (sail_emblem + 1) % EMBLEMS.size()
 		_apply_sail()
 		save_game()
@@ -2034,7 +2034,7 @@ func _refresh_menu() -> void:
 	else:
 		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
 	text += "\n[C]  Change the sail colour  (now: " + str(SAILS[sail_color][0]) + ")"
-	text += "\n[X]  Change the sail emblem  (now: " + str(EMBLEMS[sail_emblem]) + ")"
+	text += "\n[Z]  Change the sail emblem  (now: " + str(EMBLEMS[sail_emblem]) + ")"
 	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
