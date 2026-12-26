@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "18.7"
+const VERSION = "18.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -102,9 +102,10 @@ var sail_emblem: int = 0
 var hat_style: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears"]
+const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
@@ -1358,6 +1359,10 @@ func _update_critters(delta: float) -> void:
 		critter_still = 0.0
 	if critter_test < 0:
 		critter_test = 1 if OS.get_cmdline_user_args().has("--befriend") else 0
+		if OS.get_cmdline_user_args().has("--stand"):
+			critter_test = 2
+	if critter_test == 2:
+		player.auto_to = null  # test hook: Max stays where he landed, so the real standing-still rule is tested
 	if critter_test == 1:
 		critter_still = 5.0  # test hook: the animals come over even while Max walks
 	for c in critters:
@@ -1375,7 +1380,7 @@ func _update_critters(delta: float) -> void:
 			if away.length() > 3.0:
 				c[2] = pos - away.normalized() * (away.length() - 2.0)
 				c[3] = 1.0
-				pace = 5.0
+				pace = 5.0 if away.length() < 7.0 else 9.0  # hurry to catch up when Max runs ahead
 		elif critter_still > 2.5 and away.length() < 9.0:
 			# Max is standing quietly: the animal creeps closer for a look, and then makes friends
 			c[2] = pos - away.normalized() * maxf(0.0, away.length() - 1.3)
@@ -1389,6 +1394,11 @@ func _update_critters(delta: float) -> void:
 				sfx.play("squeak")
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold  (animal friends: " + str(int(deeds["friends"])) + ")", 4.0)
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
+				if int(deeds["friends"]) == FRIENDS_FOR_HAT:
+					fireworks_left = maxf(fireworks_left, 6.0)
+					sfx.play("fanfare")
+					hud.message_hold("TEN ANIMAL FRIENDS!  PRIZE HAT: the bunny ears! Wear them from the ship menu.", 8.0, 6.0)
+					print("PRIZE hat won bunny ears")
 		if scared:
 			# scurry straight away from Max, but never off the island
 			c[2] = pos + away.normalized() * 6.0
@@ -1528,6 +1538,8 @@ func hat_owned(which: int) -> bool:
 	if not PRIZE_HATS.has(which):
 		return true
 	var boss: String = str(PRIZE_HATS[which])
+	if boss == "friends":
+		return int(deeds.get("friends", 0)) >= FRIENDS_FOR_HAT
 	if deeds.has("hat_" + boss):
 		return true
 	var proof: Array = PRIZE_PROOF[boss]
@@ -2253,7 +2265,7 @@ func _update_log() -> void:
 	if dash_tried:
 		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 14" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if int(deeds.get("friends", 0)) > 0:
-		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + "\n"
+		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "\n"
 	if prize_hats_won() > 0:
 		text += "\nPrize hats won from bosses:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:

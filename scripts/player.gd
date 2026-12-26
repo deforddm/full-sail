@@ -190,6 +190,13 @@ func _build_model() -> void:
 		U.mesh(drake, U.sphere(0.045), Color(1.0, 0.75, 0.1), Vector3(0.12 * side, 0.2, -0.33), Vector3.ZERO, 2.0)
 	for k in range(4):
 		U.mesh(drake, U.cyl(0.0, 0.06, 0.16), Color(1.0, 0.72, 0.25), Vector3(0, 0.37 - absf(float(k) - 1.0) * 0.035, -0.12 + float(k) * 0.12))
+	# Bunny ears, for a captain with ten animal friends
+	var bunny: Node3D = _new_hat()
+	var fur: Color = Color(0.97, 0.95, 0.93)
+	U.mesh(bunny, U.sphere(1.0), fur, Vector3(0, 0.12, 0)).scale = Vector3(0.36, 0.19, 0.36)
+	for side in [-1.0, 1.0]:
+		U.mesh(bunny, U.sphere(1.0), fur, Vector3(0.15 * side, 0.55, 0), Vector3(0, 0, -10.0 * side)).scale = Vector3(0.085, 0.34, 0.06)
+		U.mesh(bunny, U.sphere(1.0), Color(1.0, 0.7, 0.78), Vector3(0.15 * side, 0.55, -0.035), Vector3(0, 0, -10.0 * side)).scale = Vector3(0.05, 0.27, 0.04)
 	set_hat(0)
 
 
