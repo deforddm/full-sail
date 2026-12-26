@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.1"
+const VERSION = "13.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -71,6 +71,7 @@ var rain: CPUParticles3D
 var rain_timer: float = 150.0  # seconds until the weather changes
 var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
 var photo_busy: bool = false
+var test_off: PackedStringArray = PackedStringArray()
 var rainbow: Node3D = null
 var rainbow_mats: Array = []
 var rainbow_time: float = 0.0  # seconds the rainbow still has to shine
@@ -340,6 +341,24 @@ func _apply_gfx() -> void:
 	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
 	if vignette != null:
 		vignette.visible = best
+	# Test hook --off=ssao,glow,shadows,soft,splits,fog,dof,grass: switch single effects off to measure their cost
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--off="):
+			test_off = a.substr(6).split(",")
+	if test_off.has("ssao"):
+		env.ssao_enabled = false
+	if test_off.has("glow"):
+		env.glow_enabled = false
+	if test_off.has("fog"):
+		env.fog_enabled = false
+	if test_off.has("shadows"):
+		sun.shadow_enabled = false
+	if test_off.has("soft"):
+		sun.shadow_blur = 1.0
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	if test_off.has("splits"):
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_blend_splits = false
 
 
 # On a PC that has never chosen, watch the speed for a few seconds of play and switch to
@@ -448,7 +467,7 @@ func _update_look(delta: float) -> void:
 		player.yaw += delta * 0.1
 	# Far-away things go softly out of focus on the best graphics setting, like a tiny model world
 	if player != null and player.camera != null:
-		if gfx != 0 and player.camera.attributes == null:
+		if gfx != 0 and player.camera.attributes == null and not test_off.has("dof"):
 			var lens: CameraAttributesPractical = CameraAttributesPractical.new()
 			lens.dof_blur_far_enabled = true
 			lens.dof_blur_far_distance = 42.0
@@ -2658,7 +2677,15 @@ func _autoplay() -> void:
 	var stuck_time: float = 0.0
 	var dodge_left: float = 0.0
 	var dodge_side: float = 1.0
-	while t < 170.0:
+	var play_secs: float = 170.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--secs="):
+			play_secs = float(a.substr(7))
+	if test_off.has("grass") and island != null:
+		for c in island.get_children():
+			if c is MultiMeshInstance3D:
+				c.visible = false
+	while t < play_secs:
 		await get_tree().create_timer(0.5).timeout
 		t += 0.5
 		if mode != "island":
