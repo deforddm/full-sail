@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.5"
+const VERSION = "14.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -97,6 +97,7 @@ var deckhands: int = 0
 var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
+var sail_emblem: int = 0
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
@@ -234,6 +235,9 @@ func _ready() -> void:
 
 	load_game()
 	for ga in args:
+		if ga.begins_with("--emblem="):
+			sail_emblem = clampi(int(ga.substr(9)), 0, EMBLEMS.size() - 1)  # test hook
+			sail_color = 1
 		if ga.begins_with("--gfx="):
 			gfx = clampi(int(ga.substr(6)), 0, 1)
 			_apply_gfx()
@@ -933,6 +937,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use()
 	elif menu_open and not title_open and key == KEY_R:
 		_rest()
+	elif menu_open and not title_open and not paused and key == KEY_X:
+		sail_emblem = (sail_emblem + 1) % EMBLEMS.size()
+		_apply_sail()
+		save_game()
+		_refresh_menu()
 	elif menu_open and not title_open and not paused and key == KEY_C:
 		sail_color = (sail_color + 1) % SAILS.size()
 		_apply_sail()
@@ -1217,10 +1226,41 @@ const SAILS = [
 ]
 
 
-# Paint every sail in the scene the colour Max picked.
+const EMBLEMS = ["none", "paw", "star", "heart", "bone"]
+
+
+# Paint every sail in the scene the colour Max picked, and put his emblem on the big ones.
 func _apply_sail() -> void:
+	var tint: Color = SAILS[sail_color][1]
+	var ink: Color = Color(0.12, 0.16, 0.3) if tint.get_luminance() > 0.45 else Color(0.97, 0.95, 0.88)
 	for node in get_tree().get_nodes_in_group("sail"):
-		node.material_override = U.mat(SAILS[sail_color][1])
+		node.material_override = U.mat(tint)
+		for old in node.get_children():
+			old.queue_free()
+		var kind: String = EMBLEMS[sail_emblem]
+		if kind == "none" or not (node.mesh is BoxMesh) or node.mesh.size.x < 6.0:
+			continue
+		# The sail is a thin board; flat shapes poke through it so the emblem shows on both sides
+		var parts: Array = []
+		if kind == "paw":
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0, -0.45, 0), Vector3.ZERO, Vector3(0.85, 0.7, 0.14))])
+			for toe in [Vector2(-0.95, 0.35), Vector2(-0.33, 0.85), Vector2(0.33, 0.85), Vector2(0.95, 0.35)]:
+				parts.append([U.ball(1.0, 10), ink, U.xf(Vector3(toe.x, toe.y, 0), Vector3.ZERO, Vector3(0.3, 0.37, 0.14))])
+		elif kind == "star":
+			parts.append([U.cyl_low(1.45, 1.45, 0.28, 3), ink, U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
+			parts.append([U.cyl_low(1.45, 1.45, 0.28, 3), ink, U.xf(Vector3.ZERO, Vector3(-90, 0, 0))])
+		elif kind == "heart":
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.5, 0.35, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.5, 0.35, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
+			parts.append([U.box(Vector3(1.18, 1.18, 0.28)), ink, U.xf(Vector3(0, -0.28, 0), Vector3(0, 0, 45))])
+		elif kind == "bone":
+			parts.append([U.box(Vector3(2.2, 0.42, 0.28)), ink, U.xf(Vector3.ZERO, Vector3(0, 0, 25))])
+			for end in [-1.0, 1.0]:
+				for side in [-1.0, 1.0]:
+					var at: Vector2 = Vector2(1.1 * end, 0).rotated(deg_to_rad(25.0)) + Vector2(0, 0.26 * side).rotated(deg_to_rad(25.0))
+					parts.append([U.ball(1.0, 10), ink, U.xf(Vector3(at.x, at.y, 0), Vector3.ZERO, Vector3(0.36, 0.36, 0.14))])
+		var mark: MeshInstance3D = U.baked(node, U.merge(parts))
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 const DOG_LEVELS = [0, 6, 15, 28, 45, 70]
@@ -1961,6 +2001,7 @@ func _refresh_menu() -> void:
 	else:
 		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
 	text += "\n[C]  Change the sail colour  (now: " + str(SAILS[sail_color][0]) + ")"
+	text += "\n[X]  Change the sail emblem  (now: " + str(EMBLEMS[sail_emblem]) + ")"
 	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
@@ -2094,6 +2135,7 @@ func save_game() -> void:
 		"gfx": gfx,
 		"gentle": gentle,
 		"sail_color": sail_color,
+		"sail_emblem": sail_emblem,
 		"race_best": race_best,
 		"beetles": beetles,
 		"tips": tips.keys(),
@@ -2184,6 +2226,7 @@ func load_game() -> void:
 		_apply_gfx()
 	gentle = bool(parsed.get("gentle", false))
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
+	sail_emblem = clampi(int(parsed.get("sail_emblem", 0)), 0, EMBLEMS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))
 	var saved_wish = parsed.get("wish", null)
 	if saved_wish is Dictionary and saved_wish.has("kind"):
@@ -2710,6 +2753,17 @@ func _autoplay() -> void:
 	if island != null:
 		for r in island.recruits:
 			print("AUTOPLAY recruit here: ", r.crew_name, " at ", r.global_position, " cost ", r.cost)
+			if shots:
+				# A close-up of each crew member waiting to be hired, so a new one can be checked by eye
+				var peek: Camera3D = Camera3D.new()
+				add_child(peek)
+				peek.global_position = r.global_position + Vector3(3.5, 2.4, 5.0)
+				peek.look_at(r.global_position + Vector3(0, 1.3, 0))
+				peek.current = true
+				await get_tree().create_timer(0.8).timeout
+				get_viewport().get_texture().get_image().save_png("user://shots/recruit_" + str(r.crew_id) + ".png")
+				player.camera.current = true
+				peek.queue_free()
 	if OS.get_cmdline_user_args().has("--photo"):
 		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
 	if mode == "sea":
@@ -3014,7 +3068,12 @@ func _selftest() -> void:
 	await get_tree().create_timer(1.0).timeout
 	print("SELFTEST fireworks left ", snappedf(fireworks_left, 0.1), " mode ", mode)
 	sail_color = 2
+	sail_emblem = 1
 	_apply_sail()
+	var marks: int = 0
+	for sail_node in get_tree().get_nodes_in_group("sail"):
+		marks += sail_node.get_child_count()
+	print("SELFTEST sail emblem ", EMBLEMS[sail_emblem], " marks ", marks)
 	print("SELFTEST sails ", get_tree().get_nodes_in_group("sail").size(), " colour ", SAILS[sail_color][0])
 	dog.global_position = player.global_position + Vector3(1.5, 0, 0)
 	dog.hp = 1

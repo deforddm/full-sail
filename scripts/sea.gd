@@ -390,6 +390,7 @@ func _add_sea_life() -> void:
 		ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for part in ghost.find_children("*", "MeshInstance3D", true, false):
 			part.material_override = ghost_mat
+			part.remove_from_group("sail")  # or Max's sail paint would cover the ghost's sails
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for part in ghost.find_children("*", "Label3D", true, false):
 			part.visible = false
