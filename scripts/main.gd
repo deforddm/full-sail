@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.4"
+const VERSION = "15.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -726,6 +726,15 @@ func _update_sound(delta: float) -> void:
 		background = "night"
 	elif island != null and bool(island.def.get("far", false)):
 		want = "far"
+	# By day, leafy islands are full of birdsong and the cold or stormy ones have a high wind
+	if mode == "island" and not is_night and island != null:
+		var here: String = str(island.def["id"])
+		if here in ["jungle", "garden", "marsh"]:
+			background = "birds"
+		elif here in ["frost", "sky", "thunder"]:
+			background = "wind"
+	if not sfx.amb.has(background):
+		background = "waves"
 	if want == "far" and not sfx.tunes.has("far"):
 		want = "sea" if mode == "sea" else "island"
 	sfx.set_mood(want, background)
@@ -2970,7 +2979,7 @@ func _autoplay() -> void:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
 	print("AUTOPLAY otto gap=", otto_gap())
-	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood)
+	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood, " amb=", sfx.amb_now)
 	get_tree().quit()
 
 

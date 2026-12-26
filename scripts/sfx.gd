@@ -67,7 +67,7 @@ func start_music() -> void:
 		var tune: AudioStream = _load("music_" + mood_name, true)
 		if tune != null:
 			tunes[mood_name] = tune
-	for amb_name in ["waves", "night", "sea"]:
+	for amb_name in ["waves", "night", "sea", "birds", "wind"]:
 		var loop: AudioStream = _load("amb_" + amb_name, true)
 		if loop != null:
 			var ap: AudioStreamPlayer = AudioStreamPlayer.new()

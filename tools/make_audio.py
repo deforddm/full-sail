@@ -482,6 +482,36 @@ def extra():
     x, n = song(100, 16, 6, [0, 5, 3, 4, 0, 6, 3, 0, 5, 3, 6, 4, 0, 5, 4, 0], [m1, m2, m3, m4, m5, m6, m7, m8, m5, m6, m3, m4, m1, m2, m7, m8], 50, MINOR, "sea")
     save("music_far", finish(reverb(x, 0.38, 1.8), n + 1.8, 0.5, 2.0, 0.8), "64k")
 
+    # Forest birds: little chirps and trills over a faint rustle of leaves
+    secs = 14.0
+    t = tline(secs)
+    rs = np.random.RandomState(7)
+    x = shape_noise(len(t), 1500, 6000) * 0.05 * (0.6 + 0.4 * np.sin(2 * np.pi * t / 6.0))
+    at = 0.4
+    while at < secs - 1.2:
+        base = rs.uniform(2300, 4200)
+        notes = rs.randint(2, 6)
+        vol = rs.uniform(0.12, 0.3)
+        for k in range(notes):
+            d = rs.uniform(0.06, 0.13)
+            tt = tline(d)
+            f = base * (1.0 + rs.uniform(-0.12, 0.25) * tt / d) + rs.uniform(-200, 200)
+            chirp = np.sin(2 * np.pi * np.cumsum(np.full(len(tt), 1.0) * f) / SR) * np.sin(np.pi * tt / d) ** 2
+            i = int((at + k * (d + 0.03)) * SR)
+            x[i:i + len(chirp)] += chirp[:max(0, len(x) - i)] * vol
+        at += rs.uniform(0.7, 1.9)
+    save("amb_birds", finish(reverb(x, 0.2), secs, 0.6, 0.8, 0.4), "64k")
+
+    # High cold wind: long gusts with a thin whistle riding on top
+    secs = 16.0
+    t = tline(secs)
+    gust = 0.5 + 0.5 * np.sin(2 * np.pi * t / 7.0) * np.sin(2 * np.pi * t / 4.1 + 0.7)
+    x = shape_noise(len(t), 200, 900) * (0.35 + 0.5 * gust) * 0.6
+    x += shape_noise(len(t), 900, 3200) * gust ** 2 * 0.3
+    whistle = np.sin(2 * np.pi * np.cumsum(820 + 240 * gust + 30 * np.sin(2 * np.pi * 0.9 * t)) / SR)
+    x += whistle * np.clip(gust - 0.45, 0.0, 1.0) ** 2 * 0.22
+    save("amb_wind", finish(x, secs, 0.8, 0.8, 0.5), "64k")
+
     # Ghost Ship: three airy notes sinking, with a long tail
     tr = Track(2.4)
     for i, n in enumerate([76, 72, 69]):
