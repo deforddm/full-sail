@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.9"
+const VERSION = "18.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,7 +100,9 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears"]
+# Prize hats are won by beating a boss: hat number -> the boss kind
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy"}
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
@@ -996,6 +998,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rest()
 	elif menu_open and not title_open and not paused and key == KEY_J:
 		hat_style = (hat_style + 1) % HATS.size()
+		while not hat_owned(hat_style):
+			hat_style = (hat_style + 1) % HATS.size()
 		player.set_hat(hat_style)
 		sfx.play("click")
 		save_game()
@@ -1456,6 +1460,18 @@ func _update_bouncers(delta: float) -> void:
 
 
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
+func hat_owned(which: int) -> bool:
+	return not PRIZE_HATS.has(which) or deeds.has("hat_" + str(PRIZE_HATS[which]))
+
+
+func prize_hats_won() -> int:
+	var n: int = 0
+	for k in PRIZE_HATS:
+		if hat_owned(int(k)):
+			n += 1
+	return n
+
+
 func bones_found() -> int:
 	var n: int = 0
 	for k in deeds:
@@ -2506,7 +2522,7 @@ func _refresh_menu() -> void:
 		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
 	text += "\n[C]  Change the sail colour  (now: " + str(SAILS[sail_color][0]) + ")"
 	text += "\n[Z]  Change the sail emblem  (now: " + str(EMBLEMS[sail_emblem]) + ")"
-	text += "\n[J]  Change Max's hat  (now: " + str(HATS[hat_style]) + ")"
+	text += "\n[J]  Change Max's hat  (now: " + str(HATS[hat_style]) + ";  prize hats " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + ")"
 	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
@@ -2748,6 +2764,9 @@ func load_game() -> void:
 	if saved_deeds is Dictionary:
 		for dk in saved_deeds:
 			deeds[str(dk)] = int(saved_deeds[dk])
+	if not hat_owned(hat_style):
+		hat_style = 0
+		player.set_hat(0)
 	var saved_wish = parsed.get("wish", null)
 	if saved_wish is Dictionary and saved_wish.has("kind"):
 		wish = {"day": int(saved_wish.get("day", 0)), "kind": str(saved_wish.get("kind", "")), "need": int(saved_wish.get("need", 0)), "done": int(saved_wish.get("done", 0)), "paid": bool(saved_wish.get("paid", false))}
@@ -3212,6 +3231,11 @@ func on_creature_defeated(creature) -> void:
 		gold += 97
 		fireworks_left = maxf(fireworks_left, 10.0)
 		sfx.play("fanfare")
+		for k in PRIZE_HATS:
+			if str(PRIZE_HATS[k]) == creature.kind and not hat_owned(int(k)):
+				deeds["hat_" + creature.kind] = 1
+				extra += "  PRIZE HAT: the " + str(HATS[int(k)]) + "! Wear it from the ship menu."
+				print("PRIZE hat won ", HATS[int(k)])
 		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 9.0, 7.5)
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
@@ -3739,6 +3763,7 @@ func _selftest() -> void:
 	for hat_node in player.hats:
 		if hat_node.visible:
 			hats_on += 1
+	print("SELFTEST prize hats ", prize_hats_won(), " of ", PRIZE_HATS.size(), " locked ", not hat_owned(6), " plain ", hat_owned(5))
 	print("SELFTEST hats ", player.hats.size(), " of ", HATS.size(), " showing ", hats_on, " crown ", player.hats[2].visible)
 	player.set_hat(hat_style)
 	print("SELFTEST sails ", get_tree().get_nodes_in_group("sail").size(), " colour ", SAILS[sail_color][0])
