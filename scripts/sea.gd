@@ -465,6 +465,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 				U.sparkle(self, ghost.position + Vector3(0, 5.0, 0), Color(0.5, 1.0, 0.9))
 				main.hud.message("You caught the Ghost Ship! Its glowing crew waves and tosses over a chest.  +40 gold. It sails again tomorrow night.", 8.0)
 				print("GHOST caught gold ", main.gold)
+				main.wish_event("ghost")
 	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift
 	if whale != null:
 		var wang: float = bob * 0.12
@@ -482,6 +483,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			whale_spout.emitting = false
 		if wgap < 26.0 and int(main.tips.get("whale_day", 0)) != main.day_number:
 			main.tips["whale_day"] = main.day_number
+			main.wish_event("whale")
 			main.gold += 25
 			main.sfx.play("sparkle")
 			main.sfx.play("coin")
@@ -718,6 +720,7 @@ func _physics_process(delta: float) -> void:
 			crates.remove_at(i)
 			crate.queue_free()
 			main.add_gold(8, "Fished a floating crate out of the sea: +8 gold!")
+			main.wish_event("crates")
 	# New crates drift in, so the sea never runs dry
 	if crates.size() < 10:
 		crate_wait += delta
@@ -762,6 +765,7 @@ func _physics_process(delta: float) -> void:
 				else:
 					main.add_gold(10, "Wren nets a school of silver fish: +10 gold!")
 				print("SCHOOL netted gold ", main.gold)
+				main.wish_event("school")
 			else:
 				main.hud.message("A school of silver fish darts away. A fisher on the crew could net them!", 5.0)
 				print("SCHOOL scattered")
@@ -854,6 +858,8 @@ func chart_text() -> String:
 		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
+	if Vector2(boat.position.x, boat.position.z).length() < WALL:
+		text += "\n" + main.wish_text()
 	var near_school: Node3D = null
 	for s in schools:
 		if near_school == null or s.position.distance_to(boat.position) < near_school.position.distance_to(boat.position):

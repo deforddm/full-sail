@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.2"
+const VERSION = "14.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -90,6 +90,8 @@ var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
 var heart_timer: float = 0.0
 var fish_timer: float = 0.0
+# The lighthouse keeper's wish: one small sea errand a day, for a reward
+var wish: Dictionary = {"day": 0, "kind": "", "need": 0, "done": 0, "paid": false}
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
 var fireworks_left: float = 0.0
@@ -2095,6 +2097,7 @@ func save_game() -> void:
 		"tips": tips.keys(),
 		"whale_day": int(tips.get("whale_day", 0)),
 		"ghost_day": int(tips.get("ghost_day", 0)),
+		"wish": wish,
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -2180,6 +2183,9 @@ func load_game() -> void:
 	gentle = bool(parsed.get("gentle", false))
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	race_best = float(parsed.get("race_best", 0.0))
+	var saved_wish = parsed.get("wish", null)
+	if saved_wish is Dictionary and saved_wish.has("kind"):
+		wish = {"day": int(saved_wish.get("day", 0)), "kind": str(saved_wish.get("kind", "")), "need": int(saved_wish.get("need", 0)), "done": int(saved_wish.get("done", 0)), "paid": bool(saved_wish.get("paid", false))}
 	beetles = int(parsed.get("beetles", 0))
 	tips = {}
 	for t in parsed.get("tips", []):
@@ -2223,6 +2229,52 @@ func load_game() -> void:
 
 
 # ---------------------------------------------------------------- actions
+
+# Picks today's wish the first time it is asked for each day, and words it for the sea chart.
+func wish_text() -> String:
+	if int(wish["day"]) != day_number:
+		var kinds: Array = [["crates", 3], ["whale", 1], ["ghost", 1], ["crates", 4]]
+		if crew.has("fisher"):
+			kinds.append(["school", 2])
+			kinds.append(["school", 3])
+		var pick: Array = kinds[(day_number * 7 + 3) % kinds.size()]
+		if int(tips.get(str(pick[0]) + "_day", 0)) == day_number:
+			pick = ["crates", 3]  # that visit already happened today
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--wish="):
+				pick = [a.substr(7), 1]  # test hook
+		wish = {"day": day_number, "kind": pick[0], "need": pick[1], "done": 0, "paid": false}
+	if bool(wish["paid"]):
+		return "Keeper's wish: done for today!"
+	var what: String = ""
+	match str(wish["kind"]):
+		"crates":
+			what = "fish " + str(wish["need"]) + " crates out of the sea"
+		"whale":
+			what = "say hello to Old Blue the whale"
+		"ghost":
+			what = "catch the Ghost Ship tonight"
+		"school":
+			what = "net " + str(wish["need"]) + " schools of fish"
+	var count: String = ""
+	if int(wish["need"]) > 1:
+		count = "  (" + str(wish["done"]) + " of " + str(wish["need"]) + ")"
+	return "Keeper's wish: " + what + count + "  for 60 gold"
+
+
+func wish_event(kind: String) -> void:
+	wish_text()
+	if bool(wish["paid"]) or str(wish["kind"]) != kind:
+		return
+	wish["done"] = int(wish["done"]) + 1
+	if int(wish["done"]) < int(wish["need"]):
+		return
+	wish["paid"] = true
+	gold += 60
+	sfx.play("fanfare")
+	hud.message("The lighthouse keeper's wish came true!  +60 gold. The lamp blinks a thank-you. A new wish comes tomorrow.", 8.0)
+	print("WISH done ", kind, " gold ", gold)
+
 
 func add_gold(amount: int, text: String) -> void:
 	gold += amount
