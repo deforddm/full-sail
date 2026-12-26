@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.8"
+const VERSION = "16.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -109,6 +109,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
+const CRITTER_ISLANDS: Dictionary = {"frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
@@ -554,6 +556,7 @@ func _enter_island(new_id: String) -> void:
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
 	_place_bouncers()
+	_place_critters()
 	aurora = null
 	if island_id in ["frost", "sky"]:
 		aurora = Look.aurora(island)
@@ -789,6 +792,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		_update_bone()
 		_update_bouncers(delta)
+		_update_critters(delta)
 		if aurora != null and is_instance_valid(aurora):
 			Look.set_aurora(aurora, clampf((0.45 - daylight) * 3.0, 0.0, 1.0))
 		var burn = island.in_lava(player.global_position, -0.3)
@@ -1101,6 +1105,103 @@ const BADGES = [
 	["Beetle Catcher", "catch 5 Gold Beetles"],
 	["Star Seeker", "find every treasure on the secret island"],
 ]
+
+
+# Harmless little animals that wander about and scurry off when Max comes close.
+func _place_critters() -> void:
+	critters = []
+	if island == null or not CRITTER_ISLANDS.has(island_id):
+		return
+	var kind: String = str(CRITTER_ISLANDS[island_id][0])
+	var want: int = int(CRITTER_ISLANDS[island_id][1])
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("critters " + island_id)
+	var centre: Vector3 = Vector3.ZERO
+	for i in range(80):
+		var ca: float = pick.randf_range(0.0, TAU)
+		centre = Vector3(cos(ca), 0, sin(ca)) * pick.randf_range(0.3, 0.6) * island_radius
+		if island._plain_ground(centre) and centre.distance_to(spawn_pos) > 14.0:
+			break
+	if OS.get_cmdline_user_args().has("--critters"):
+		centre = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 9.0  # test hook: near the landing
+		centre.y = 0.0
+	for i in range(want):
+		var node: Node3D = Node3D.new()
+		var off: Vector3 = Vector3(pick.randf_range(-4.0, 4.0), 0, pick.randf_range(-4.0, 4.0))
+		if kind == "bunny" and i >= want / 2:
+			off += Vector3(9.0, 0, -6.0)
+		node.position = centre + off
+		node.rotation.y = pick.randf_range(0.0, TAU)
+		island.add_child(node)
+		var parts: Array = []
+		if kind == "penguin":
+			var black: Color = Color(0.12, 0.13, 0.18)
+			var orange: Color = Color(1.0, 0.6, 0.1)
+			parts.append([U.ball(1.0, 10), black, U.xf(Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(0.3, 0.42, 0.28))])
+			parts.append([U.ball(1.0, 10), Color(0.97, 0.97, 0.95), U.xf(Vector3(0, 0.38, -0.08), Vector3.ZERO, Vector3(0.23, 0.33, 0.22))])
+			parts.append([U.ball(1.0, 10), black, U.xf(Vector3(0, 0.86, 0), Vector3.ZERO, Vector3(0.2, 0.19, 0.2))])
+			parts.append([U.cyl_low(0.0, 0.06, 0.16, 6), orange, U.xf(Vector3(0, 0.84, -0.24), Vector3(-90, 0, 0))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(0.035, 6), Color(1, 1, 1), U.xf(Vector3(0.08 * side, 0.9, -0.16))])
+				parts.append([U.ball(1.0, 6), black, U.xf(Vector3(0.3 * side, 0.45, 0), Vector3(0, 0, 18.0 * side), Vector3(0.06, 0.26, 0.14))])
+				parts.append([U.ball(1.0, 6), orange, U.xf(Vector3(0.12 * side, 0.03, -0.08), Vector3.ZERO, Vector3(0.1, 0.04, 0.16))])
+		else:
+			var fur: Color = [Color(0.95, 0.93, 0.9), Color(0.75, 0.6, 0.45), Color(0.6, 0.6, 0.65)][i % 3]
+			parts.append([U.ball(1.0, 10), fur, U.xf(Vector3(0, 0.26, 0.04), Vector3.ZERO, Vector3(0.22, 0.22, 0.3))])
+			parts.append([U.ball(1.0, 10), fur, U.xf(Vector3(0, 0.47, -0.2), Vector3.ZERO, Vector3(0.17, 0.16, 0.18))])
+			parts.append([U.ball(0.09, 6), Color(1, 1, 1), U.xf(Vector3(0, 0.3, 0.33))])
+			parts.append([U.ball(0.035, 6), Color(1.0, 0.6, 0.65), U.xf(Vector3(0, 0.46, -0.38))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(1.0, 6), fur, U.xf(Vector3(0.07 * side, 0.72, -0.16), Vector3(-12, 0, 8.0 * side), Vector3(0.05, 0.2, 0.07))])
+				parts.append([U.ball(1.0, 6), Color(1.0, 0.7, 0.75), U.xf(Vector3(0.07 * side, 0.72, -0.19), Vector3(-12, 0, 8.0 * side), Vector3(0.025, 0.15, 0.04))])
+				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.1 * side, 0.5, -0.33))])
+		U.baked(node, U.merge(parts))
+		critters.append([node, node.position, node.position, pick.randf_range(0.5, 4.0), pick.randf_range(0.0, 6.0), kind])
+	print("CRITTERS ", critters.size(), " ", kind, " near ", centre.snapped(Vector3(0.1, 0.1, 0.1)))
+
+
+func _update_critters(delta: float) -> void:
+	for c in critters:
+		var node: Node3D = c[0]
+		if not is_instance_valid(node):
+			continue
+		var pos: Vector3 = node.position
+		var away: Vector3 = pos - island.to_local(player.global_position)
+		away.y = 0.0
+		var pace: float = 1.1
+		var scared: bool = away.length() < 4.5
+		if scared:
+			# scurry straight away from Max, but never off the island
+			c[2] = pos + away.normalized() * 6.0
+			if Vector2(c[2].x, c[2].z).length() > island_radius * 0.8:
+				c[2] = Vector3(-pos.z, 0, pos.x).normalized() * 5.0 + pos * 0.8
+			c[3] = 0.0
+			pace = 5.5
+		var to: Vector3 = c[2] - pos
+		to.y = 0.0
+		c[4] = float(c[4]) + delta * (14.0 if scared else 7.0)
+		if to.length() < 0.3:
+			c[3] = float(c[3]) - delta
+			node.position.y = 0.0
+			node.rotation.z = 0.0
+			node.rotation.x = 0.0
+			if float(c[3]) <= 0.0:
+				var roam: Vector3 = c[1] + Vector3(randf_range(-5.0, 5.0), 0, randf_range(-5.0, 5.0))
+				if island._plain_ground(roam) and Vector2(roam.x, roam.z).length() < island_radius * 0.8:
+					c[2] = roam
+				c[3] = randf_range(1.0, 5.0)
+			continue
+		var step: Vector3 = to.normalized() * minf(pace * delta, to.length())
+		node.position.x += step.x
+		node.position.z += step.z
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, 10.0 * delta))
+		if str(c[5]) == "penguin":
+			# waddle from side to side; slide on the belly when in a hurry
+			node.rotation.z = sin(float(c[4])) * 0.16 * (0.0 if scared else 1.0)
+			node.rotation.x = lerp_angle(node.rotation.x, -1.25 if scared else 0.0, minf(1.0, 8.0 * delta))
+			node.position.y = 0.12 if scared else 0.0
+		else:
+			node.position.y = absf(sin(float(c[4]) * 0.8)) * (0.45 if scared else 0.22)
 
 
 # Bouncy mushrooms: step on the cap and Max is thrown high into the air, where a few coins float.
@@ -3072,6 +3173,20 @@ func _autoplay() -> void:
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/bounce_%d.png" % (bi + 1))
 		await get_tree().create_timer(1.5).timeout
+	if shots and not critters.is_empty():
+		# a close look at the little animals
+		var cpeek: Camera3D = Camera3D.new()
+		add_child(cpeek)
+		cpeek.fov = 45.0
+		var cat: Vector3 = critters[0][0].global_position
+		cpeek.global_position = cat + Vector3(2.5, 1.6, 4.5)
+		cpeek.look_at(cat + Vector3(0, 0.4, 0))
+		for _f in range(60):
+			cpeek.current = true
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("user://shots/critters.png")
+		player.camera.current = true
+		cpeek.queue_free()
 	if aurora != null:
 		print("AUTOPLAY aurora here, daylight ", snappedf(daylight, 0.01), " showing ", aurora.visible)
 		if shots:
