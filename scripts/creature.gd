@@ -137,6 +137,14 @@ func _ready() -> void:
 		_build_bee()
 		big = 2.4
 		model.scale = Vector3(2.4, 2.4, 2.4)
+	elif kind == "gumcub":
+		# Gummy Cubs: little jelly bears that tumble out of the Gummy King half way through the fight
+		hp = 5
+		speed = 6.6
+		damage = 1
+		_build_gummy()
+		big = 0.6
+		model.scale = Vector3(0.6, 0.6, 0.6)
 	elif kind == "gummy":
 		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
 		hp = 80
@@ -486,6 +494,8 @@ func display_name() -> String:
 		return "the Bumble Queen"
 	if kind == "gummy":
 		return "the Gummy King"
+	if kind == "gumcub":
+		return "Gummy Cub"
 	if kind == "tinbot":
 		return "the Tin Titan"
 	if kind == "drake":
@@ -498,7 +508,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot":
+	if kind == "gumcub" or kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot":
 		return true
 	return main.is_night
 
@@ -551,6 +561,18 @@ func take_hit(amount: int, attacker = null) -> void:
 			gave_snacks = true
 			main.snacks = mini(main.max_snacks, main.snacks + 3)
 			main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
+			if kind == "gummy":
+				# three Gummy Cubs tumble out of the King
+				for k in range(3):
+					var cub = get_script().new()
+					cub.main = main
+					cub.kind = "gumcub"
+					var out: Vector3 = Vector3(cos(float(k) * 2.1), 0, sin(float(k) * 2.1)) * 3.0
+					cub.home = position + out
+					cub.position = position + out + Vector3(0, 0.6, 0)
+					get_parent().call_deferred("add_child", cub)
+				main.hud.message("Half way there! 3 snacks drop, and three Gummy Cubs tumble out of the King!", 5.0)
+				print("GUMMY cubs out 3")
 	hp -= amount
 	model.scale = model.scale * 1.15
 	if hp <= 0:
