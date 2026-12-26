@@ -512,6 +512,11 @@ func _physics_process(delta: float) -> void:
 	boat_model.position.y = sin(bob * 1.4) * 0.25
 	if wake != null:
 		wake.emitting = absf(speed_now) > 2.0
+		# Foam takes on the light of the hour: bright by day, dim blue at night
+		var foam_tint: Color = Color(0.3, 0.38, 0.55).lerp(Color(1.0, 1.0, 1.0), main.daylight)
+		wake.material_override.albedo_color = Color(foam_tint.r, foam_tint.g, foam_tint.b, 0.6)
+		if spray != null:
+			spray.material_override.albedo_color = Color(foam_tint.r, foam_tint.g, foam_tint.b, 0.7)
 	if spray != null:
 		spray.emitting = speed_now > 5.0
 	boat_model.rotation.x = sin(bob * 1.1) * 0.04 - turn * 0.06 * absf(speed_now) / max_speed

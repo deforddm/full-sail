@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "12.4"
+const VERSION = "12.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2528,6 +2528,10 @@ func _autoplay() -> void:
 			w.keycode = KEY_W
 			w.pressed = true
 			Input.parse_input_event(w)
+			# The last three pictures look at the ship from the side, to show the bow spray and wake
+			if step == 5 and sea != null and sea.camera != null:
+				sea.camera.position = Vector3(17, 5, -5)
+				sea.camera.rotation_degrees = Vector3(-8, 78, 0)
 			await get_tree().create_timer(2.0).timeout
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/sea_%03d.png" % step)
