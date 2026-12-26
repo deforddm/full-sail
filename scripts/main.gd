@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.4"
+const VERSION = "16.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -99,6 +99,8 @@ var fireworks_left: float = 0.0
 var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
+var hat_style: int = 0
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet"]
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
@@ -962,6 +964,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use()
 	elif menu_open and not title_open and key == KEY_R:
 		_rest()
+	elif menu_open and not title_open and not paused and key == KEY_J:
+		hat_style = (hat_style + 1) % HATS.size()
+		player.set_hat(hat_style)
+		sfx.play("click")
+		save_game()
+		_refresh_menu()
 	elif menu_open and not title_open and not paused and key == KEY_Z:
 		sail_emblem = (sail_emblem + 1) % EMBLEMS.size()
 		_apply_sail()
@@ -1124,6 +1132,7 @@ func _place_bone() -> void:
 	if OS.get_cmdline_user_args().has("--bone"):
 		# test hook: the mound sits a few steps inland from the landing
 		bone.position = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 5.0
+		bone.position.y = 0.0
 		print("BONE test mound at ", bone.position)
 	var tip: Node3D = Node3D.new()
 	tip.name = "tip"
@@ -2124,6 +2133,7 @@ func _refresh_menu() -> void:
 		text += "\n\n[R]  Rest aboard until nightfall  (some things only happen at night)"
 	text += "\n[C]  Change the sail colour  (now: " + str(SAILS[sail_color][0]) + ")"
 	text += "\n[Z]  Change the sail emblem  (now: " + str(EMBLEMS[sail_emblem]) + ")"
+	text += "\n[J]  Change Max's hat  (now: " + str(HATS[hat_style]) + ")"
 	text += "\n[0]  Start a brand new game"
 	if erase_armed:
 		text += "  (press 0 again to erase everything!)"
@@ -2235,6 +2245,8 @@ func _erase_game() -> void:
 	deeds = {}
 	wish = {"day": 0, "kind": "", "need": 0, "done": 0, "paid": false}
 	sail_emblem = 0
+	hat_style = 0
+	player.set_hat(0)
 	found = {}
 	shells_taken = {}
 	tutorial_step = 0
@@ -2261,6 +2273,7 @@ func save_game() -> void:
 		"gentle": gentle,
 		"sail_color": sail_color,
 		"sail_emblem": sail_emblem,
+		"hat": hat_style,
 		"race_best": race_best,
 		"beetles": beetles,
 		"tips": tips.keys(),
@@ -2354,6 +2367,8 @@ func load_game() -> void:
 	gentle = bool(parsed.get("gentle", false))
 	sail_color = clampi(int(parsed.get("sail_color", 0)), 0, SAILS.size() - 1)
 	sail_emblem = clampi(int(parsed.get("sail_emblem", 0)), 0, EMBLEMS.size() - 1)
+	hat_style = clampi(int(parsed.get("hat", 0)), 0, HATS.size() - 1)
+	player.set_hat(hat_style)
 	race_best = float(parsed.get("race_best", 0.0))
 	deeds = {}
 	var saved_deeds = parsed.get("deeds", null)
@@ -2931,6 +2946,37 @@ func _autoplay() -> void:
 				get_viewport().get_texture().get_image().save_png("user://shots/recruit_" + str(r.crew_id) + ".png")
 				player.camera.current = true
 				peek.queue_free()
+	for ha in OS.get_cmdline_user_args():
+		if ha.begins_with("--hat="):
+			hat_style = clampi(int(ha.substr(6)), 0, HATS.size() - 1)  # test hook
+			player.set_hat(hat_style)
+			print("AUTOPLAY hat ", HATS[hat_style])
+			if shots and island != null:
+				# a close look at Max from the front
+				var mpeek: Camera3D = Camera3D.new()
+				add_child(mpeek)
+				mpeek.fov = 40.0
+				mpeek.global_position = player.global_position - player.model.global_transform.basis.z * 3.6 + Vector3(0.9, 2.0, 0)
+				mpeek.look_at(player.global_position + Vector3(0, 1.45, 0))
+				for _f in range(45):
+					mpeek.current = true
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png("user://shots/hat_%d.png" % hat_style)
+				player.camera.current = true
+				mpeek.queue_free()
+	if shots and island != null and bone != null:
+		# a close look at the golden bone's mound
+		var bpeek: Camera3D = Camera3D.new()
+		add_child(bpeek)
+		bpeek.fov = 40.0
+		bpeek.global_position = bone.global_position + Vector3(2.2, 1.6, 2.6)
+		bpeek.look_at(bone.global_position + Vector3(0, 0.2, 0))
+		for _f in range(45):
+			bpeek.current = true
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("user://shots/bone_mound.png")
+		player.camera.current = true
+		bpeek.queue_free()
 	if OS.get_cmdline_user_args().has("--photo"):
 		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
 	if mode == "sea":
@@ -3250,6 +3296,13 @@ func _selftest() -> void:
 	for sail_node in get_tree().get_nodes_in_group("sail"):
 		marks += sail_node.get_child_count()
 	print("SELFTEST sail emblem ", EMBLEMS[sail_emblem], " marks ", marks)
+	player.set_hat(2)
+	var hats_on: int = 0
+	for hat_node in player.hats:
+		if hat_node.visible:
+			hats_on += 1
+	print("SELFTEST hats ", player.hats.size(), " of ", HATS.size(), " showing ", hats_on, " crown ", player.hats[2].visible)
+	player.set_hat(hat_style)
 	print("SELFTEST sails ", get_tree().get_nodes_in_group("sail").size(), " colour ", SAILS[sail_color][0])
 	dog.global_position = player.global_position + Vector3(1.5, 0, 0)
 	dog.hp = 1

@@ -15,6 +15,7 @@ var pivot: Node3D
 var arm: SpringArm3D
 var camera: Camera3D
 var model: Node3D
+var hats: Array = []  # the hats Max can wear; only one shows at a time
 var feather: Node3D
 var parrot: Node3D
 var parrot_time: float = 0.0
@@ -111,6 +112,60 @@ func _build_model() -> void:
 	U.mesh(hat, U.box(Vector3(0.14, 0.14, 0.04)), gold, Vector3(0, 0.17, -0.29), Vector3(0, 0, 45), 0.5)
 	for side in [-1.0, 1.0]:
 		U.mesh(hat, U.box(Vector3(0.08, 0.16, 0.7)), dark, Vector3(0.44 * side, 0.07, 0.0), Vector3(0, 0, -24.0 * side))
+	hats = [hat]
+	# A red bandana tied at the back
+	var red: Color = Color(0.85, 0.15, 0.15)
+	var bandana: Node3D = _new_hat()
+	U.mesh(bandana, U.sphere(1.0), red, Vector3(0, -0.05, 0.02)).scale = Vector3(0.38, 0.2, 0.38)
+	U.mesh(bandana, U.sphere(0.09), red, Vector3(0, -0.08, 0.37))
+	U.mesh(bandana, U.box(Vector3(0.09, 0.3, 0.04)), red, Vector3(0.07, -0.24, 0.4), Vector3(18, 0, 14))
+	U.mesh(bandana, U.box(Vector3(0.09, 0.26, 0.04)), red, Vector3(-0.07, -0.22, 0.4), Vector3(18, 0, -14))
+	for dot in [Vector3(0.18, 0.1, -0.2), Vector3(-0.2, 0.09, -0.12), Vector3(0.0, 0.14, 0.1), Vector3(0.24, 0.08, 0.12), Vector3(-0.16, 0.1, 0.2)]:
+		U.mesh(bandana, U.sphere(0.04), Color(1, 1, 1), dot)
+	# A golden crown with gems
+	var crown: Node3D = _new_hat()
+	U.mesh(crown, U.cyl(0.31, 0.29, 0.16), gold, Vector3(0, 0.08, 0), Vector3.ZERO, 0.4)
+	for k in range(6):
+		var ca: float = TAU * float(k) / 6.0
+		U.mesh(crown, U.cyl(0.0, 0.07, 0.2), gold, Vector3(cos(ca) * 0.27, 0.25, sin(ca) * 0.27), Vector3.ZERO, 0.4)
+		U.mesh(crown, U.sphere(0.045), Color(0.9, 0.15, 0.3) if k % 2 == 0 else Color(0.2, 0.5, 1.0), Vector3(cos(ca + 0.52) * 0.3, 0.09, sin(ca + 0.52) * 0.3), Vector3.ZERO, 0.6)
+	# An explorer's hat with a wide brim
+	var tan: Color = Color(0.8, 0.68, 0.45)
+	var explorer: Node3D = _new_hat()
+	U.mesh(explorer, U.cyl(0.55, 0.55, 0.04), tan, Vector3(0, 0.0, 0))
+	U.mesh(explorer, U.sphere(1.0), tan, Vector3(0, 0.03, 0)).scale = Vector3(0.33, 0.27, 0.33)
+	U.mesh(explorer, U.cyl(0.335, 0.335, 0.06), Color(0.4, 0.26, 0.14), Vector3(0, 0.06, 0))
+	# A wizard's hat with a star
+	var blue: Color = Color(0.25, 0.25, 0.7)
+	var wizard: Node3D = _new_hat()
+	U.mesh(wizard, U.cyl(0.52, 0.52, 0.04), blue, Vector3(0, 0.0, 0))
+	U.mesh(wizard, U.cyl(0.02, 0.31, 0.75), blue, Vector3(0, 0.39, 0))
+	U.mesh(wizard, U.cyl(0.318, 0.318, 0.06), gold, Vector3(0, 0.06, 0), Vector3.ZERO, 0.3)
+	U.mesh(wizard, U.sphere(0.07), Color(1.0, 0.9, 0.3), Vector3(0, 0.4, -0.18), Vector3.ZERO, 1.0)
+	U.mesh(wizard, U.sphere(0.05), Color(1.0, 0.9, 0.3), Vector3(0.14, 0.24, -0.2), Vector3.ZERO, 1.0)
+	# A horned helmet
+	var steel: Color = Color(0.6, 0.62, 0.66)
+	var helmet: Node3D = _new_hat()
+	U.mesh(helmet, U.sphere(1.0), steel, Vector3(0, -0.02, 0)).scale = Vector3(0.37, 0.3, 0.37)
+	U.mesh(helmet, U.cyl(0.375, 0.375, 0.07), gold, Vector3(0, 0.0, 0), Vector3.ZERO, 0.2)
+	for side in [-1.0, 1.0]:
+		U.mesh(helmet, U.cyl(0.07, 0.1, 0.2), Color(0.95, 0.93, 0.85), Vector3(0.38 * side, 0.1, 0), Vector3(0, 0, -70.0 * side))
+		U.mesh(helmet, U.cyl(0.0, 0.07, 0.24), Color(0.95, 0.93, 0.85), Vector3(0.5 * side, 0.26, 0), Vector3(0, 0, -15.0 * side))
+	set_hat(0)
+
+
+func _new_hat() -> Node3D:
+	var h: Node3D = Node3D.new()
+	h.position = Vector3(0, 1.84, 0)
+	h.rotation_degrees = Vector3(-5, 0, 3)
+	model.add_child(h)
+	hats.append(h)
+	return h
+
+
+func set_hat(which: int) -> void:
+	for i in range(hats.size()):
+		hats[i].visible = i == which
 
 
 # Pip the parrot circles Max's head and fetches shells.
