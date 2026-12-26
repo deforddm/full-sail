@@ -18,6 +18,9 @@ var max_speed: float = 20.0
 var near = null  # the island definition the ship is next to, or null
 var crates: Array = []
 var dolphins: Array = []
+var whale: Node3D = null  # a friendly whale; sailing close once a day earns a gift
+var whale_centre: Vector3 = Vector3.ZERO
+var whale_spout: CPUParticles3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
@@ -91,6 +94,11 @@ func _ready() -> void:
 		heading = PI
 		boat.rotation.y = heading
 	_add_sea_life()
+	if OS.get_cmdline_user_args().has("--whale") and whale != null:
+		# test hook: start right beside the whale
+		boat.position = whale_centre + Vector3(30, 0, 24)
+		heading = 0.0
+		boat.rotation.y = heading
 	_add_bottles()
 	_add_sunk()
 	_add_race()
@@ -307,6 +315,39 @@ func _add_sea_life() -> void:
 		U.mesh(d, U.cyl(0.0, 0.35, 0.8), Color(0.18, 0.3, 0.55), Vector3(0, 0.65, 0.1), Vector3(-25, 0, 0))
 		U.mesh(d, U.box(Vector3(1.3, 0.08, 0.5)), Color(0.18, 0.3, 0.55), Vector3(0, 0, 1.6))
 		dolphins.append(d)
+	# Old Blue, a gentle whale who swims a slow circle and spouts. Visit her for a gift.
+	var wtries: int = 0
+	while whale == null and wtries < 200:
+		wtries += 1
+		var wa: float = rng.randf_range(0.0, TAU)
+		var wd: float = rng.randf_range(150.0, 330.0)
+		var wc: Vector3 = Vector3(cos(wa) * wd, 0, sin(wa) * wd)
+		if not _clear_of_islands(wc, 90.0):
+			continue
+		whale_centre = wc
+		whale = Node3D.new()
+		add_child(whale)
+		var blue: Color = Color(0.16, 0.3, 0.5)
+		var wparts: Array = []
+		wparts.append([U.ball(1.0, 16), blue, U.xf(Vector3(0, 0, 0), Vector3.ZERO, Vector3(3.6, 2.8, 8.5))])
+		wparts.append([U.ball(1.0, 14), Color(0.8, 0.86, 0.9), U.xf(Vector3(0, -0.7, -0.6), Vector3.ZERO, Vector3(3.1, 2.3, 7.4))])
+		wparts.append([U.ball(1.0, 12), blue, U.xf(Vector3(0, 0.2, 8.4), Vector3.ZERO, Vector3(1.5, 1.2, 3.4))])
+		wparts.append([U.box(Vector3(6.0, 0.35, 2.0)), blue.darkened(0.15), U.xf(Vector3(0, 0.5, 11.6), Vector3(12, 0, 0))])
+		wparts.append([U.box(Vector3(2.6, 0.3, 1.4)), blue.darkened(0.15), U.xf(Vector3(3.6, -0.9, -2.0), Vector3(0, -25, -20))])
+		wparts.append([U.box(Vector3(2.6, 0.3, 1.4)), blue.darkened(0.15), U.xf(Vector3(-3.6, -0.9, -2.0), Vector3(0, 25, 20))])
+		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(2.6, 0.6, -5.2))])
+		wparts.append([U.ball(0.3, 8), Color(0.05, 0.05, 0.08), U.xf(Vector3(-2.6, 0.6, -5.2))])
+		U.baked(whale, U.merge(wparts))
+		whale_spout = Look.spray(whale, Vector3(0, 2.6, -3.0))
+		whale_spout.amount = 70
+		whale_spout.lifetime = 1.6
+		whale_spout.direction = Vector3(0, 1, 0)
+		whale_spout.spread = 12.0
+		whale_spout.initial_velocity_min = 9.0
+		whale_spout.initial_velocity_max = 13.0
+		whale_spout.gravity = Vector3(0, -11.0, 0)
+		whale_spout.scale_amount_min = 1.2
+		whale_spout.scale_amount_max = 2.6
 	# Grumpy sea serpents circling the open water. Steer around them!
 	var tries: int = 0
 	while serpents.size() < 3 and tries < 200:
@@ -334,10 +375,30 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 		var t: float = bob * 1.3 + float(i) * 2.1
 		var lane: float = -16.0 if i == 1 else 15.0 + float(i) * 3.0
 		var ahead: float = 6.0 + sin(t * 0.3) * 8.0 - float(i) * 5.0
+		var was_under: bool = d.position.y < 0.0
 		d.position = ship_pos + side * lane + fwd * ahead
 		d.position.y = sin(t) * 2.4 - 1.0
+		if was_under != (d.position.y < 0.0) and absf(speed_now) > 1.0:
+			Look.puff(self, Vector3(d.position.x, 0.2, d.position.z), Color(1.0, 1.0, 1.0), 6)
 		d.rotation.y = heading
 		d.rotation.x = cos(t) * 0.7
+	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift
+	if whale != null:
+		var wang: float = bob * 0.12
+		whale.position = whale_centre + Vector3(cos(wang), 0, sin(wang)) * 30.0
+		var breath: float = sin(bob * 0.45)
+		whale.position.y = -2.3 + maxf(0.0, breath) * 1.9
+		whale.rotation.y = -wang + PI
+		whale.rotation.x = cos(bob * 0.45) * 0.08
+		whale_spout.emitting = breath > 0.75
+		var wgap: float = Vector2(whale.position.x - ship_pos.x, whale.position.z - ship_pos.z).length()
+		if wgap < 26.0 and int(main.tips.get("whale_day", 0)) != main.day_number:
+			main.tips["whale_day"] = main.day_number
+			main.gold += 25
+			main.sfx.play("sparkle")
+			main.sfx.play("coin")
+			U.sparkle(self, whale.position + Vector3(0, 5.0, 0), Color(0.6, 0.9, 1.0))
+			main.hud.message("Old Blue the whale sings hello and flips up a gift from the deep!  +25 gold. Visit her again tomorrow.", 8.0)
 	bite_cooldown = maxf(0.0, bite_cooldown - delta)
 	for row in serpents:
 		var node: Node3D = row[0]
@@ -613,6 +674,8 @@ func chart_text() -> String:
 			text += "\nRace start: " + _where(Vector2(gates[0].position.x - boat.position.x, gates[0].position.z - boat.position.z), fwd)
 			if main.race_best > 0.0:
 				text += "  (best " + str(snappedf(main.race_best, 0.1)) + " s)"
+	if whale != null and Vector2(boat.position.x, boat.position.z).length() < WALL:
+		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	if needs_ship:
