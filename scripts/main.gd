@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "18.5"
+const VERSION = "18.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -126,7 +126,7 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const CRITTER_ISLANDS: Dictionary = {"toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
+const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
@@ -1297,6 +1297,28 @@ func _place_critters() -> void:
 				parts.append([U.ball(0.035, 6), Color(1, 1, 1), U.xf(Vector3(0.08 * side, 0.9, -0.16))])
 				parts.append([U.ball(1.0, 6), black, U.xf(Vector3(0.3 * side, 0.45, 0), Vector3(0, 0, 18.0 * side), Vector3(0.06, 0.26, 0.14))])
 				parts.append([U.ball(1.0, 6), orange, U.xf(Vector3(0.12 * side, 0.03, -0.08), Vector3.ZERO, Vector3(0.1, 0.04, 0.16))])
+		elif kind == "frog":
+			# plump marsh frogs with big eyes
+			var skin: Color = [Color(0.35, 0.75, 0.3), Color(0.5, 0.8, 0.25), Color(0.25, 0.6, 0.45)][i % 3]
+			parts.append([U.ball(1.0, 10), skin, U.xf(Vector3(0, 0.17, 0.02), Vector3(12, 0, 0), Vector3(0.22, 0.16, 0.26))])
+			parts.append([U.ball(1.0, 8), Color(0.9, 0.95, 0.7), U.xf(Vector3(0, 0.11, -0.08), Vector3.ZERO, Vector3(0.17, 0.09, 0.16))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(0.075, 8), skin, U.xf(Vector3(0.1 * side, 0.32, -0.14))])
+				parts.append([U.ball(0.04, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.11 * side, 0.34, -0.19))])
+				parts.append([U.ball(1.0, 8), skin.darkened(0.15), U.xf(Vector3(0.2 * side, 0.09, 0.14), Vector3(0, 25.0 * side, 0), Vector3(0.09, 0.08, 0.17))])
+				parts.append([U.ball(1.0, 6), skin.darkened(0.15), U.xf(Vector3(0.15 * side, 0.04, -0.18), Vector3.ZERO, Vector3(0.05, 0.04, 0.08))])
+		elif kind == "lizard":
+			# fire lizards: long, low and glowing, at home on hot rock
+			var hot: Color = [Color(1.0, 0.45, 0.1), Color(0.95, 0.25, 0.1), Color(1.0, 0.7, 0.15)][i % 3]
+			parts.append([U.ball(1.0, 10), hot, U.xf(Vector3(0, 0.12, 0.0), Vector3.ZERO, Vector3(0.13, 0.1, 0.34)), 0.5])
+			parts.append([U.ball(1.0, 8), hot, U.xf(Vector3(0, 0.15, -0.36), Vector3.ZERO, Vector3(0.11, 0.09, 0.15)), 0.5])
+			parts.append([U.cyl_low(0.0, 0.07, 0.5, 6), hot.darkened(0.2), U.xf(Vector3(0, 0.1, 0.52), Vector3(90, 0, 0))])
+			for k in range(4):
+				parts.append([U.cyl_low(0.0, 0.035, 0.09, 4), Color(1.0, 0.85, 0.3), U.xf(Vector3(0, 0.23, -0.2 + float(k) * 0.14)), 1.2])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.07 * side, 0.19, -0.42))])
+				for leg in [-0.18, 0.2]:
+					parts.append([U.ball(1.0, 6), hot.darkened(0.2), U.xf(Vector3(0.15 * side, 0.05, float(leg)), Vector3(0, 30.0 * side, 0), Vector3(0.09, 0.04, 0.05))])
 		elif kind == "mouse":
 			# wind-up tin mice with a turning key on the back
 			var tin: Color = [Color(0.7, 0.74, 0.8), Color(0.95, 0.55, 0.2), Color(0.35, 0.6, 0.95)][i % 3]
@@ -1374,6 +1396,9 @@ func _update_critters(delta: float) -> void:
 			node.rotation.z = sin(float(c[4])) * 0.16 * (0.0 if scared else 1.0)
 			node.rotation.x = lerp_angle(node.rotation.x, -1.25 if scared else 0.0, minf(1.0, 8.0 * delta))
 			node.position.y = 0.12 if scared else 0.0
+		elif str(c[5]) == "lizard":
+			# lizards wriggle from side to side as they scuttle
+			node.rotation.y += sin(float(c[4]) * 2.2) * 0.25
 		elif str(c[5]) == "mouse":
 			# wind-up mice roll along with a little rattle from side to side
 			node.rotation.z = sin(float(c[4]) * 2.0) * 0.07
