@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.0"
+const VERSION = "17.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1171,6 +1171,7 @@ func _start_dash() -> void:
 		var coin: Node3D = Node3D.new()
 		coin.position = spot + Vector3(0, 1.0, 0)
 		coin.add_to_group("shard")
+		coin.set_meta("dash", true)
 		island.add_child(coin)
 		U.mesh(coin, U.cyl(0.42, 0.42, 0.09), Color(1.0, 0.82, 0.2), Vector3.ZERO, Vector3(90, 0, 0), 0.8)
 		U.mesh(coin, U.cyl(0.04, 0.04, 9.0), Color(1.0, 0.9, 0.4, 0.3), Vector3(0, 4.5, 0), Vector3.ZERO, 1.2)
@@ -1222,6 +1223,8 @@ func _update_dash(delta: float) -> void:
 			tips["dash"] = true
 			hud.message("A Coin Dash flag! Step into the blue ring to start a one-minute coin race.", 6.0)
 		return
+	if dash_time < 5.5 and int(ceil(dash_time)) != int(ceil(dash_time - delta)):
+		sfx.play("tick")  # the last five seconds tick down
 	dash_time -= delta
 	for i in range(dash_coins.size() - 1, -1, -1):
 		var coin = dash_coins[i]
@@ -1330,6 +1333,11 @@ func _update_critters(delta: float) -> void:
 		critter_walk += step.length()
 		if scared:
 			critter_runs += 1
+			if not c[0].has_meta("squeaked"):
+				c[0].set_meta("squeaked", true)
+				sfx.play("squeak")
+		elif c[0].has_meta("squeaked") and away.length() > 9.0:
+			c[0].remove_meta("squeaked")
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, 10.0 * delta))
 		if str(c[5]) == "penguin":
 			# waddle from side to side; slide on the belly when in a hurry
@@ -1407,8 +1415,7 @@ func _update_bouncers(delta: float) -> void:
 		if flat < 1.15 and player.is_on_floor() and float(b[2]) < 0.6 and not menu_open:
 			player.velocity.y = 17.0
 			b[2] = 1.0
-			sfx.play("thump")
-			sfx.play("sparkle")
+			sfx.play("boing")
 			if not tips.has("bounce"):
 				tips["bounce"] = true
 				hud.message("BOING! A bouncy mushroom! Grab the coins floating up there.", 5.0)

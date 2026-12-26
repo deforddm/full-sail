@@ -44,6 +44,10 @@ A gamepad also works for moving, looking, the main actions and the ship menu
 - Max has no weapon. He directs Biscuit and the crew, tosses snacks, whistles and throws distractions.
 - Biscuit levels up, can be ridden, and has a big bark.
 - Day and night with no timer, rain and rainbows, shooting stars, ranks and badges, F3 photos.
+- Sea friends: Old Blue the whale, Mossback the giant turtle, a Ghost Ship at night, leaping fish.
+- A Coin Dash race on every island, a golden bone buried on each one for Biscuit to sniff out,
+  bouncy mushrooms, penguins and bunnies, northern lights over the cold islands.
+- Six hats for Max, sail colours and sail emblems.
 - The game updates itself, and F2 sends a bug report.
 
 Everything is drawn with shapes built in code. Music and sounds are rendered by `tools/make_audio.py`.

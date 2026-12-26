@@ -51,6 +51,11 @@ func _draw() -> void:
 				draw_line(at - Vector2(4, -4), at + Vector2(4, -4), Color(0.8, 0.1, 0.1), 2.0)
 	for shard in get_tree().get_nodes_in_group("shard"):
 		if is_instance_valid(shard):
+			if shard.has_meta("dash"):
+				# Coin Dash coins: white with a dark rim, so they stand apart from treasure
+				draw_circle(_spot(shard.global_position, c, k), 4.5, Color(0.1, 0.2, 0.5))
+				draw_circle(_spot(shard.global_position, c, k), 3.0, Color(1.0, 1.0, 1.0))
+				continue
 			draw_circle(_spot(shard.global_position, c, k), 3.5, Color(0.3, 0.75, 1.0) if shard.has_meta("pearl") else Color(1.0, 1.0, 0.7))
 	for h in main.helpers:
 		if is_instance_valid(h):

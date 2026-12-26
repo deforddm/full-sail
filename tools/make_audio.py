@@ -468,6 +468,30 @@ def effects():
     save("thump", one(np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 11) + shape_noise(len(t), 200, 1500) * np.exp(-t * 30) * 0.4, 0.85))
 
 
+def toys():
+    # Boing for the bouncy mushrooms: a springy note that sweeps up and wobbles
+    d = 0.55
+    t = np.arange(int(d * SR)) / SR
+    f = 150 + 420 * (1 - np.exp(-t * 9.0)) + 35 * np.sin(2 * np.pi * 11 * t) * np.exp(-t * 3.0)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * np.exp(-t * 4.5) * np.clip(t * 200, 0, 1)
+    save("boing", one(x, 0.8, 0.08))
+    # Tick for the last seconds of a Coin Dash: a short woody click with a pitch
+    d = 0.09
+    t = np.arange(int(d * SR)) / SR
+    x = (np.sin(2 * np.pi * 1250 * t) + 0.5 * np.sin(2 * np.pi * 2500 * t)) * np.exp(-t * 60.0)
+    save("tick", one(x, 0.7, 0.0))
+    # Squeak for a startled little animal: two quick chirps sliding up
+    parts = []
+    for f0 in [900.0, 1150.0]:
+        d = 0.09
+        t = np.arange(int(d * SR)) / SR
+        f = f0 * (1.0 + 0.5 * t / d)
+        parts.append(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 2)
+        parts.append(np.zeros(int(0.03 * SR)))
+    save("squeak", one(np.concatenate(parts), 0.6, 0.05))
+
+
 def lava():
     # Lava field: a deep rumble that swells, slow thick bubbles, a hiss now and then
     secs = 16.0
@@ -576,6 +600,8 @@ if __name__ == "__main__":
         ambience()
     if "effects" in what:
         effects()
+    if "toys" in what:
+        toys()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:
