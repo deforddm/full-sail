@@ -20,6 +20,7 @@ var crates: Array = []
 var dolphins: Array = []
 var whale: Node3D = null  # a friendly whale; sailing close once a day earns a gift
 var whale_centre: Vector3 = Vector3.ZERO
+var whale_dive: float = 0.0
 var whale_spout: CPUParticles3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
@@ -96,7 +97,7 @@ func _ready() -> void:
 	_add_sea_life()
 	if OS.get_cmdline_user_args().has("--whale") and whale != null:
 		# test hook: start right beside the whale
-		boat.position = whale_centre + Vector3(30, 0, 24)
+		boat.position = whale_centre + Vector3(-10, 0, 75)
 		heading = 0.0
 		boat.rotation.y = heading
 	_add_bottles()
@@ -357,6 +358,8 @@ func _add_sea_life() -> void:
 		var centre: Vector3 = Vector3(cos(a) * dist, 0, sin(a) * dist)
 		if not _clear_of_islands(centre, 75.0):
 			continue
+		if whale != null and centre.distance_to(whale_centre) < 130.0:
+			continue  # serpents keep well away from the whale
 		var node: Node3D = Node3D.new()
 		add_child(node)
 		for j in range(6):
@@ -392,6 +395,11 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 		whale.rotation.x = cos(bob * 0.45) * 0.08
 		whale_spout.emitting = breath > 0.75
 		var wgap: float = Vector2(whale.position.x - ship_pos.x, whale.position.z - ship_pos.z).length()
+		# She slips under the hull when the ship comes right over her
+		whale_dive = move_toward(whale_dive, 1.0 if wgap < 17.0 else 0.0, delta * 1.5)
+		whale.position.y -= whale_dive * 4.5
+		if whale_dive > 0.3:
+			whale_spout.emitting = false
 		if wgap < 26.0 and int(main.tips.get("whale_day", 0)) != main.day_number:
 			main.tips["whale_day"] = main.day_number
 			main.gold += 25

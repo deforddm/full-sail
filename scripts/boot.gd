@@ -3,7 +3,7 @@ extends Node
 # files in user://update), loads it over the files built into the exe, and then starts the
 # game. Keep this file small and unchanging: it cannot be replaced by an update.
 
-const BASE_VERSION = "12.7"  # version of the files built into this exe; tools/build.sh keeps it in step
+const BASE_VERSION = "12.8"  # version of the files built into this exe; tools/build.sh keeps it in step
 
 var game: Node = null
 var patched: String = ""
