@@ -468,6 +468,33 @@ def effects():
     save("thump", one(np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 11) + shape_noise(len(t), 200, 1500) * np.exp(-t * 30) * 0.4, 0.85))
 
 
+def lava():
+    # Lava field: a deep rumble that swells, slow thick bubbles, a hiss now and then
+    secs = 16.0
+    t = tline(secs)
+    swell = 0.6 + 0.4 * np.sin(2 * np.pi * t / 8.0) * np.sin(2 * np.pi * t / 5.3 + 1.1)
+    x = shape_noise(len(t), 30, 140) * swell * 1.1
+    x += shape_noise(len(t), 140, 500) * 0.18 * swell
+    rs = np.random.RandomState(11)
+    at = 0.3
+    while at < secs - 0.6:
+        d = rs.uniform(0.09, 0.2)
+        tt = np.arange(int(d * SR)) / SR
+        f0 = rs.uniform(90, 190)
+        blob = np.sin(2 * np.pi * (f0 * tt + 0.5 * f0 * 1.6 * tt * tt / d)) * np.sin(np.pi * tt / d) ** 2
+        i = int(at * SR)
+        x[i:i + len(blob)] += blob[:max(0, len(x) - i)] * rs.uniform(0.25, 0.55)
+        at += rs.uniform(0.25, 1.1)
+    for at in [3.1, 9.4, 13.2]:
+        d = 1.3
+        n = int(d * SR)
+        tt = np.arange(n) / SR
+        hiss = shape_noise(n, 2500, 7000) * np.exp(-tt * 3.0) * np.clip(tt * 30, 0, 1) * 0.16
+        i = int(at * SR)
+        x[i:i + n] += hiss[:max(0, len(x) - i)]
+    save("amb_lava", finish(x, secs, 0.8, 0.8, 0.5), "64k")
+
+
 def extra():
     """Sounds added after the first batch. Kept apart so the older files are not re-rendered."""
     # The Far Sea: slow, strange and grand, in D minor, six beats to the bar
@@ -549,5 +576,7 @@ if __name__ == "__main__":
         ambience()
     if "effects" in what:
         effects()
+    if "lava" in what:
+        lava()
     if "extra" in what or len(sys.argv) == 1:
         extra()

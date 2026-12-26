@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.0"
+const VERSION = "16.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -733,6 +733,9 @@ func _update_sound(delta: float) -> void:
 			background = "birds"
 		elif here in ["frost", "sky", "thunder"]:
 			background = "wind"
+	# The lava islands rumble and bubble day and night
+	if mode == "island" and island != null and str(island.def["id"]) in ["ember", "dragon"]:
+		background = "lava"
 	if not sfx.amb.has(background):
 		background = "waves"
 	if want == "far" and not sfx.tunes.has("far"):
