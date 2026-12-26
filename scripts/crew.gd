@@ -53,9 +53,9 @@ func _ready() -> void:
 	elif crew_id == "fisher":
 		# The rod stands in her hand, with the line and a red float hanging from its tip
 		U.baked(arms[3], U.merge([
-			[U.cyl_low(0.03, 0.045, 2.3, 6), wood, U.xf(Vector3(0, 0.3, -0.16), Vector3(-9, 0, 0))],
-			[U.cyl_low(0.008, 0.008, 1.0, 4), Color(0.95, 0.95, 0.95), U.xf(Vector3(0, 0.93, -0.35))],
-			[U.ball(1.0, 8), Color(0.9, 0.2, 0.15), U.xf(Vector3(0, 0.42, -0.35), Vector3.ZERO, Vector3(0.08, 0.08, 0.08))]]))
+			[U.cyl_low(0.03, 0.045, 2.3, 6), wood, U.xf(Vector3(0, 0.3, -0.27), Vector3(-9, 0, 0))],
+			[U.cyl_low(0.008, 0.008, 1.0, 4), Color(0.95, 0.95, 0.95), U.xf(Vector3(0, 0.93, -0.46))],
+			[U.ball(1.0, 8), Color(0.9, 0.2, 0.15), U.xf(Vector3(0, 0.42, -0.46), Vector3.ZERO, Vector3(0.08, 0.08, 0.08))]]))
 	if hired:
 		model.scale = Vector3(1.25, 1.25, 1.25)
 		sign_label = U.label3d(self, crew_name, Vector3(0, 2.9, 0), 48, Color(0.8, 1.0, 0.8))
