@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.8"
+const VERSION = "14.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1247,14 +1247,17 @@ func _apply_sail() -> void:
 			for toe in [Vector2(-0.95, 0.35), Vector2(-0.33, 0.85), Vector2(0.33, 0.85), Vector2(0.95, 0.35)]:
 				parts.append([U.ball(1.0, 10), ink, U.xf(Vector3(toe.x, toe.y, 0), Vector3.ZERO, Vector3(0.3, 0.37, 0.14))])
 		elif kind == "star":
-			parts.append([U.cyl_low(1.45, 1.45, 0.28, 3), ink, U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
-			parts.append([U.cyl_low(1.45, 1.45, 0.28, 3), ink, U.xf(Vector3.ZERO, Vector3(-90, 0, 0))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
+			for k in range(5):
+				var ray_a: float = deg_to_rad(90.0 + 72.0 * float(k))
+				parts.append([U.ball(1.0, 10), ink, U.xf(Vector3(cos(ray_a), sin(ray_a), 0) * 0.78, Vector3(0, 0, 72.0 * float(k)), Vector3(0.3, 0.72, 0.14))])
 		elif kind == "heart":
-			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.5, 0.35, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
-			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.5, 0.35, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
-			parts.append([U.box(Vector3(1.18, 1.18, 0.28)), ink, U.xf(Vector3(0, -0.28, 0), Vector3(0, 0, 45))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.5, 0.4, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.5, 0.4, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.36, -0.2, 0), Vector3(0, 0, 38), Vector3(0.5, 0.95, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.36, -0.2, 0), Vector3(0, 0, -38), Vector3(0.5, 0.95, 0.14))])
 		elif kind == "bone":
-			parts.append([U.box(Vector3(2.2, 0.42, 0.28)), ink, U.xf(Vector3.ZERO, Vector3(0, 0, 25))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3.ZERO, Vector3(0, 0, 25), Vector3(1.25, 0.26, 0.14))])
 			for end in [-1.0, 1.0]:
 				for side in [-1.0, 1.0]:
 					var at: Vector2 = Vector2(1.1 * end, 0).rotated(deg_to_rad(25.0)) + Vector2(0, 0.26 * side).rotated(deg_to_rad(25.0))
@@ -2762,7 +2765,7 @@ func _autoplay() -> void:
 				var peek: Camera3D = Camera3D.new()
 				add_child(peek)
 				peek.fov = 40.0
-				var front: Vector3 = r.global_transform.basis.z
+				var front: Vector3 = -r.global_transform.basis.z
 				peek.global_position = r.global_position + front * 4.2 + Vector3(1.2, 1.9, 0)
 				peek.look_at(r.global_position + Vector3(0, 1.2, 0))
 				for _f in range(45):
