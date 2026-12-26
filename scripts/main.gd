@@ -2851,7 +2851,7 @@ func _autoplay() -> void:
 		# At sea: just sail ahead for a little while, taking pictures, then stop
 		if shots and OS.get_cmdline_user_args().has("--uishots"):
 			await _ui_shots()
-		for step in range(8):
+		for step in range(18 if OS.get_cmdline_user_args().has("--turtle") else 8):
 			var w: InputEventKey = InputEventKey.new()
 			w.physical_keycode = KEY_W
 			w.keycode = KEY_W
