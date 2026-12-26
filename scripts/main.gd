@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "15.5"
+const VERSION = "15.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3071,6 +3071,7 @@ func _selftest() -> void:
 	crew["fisher"] = true
 	_update_crew(41.0)
 	print("SELFTEST fisher snacks ", snacks, " (from 0)")
+	print("SELFTEST crew list ", Data.crew().size(), " fiddler aboard ", crew.has("fiddler"))
 	snacks = fish_before
 	var day_keep: int = day_number
 	wish = {"day": day_number, "kind": "crates", "need": 1, "done": 0, "paid": false}

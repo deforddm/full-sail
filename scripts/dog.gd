@@ -463,7 +463,7 @@ func _do_carry(delta: float) -> void:
 		carrying = null
 		state = "follow"
 		return
-	var d: float = _go(main.cargo_pos, carry_speed, 1.8, delta)
+	var d: float = _go(main.cargo_pos, carry_speed * (1.25 if main.crew.has("fiddler") else 1.0), 1.8, delta)  # Finn's tune quickens the haul
 	if d <= 2.0:
 		var done = carrying
 		carrying = null

@@ -39,7 +39,7 @@ A gamepad also works for moving, looking, the main actions and the ship menu
   more beyond the Storm Wall in the Far Sea.
 - Sailing between islands, with crates, message bottles, sunken chests, dolphins, sea serpents,
   Old Blue the whale, schools of leaping fish, a Ghost Ship at night, and a timed gate race.
-- Three ships, ship upgrades, seven crew members to recruit, and deckhands to hire.
+- Three ships, ship upgrades, eight crew members to recruit, and deckhands to hire.
 - A daily wish from the lighthouse keeper, shown on the sea chart.
 - Max has no weapon. He directs Biscuit and the crew, tosses snacks, whistles and throws distractions.
 - Biscuit levels up, can be ridden, and has a big bark.
