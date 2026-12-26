@@ -645,6 +645,8 @@ func _physics_process(delta: float) -> void:
 			alert_timer = 0.0
 			_calm_label()
 		zlabel.text = "wound down!" if wound_down else "@ @ @"
+		if big > 1.6:
+			zlabel.position.y = 2.3 * big  # above a boss's head, not inside it
 		zlabel.visible = true
 		if wound_down:
 			# slumped forward and ticking while the key slowly turns
