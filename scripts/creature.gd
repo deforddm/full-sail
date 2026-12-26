@@ -139,8 +139,8 @@ func _ready() -> void:
 		model.scale = Vector3(2.4, 2.4, 2.4)
 	elif kind == "gumcub":
 		# Gummy Cubs: little jelly bears that tumble out of the Gummy King half way through the fight
-		hp = 5
-		speed = 6.6
+		hp = 4
+		speed = 5.0
 		damage = 1
 		_build_gummy()
 		big = 0.6
@@ -560,19 +560,20 @@ func take_hit(amount: int, attacker = null) -> void:
 			# Half way: the boss stumbles and drops food, so a long fight cannot run Max out of snacks
 			gave_snacks = true
 			main.snacks = mini(main.max_snacks, main.snacks + 3)
-			main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
+			if kind != "gummy":
+				main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
 			if kind == "gummy":
-				# three Gummy Cubs tumble out of the King
-				for k in range(3):
+				# two Gummy Cubs tumble out of the King
+				for k in range(2):
 					var cub = get_script().new()
 					cub.main = main
 					cub.kind = "gumcub"
-					var out: Vector3 = Vector3(cos(float(k) * 2.1), 0, sin(float(k) * 2.1)) * 3.0
+					var out: Vector3 = Vector3(cos(float(k) * 3.1 + 0.8), 0, sin(float(k) * 3.1 + 0.8)) * 3.5
 					cub.home = position + out
 					cub.position = position + out + Vector3(0, 0.6, 0)
 					get_parent().call_deferred("add_child", cub)
-				main.hud.message("Half way there! 3 snacks drop, and three Gummy Cubs tumble out of the King!", 5.0)
-				print("GUMMY cubs out 3")
+				main.hud.message("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0)
+				print("GUMMY cubs out 2")
 	hp -= amount
 	model.scale = model.scale * 1.15
 	if hp <= 0:
