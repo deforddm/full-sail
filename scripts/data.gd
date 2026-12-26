@@ -18,6 +18,7 @@ static func upgrades() -> Array:
 		["bark2", "Biscuit: thunder bark", 100, "The big bark reaches much further and lasts longer"],
 		["parrot", "Pip the parrot", 130, "Pip flies beside Max and fetches every shell nearby"],
 		["lucky", "Lucky shell charm", 150, "Every shell is worth double"],
+		["shipbell", "Ship's brass bell", 110, "At sea, press Space to ring it: sea serpents dive away for a while"],
 		["feather", "Golden hat feather", 200, "A grand golden feather for Max's hat. Just for show!"],
 		["brigantine", "A bigger ship: the Brigantine", 220, "Faster, and strong enough to reach Ember Isle"],
 		["galleon", "The mighty Galleon", 400, "The greatest ship afloat. Only it can reach Kraken's Rest"],

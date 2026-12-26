@@ -26,6 +26,8 @@ var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
 var bite_cooldown: float = 0.0
+var bell_wait: float = 0.0  # seconds until the ship's bell can ring again
+var serpents_hide: float = 0.0  # seconds the serpents stay under after the bell
 var bob: float = 0.0
 var sunk: Node3D  # a glittering spot where a sunken chest can be hauled up
 var sunk_wait: float = 0.0
@@ -408,17 +410,29 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			U.sparkle(self, whale.position + Vector3(0, 5.0, 0), Color(0.6, 0.9, 1.0))
 			main.hud.message("Old Blue the whale sings hello and flips up a gift from the deep!  +25 gold. Visit her again tomorrow.", 8.0)
 	bite_cooldown = maxf(0.0, bite_cooldown - delta)
+	# The ship's bell: Space (or X on a gamepad) rings it, and every serpent dives out of the way
+	bell_wait = maxf(0.0, bell_wait - delta)
+	serpents_hide = maxf(0.0, serpents_hide - delta)
+	if bell_wait <= 0.0 and main.upgrades.has("shipbell") and not main.menu_open and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)):
+		bell_wait = 6.0
+		serpents_hide = 25.0
+		main.sfx.play("shell")
+		main.sfx.play("sparkle")
+		U.sparkle(self, ship_pos + Vector3(0, 6.0, 0), Color(1.0, 0.85, 0.3))
+		main.hud.message("DING DING! The ship's bell rings out, and the sea serpents dive away.", 5.0)
 	for row in serpents:
 		var node: Node3D = row[0]
 		var centre: Vector3 = row[1]
 		var ang: float = bob * 0.35 + float(row[3])
 		node.position = centre + Vector3(cos(ang), 0, sin(ang)) * float(row[2])
-		node.position.y = -0.3
+		row.resize(5)
+		row[4] = move_toward(float(row[4]) if row[4] != null else 0.0, 1.0 if serpents_hide > 0.0 else 0.0, delta * 0.8)
+		node.position.y = -0.3 - float(row[4]) * 7.0
 		node.rotation.y = -ang + PI
 		for seg in node.get_children():
 			if seg.has_meta("j"):
 				seg.position.y = sin(bob * 3.0 + float(seg.get_meta("j")) * 0.9) * 0.8
-		if bite_cooldown <= 0.0 and Vector2(node.position.x - ship_pos.x, node.position.z - ship_pos.z).length() < 15.0:
+		if bite_cooldown <= 0.0 and float(row[4]) < 0.2 and Vector2(node.position.x - ship_pos.x, node.position.z - ship_pos.z).length() < 15.0:
 			bite_cooldown = 5.0
 			speed_now = -max_speed * 0.8
 			var away: Vector3 = ship_pos - node.position

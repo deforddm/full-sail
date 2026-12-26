@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "12.8"
+const VERSION = "12.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -546,7 +546,7 @@ func set_sail() -> void:
 	sea.main = self
 	sea.start_id = island_id
 	add_child(sea)
-	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
+	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\n" + ("Space  ring the ship's bell\n" if upgrades.has("shipbell") else "") + "P  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
 	hud.set_hint("A and D steer the Marlin, W speeds up, S slows down. Sail to an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
 	_update_log()
 	_apply_names(self)
@@ -2528,6 +2528,13 @@ func _autoplay() -> void:
 			w.keycode = KEY_W
 			w.pressed = true
 			Input.parse_input_event(w)
+			if step == 2 or step == 3:
+				# ring the ship's bell (it only rings when the bell is owned)
+				var sp: InputEventKey = InputEventKey.new()
+				sp.physical_keycode = KEY_SPACE
+				sp.keycode = KEY_SPACE
+				sp.pressed = step == 2
+				Input.parse_input_event(sp)
 			# The last three pictures look at the ship from the side, to show the bow spray and wake
 			if step == 5 and sea != null and sea.camera != null:
 				sea.camera.position = Vector3(17, 5, -5)
