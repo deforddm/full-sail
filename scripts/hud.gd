@@ -976,7 +976,7 @@ func _refresh_keys() -> void:
 	var rows: Array = []
 	var foot: String = ""
 	if help_shown:
-		keys_label.text = n(full_keys) + "\nF2  report a bug\nH  hide this list"
+		keys_label.text = n(full_keys) + "\nF3  take a photo\nF2  report a bug\nH  hide this list"
 		for line in keys_label.text.split("\n"):
 			var cut: int = line.find("  ")
 			if cut > 0:

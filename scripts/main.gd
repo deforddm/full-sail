@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.0"
+const VERSION = "13.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -70,6 +70,7 @@ var daylight: float = 1.0
 var rain: CPUParticles3D
 var rain_timer: float = 150.0  # seconds until the weather changes
 var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
+var photo_busy: bool = false
 var rainbow: Node3D = null
 var rainbow_mats: Array = []
 var rainbow_time: float = 0.0  # seconds the rainbow still has to shine
@@ -866,6 +867,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_F2 and not title_open:
 		_start_bug_report()
 		return
+	if key == KEY_F3 and not title_open and not menu_open:
+		_take_photo()
+		return
 	if key == KEY_P and not title_open and (paused or not menu_open):
 		_set_paused(not paused)
 		return
@@ -1661,6 +1665,37 @@ func _start_bug_report() -> void:
 	hud.ask_text("REPORT A BUG\n\nWhat went wrong? Type it here and press Enter.\nA picture of the screen is saved with your note.\nEsc goes back without saving.", "", 240)
 
 
+# F3: a photo of the world with nothing written over it, saved in the Pictures folder.
+func _take_photo() -> void:
+	if photo_busy or DisplayServer.get_name() == "headless":
+		return
+	photo_busy = true
+	hud.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var picture: Image = get_viewport().get_texture().get_image()
+	hud.visible = true
+	photo_busy = false
+	var folder: String = "user://photos-test"
+	var where: String = "the test photos folder"
+	if save_path == "user://save.json":
+		folder = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Full Sail")
+		where = "your Pictures folder, in \"Full Sail\""
+		if folder == "Full Sail" or DirAccess.make_dir_recursive_absolute(folder) != OK:
+			folder = OS.get_executable_path().get_base_dir().path_join("photos")
+			where = "the photos folder next to the game"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder) if folder.begins_with("user://") else folder)
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var path: String = folder.path_join("full-sail-" + stamp + ".png")
+	if picture != null and picture.save_png(path) == OK:
+		sfx.play("click")
+		hud.message("Snap! Photo saved in " + where + ".", 5.0)
+		print("PHOTO saved ", path)
+	else:
+		hud.message("The photo could not be saved.", 4.0)
+		print("PHOTO failed ", path)
+
+
 func bug_folder() -> String:
 	if save_path != "user://save.json":
 		return "user://bug-reports-test"
@@ -2029,6 +2064,7 @@ func save_game() -> void:
 		"race_best": race_best,
 		"beetles": beetles,
 		"tips": tips.keys(),
+		"whale_day": int(tips.get("whale_day", 0)),
 		"defeated_total": defeated_total,
 		"gold": gold,
 		"upgrades": upgrades.keys(),
@@ -2102,6 +2138,8 @@ func load_game() -> void:
 	for up in parsed.get("upgrades", []):
 		upgrades[str(up)] = true
 	deckhands = int(parsed.get("deckhands", 0))
+	if int(parsed.get("whale_day", 0)) > 0:
+		tips["whale_day"] = int(parsed.get("whale_day", 0))
 	badges = {}
 	for b in parsed.get("badges", []):
 		badges[str(b)] = true
@@ -2117,6 +2155,8 @@ func load_game() -> void:
 	beetles = int(parsed.get("beetles", 0))
 	tips = {}
 	for t in parsed.get("tips", []):
+		if str(t) == "whale_day":
+			continue
 		tips[str(t)] = true
 	bottles = {}
 	for b in parsed.get("bottles", []):
@@ -2573,6 +2613,8 @@ func _autoplay() -> void:
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	print("AUTOPLAY start mode=", mode, " shots=", shots)
+	if OS.get_cmdline_user_args().has("--photo"):
+		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
 	if mode == "sea":
 		# At sea: just sail ahead for a little while, taking pictures, then stop
 		if shots and OS.get_cmdline_user_args().has("--uishots"):
