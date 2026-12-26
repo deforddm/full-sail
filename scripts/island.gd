@@ -268,8 +268,8 @@ func _sign(pos: Vector3, text: String) -> void:
 	board.position = pos + Vector3(0, 1.9, 0)
 	add_child(board)
 	for part in [
-			U.mesh(board, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, Vector3(-1.2, -1.05, 0)),
-			U.mesh(board, U.cyl_low(0.09, 0.1, 1.7, 8), dark_wood, Vector3(1.2, -1.05, 0)),
+			U.mesh(board, U.cyl_low(0.09, 0.1, 1.2, 8), dark_wood, Vector3(-1.2, -1.3, 0)),
+			U.mesh(board, U.cyl_low(0.09, 0.1, 1.2, 8), dark_wood, Vector3(1.2, -1.3, 0)),
 			U.mesh(board, U.box(Vector3(3.7, 1.5, 0.1)), wood, Vector3.ZERO),
 			U.mesh(board, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, Vector3(0, 0.78, 0)),
 			U.mesh(board, U.box(Vector3(3.9, 0.14, 0.16)), dark_wood, Vector3(0, -0.78, 0))]:

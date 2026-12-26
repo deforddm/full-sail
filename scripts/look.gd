@@ -771,7 +771,7 @@ static func aurora(parent: Node) -> Node3D:
 	parent.add_child(root)
 	var sh: Shader = Shader.new()
 	sh.code = AURORA_CODE
-	var rows: Array = [[Vector3(-40, 150, -330), 8.0, 0.0, 560.0], [Vector3(230, 170, -200), -48.0, 2.1, 460.0], [Vector3(-260, 160, -150), 55.0, 4.4, 420.0]]
+	var rows: Array = [[Vector3(-40, 105, -330), 8.0, 0.0, 560.0], [Vector3(230, 120, -200), -48.0, 2.1, 460.0], [Vector3(-260, 112, -150), 55.0, 4.4, 420.0]]
 	for row in rows:
 		var plane: PlaneMesh = PlaneMesh.new()
 		plane.orientation = PlaneMesh.FACE_Z
