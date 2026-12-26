@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "12.9"
+const VERSION = "13.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -70,6 +70,10 @@ var daylight: float = 1.0
 var rain: CPUParticles3D
 var rain_timer: float = 150.0  # seconds until the weather changes
 var rain_amount: float = 0.0  # 0 clear, 1 full rain; fades in and out
+var rainbow: Node3D = null
+var rainbow_mats: Array = []
+var rainbow_time: float = 0.0  # seconds the rainbow still has to shine
+var rainbow_amount: float = 0.0
 var flash: float = 0.0  # lightning brightness on Thunder Reef
 var flash_wait: float = 6.0
 var pearl_timer: float = 8.0
@@ -270,6 +274,8 @@ func _ready() -> void:
 		_enter_island(start_at)
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06
+		if args.has("--rainbow"):
+			_start_rainbow()
 		if args.has("--zoo"):
 			_zoo()
 		elif args.has("--autoplay"):
@@ -631,6 +637,46 @@ func island_found() -> int:
 	return found.get(island_id, []).size()
 
 
+# Builds the rainbow (once) and stands it far off, on the side of the sky away from the sun.
+func _start_rainbow() -> void:
+	if player == null:
+		return
+	if rainbow == null:
+		rainbow = Node3D.new()
+		add_child(rainbow)
+		var bands: Array = [Color(1.0, 0.2, 0.2), Color(1.0, 0.6, 0.15), Color(1.0, 0.95, 0.25), Color(0.3, 0.9, 0.35), Color(0.25, 0.55, 1.0), Color(0.6, 0.35, 0.95)]
+		for i in range(bands.size()):
+			var ring: TorusMesh = TorusMesh.new()
+			ring.outer_radius = 150.0 - float(i) * 4.0
+			ring.inner_radius = ring.outer_radius - 4.0
+			ring.rings = 72
+			ring.ring_segments = 6
+			var m: StandardMaterial3D = StandardMaterial3D.new()
+			m.albedo_color = Color(bands[i].r, bands[i].g, bands[i].b, 0.0)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.disable_fog = true
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.mesh = ring
+			mi.material_override = m
+			mi.rotation_degrees = Vector3(90, 0, 0)
+			mi.scale = Vector3(1.0, 0.15, 1.0)  # a flat ribbon, not a fat tube
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rainbow.add_child(mi)
+			rainbow_mats.append(m)
+	var away: Vector3 = -sun.global_transform.basis.z
+	away.y = 0.0
+	if away.length() < 0.1:
+		away = Vector3(0, 0, -1)
+	away = away.normalized()
+	rainbow.global_position = Vector3(player.global_position.x, -12.0, player.global_position.z) + away * 330.0
+	rainbow.look_at(Vector3(player.global_position.x, -12.0, player.global_position.z), Vector3.UP)
+	rainbow_time = 80.0
+	hud.message("The shower has passed. Look, a rainbow!", 5.0)
+	sfx.play("sparkle")
+
+
 # The tune and the background sounds follow what is going on: sea, island day, night, boss fight.
 func _update_sound(delta: float) -> void:
 	boss_near = maxf(0.0, boss_near - delta)
@@ -724,6 +770,8 @@ func _update_rain(delta: float) -> void:
 				if rain.emitting:
 					rain_timer = randf_range(170.0, 320.0)
 					rain.emitting = false
+					if daylight > 0.6:
+						_start_rainbow()
 				else:
 					rain_timer = randf_range(40.0, 70.0)
 					rain.emitting = true
@@ -734,6 +782,13 @@ func _update_rain(delta: float) -> void:
 	rain_amount = move_toward(rain_amount, 1.0 if want else 0.0, delta * 0.4)
 	if on_island:
 		rain.global_position = player.global_position + Vector3(0, 16, 0)
+	# After a daytime shower a rainbow stands over the sea for a while
+	rainbow_time = maxf(0.0, rainbow_time - delta)
+	if rainbow != null:
+		rainbow_amount = move_toward(rainbow_amount, 1.0 if rainbow_time > 0.0 and on_island and daylight > 0.4 else 0.0, delta * 0.25)
+		rainbow.visible = rainbow_amount > 0.01
+		for m in rainbow_mats:
+			m.albedo_color.a = rainbow_amount * 0.5
 	# Lightning flickers over Thunder Reef
 	flash = move_toward(flash, 0.0, delta * 2.2)
 	if on_island and island_id == "thunder":
