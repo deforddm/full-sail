@@ -17,7 +17,7 @@ var mood: String = ""
 var music_on: bool = true
 var amb: Dictionary = {}  # background name -> its player
 var amb_now: String = ""
-var loud: Dictionary = {"step": -20.0, "click": -14.0, "thunder": -4.0, "roar": -5.0, "fanfare": -7.0}
+var loud: Dictionary = {"ghost": -6.0, "whale": -5.0, "gull": -13.0, "bell": -7.0, "step": -20.0, "click": -14.0, "thunder": -4.0, "roar": -5.0, "fanfare": -7.0}
 
 
 func _ready() -> void:
@@ -40,7 +40,7 @@ func _ready() -> void:
 	sounds["thunder"] = _make([[95.0, 50.0, 0.5, "square"], [70.0, 38.0, 0.9, "sine"]])
 	sounds["night"] = _make([[440.0, 330.0, 0.35, "sine"], [330.0, 262.0, 0.45, "sine"]])
 	# Richer versions from the audio folder replace the simple ones above, and add new sounds
-	for sound_name in ["shell", "coin", "bark", "whistle", "hit", "dig", "defeat", "fanfare", "sail", "thunder", "night", "step", "click", "roar", "splash", "sparkle", "levelup", "thump"]:
+	for sound_name in ["shell", "coin", "bark", "whistle", "hit", "dig", "defeat", "fanfare", "sail", "thunder", "night", "step", "click", "roar", "splash", "sparkle", "levelup", "thump", "ghost", "whale", "gull", "bell"]:
 		var better: AudioStream = _load(sound_name)
 		if better != null:
 			sounds[sound_name] = better

@@ -30,6 +30,7 @@ var ghost_centre: Vector3 = Vector3.ZERO
 var ghost_mat: StandardMaterial3D = null
 var ghost_show: float = 0.0
 var ghost_chase: bool = false
+var ghost_heard: bool = false
 var whale_chase: bool = false
 var lighthouse_beam: Node3D = null
 var island_labels: Array = []
@@ -460,10 +461,16 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			ghost.rotation.z = sin(bob * 0.6) * 0.06
 			ghost_mat.albedo_color.a = ghost_show * (0.3 + sin(bob * 1.7) * 0.07)
 			var ggap: float = Vector2(ghost.position.x - ship_pos.x, ghost.position.z - ship_pos.z).length()
+			# Its eerie tune drifts over the water when the ship first comes near
+			if ggap < 110.0 and not ghost_heard and not caught:
+				ghost_heard = true
+				main.sfx.play("ghost")
+			elif ggap > 180.0:
+				ghost_heard = false
 			if ggap < 24.0 and not caught and ghost_show > 0.6:
 				main.tips["ghost_day"] = main.day_number
 				main.gold += 40
-				main.sfx.play("sparkle")
+				main.sfx.play("ghost")
 				main.sfx.play("coin")
 				U.sparkle(self, ghost.position + Vector3(0, 5.0, 0), Color(0.5, 1.0, 0.9))
 				main.hud.message("You caught the Ghost Ship! Its glowing crew waves and tosses over a chest.  +40 gold. It sails again tomorrow night.", 8.0)
@@ -488,7 +495,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 			main.tips["whale_day"] = main.day_number
 			main.wish_event("whale")
 			main.gold += 25
-			main.sfx.play("sparkle")
+			main.sfx.play("whale")
 			main.sfx.play("coin")
 			U.sparkle(self, whale.position + Vector3(0, 5.0, 0), Color(0.6, 0.9, 1.0))
 			main.hud.message("Old Blue the whale sings hello and flips up a gift from the deep!  +25 gold. Visit her again tomorrow.", 8.0)
@@ -499,7 +506,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 	if bell_wait <= 0.0 and main.upgrades.has("shipbell") and not main.menu_open and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)):
 		bell_wait = 6.0
 		serpents_hide = 25.0
-		main.sfx.play("shell")
+		main.sfx.play("bell")
 		main.sfx.play("sparkle")
 		U.sparkle(self, ship_pos + Vector3(0, 6.0, 0), Color(1.0, 0.85, 0.3))
 		main.hud.message("DING DING! The ship's bell rings out, and the sea serpents dive away.", 5.0)
@@ -758,6 +765,9 @@ func _physics_process(delta: float) -> void:
 			fish.position = Vector3(cos(fa) * 6.0, sin(ph) * 3.0 - 1.2, sin(fa) * 6.0)
 			fish.rotation = Vector3(-cos(ph) * 0.9, -fa, 0)
 			n += 1
+		if not school.has_meta("heard") and school.position.distance_to(pos) < 70.0:
+			school.set_meta("heard", true)
+			main.sfx.play("gull", 0.08)
 		if school.position.distance_to(pos) < 12.0:
 			schools.remove_at(i)
 			Look.puff(self, school.position + Vector3(0, 0.3, 0), Color(1.0, 1.0, 1.0), 10)

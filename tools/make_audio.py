@@ -468,6 +468,37 @@ def effects():
     save("thump", one(np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 11) + shape_noise(len(t), 200, 1500) * np.exp(-t * 30) * 0.4, 0.85))
 
 
+def extra():
+    """Sounds added after the first batch. Kept apart so the older files are not re-rendered."""
+    # Ghost Ship: three airy notes sinking, with a long tail
+    tr = Track(2.4)
+    for i, n in enumerate([76, 72, 69]):
+        tr.add(i * 0.42, flute(n, 0.75, 2.5), 0.6)
+        tr.add(i * 0.42, pad(n - 12, 0.9), 0.2)
+    save("ghost", one(tr.x[:int(1.9 * SR)], 0.7, 0.45))
+
+    # Old Blue: a slow whale song, one long rising and falling call
+    t = tline(1.8)
+    f = 150 + 130 * np.sin(np.pi * t / 1.8) ** 2 + 8 * np.sin(2 * np.pi * 5 * t)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    call = (np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.sin(np.pi * t / 1.8) ** 0.8
+    save("whale", one(call, 0.8, 0.4))
+
+    # Gulls: two short falling cries
+    def cry(dur, top):
+        tt = tline(dur)
+        ff = top - 900 * (tt / dur) ** 1.5 + 60 * np.sin(2 * np.pi * 28 * tt)
+        pp = 2 * np.pi * np.cumsum(ff) / SR
+        return (np.sin(pp) + 0.4 * np.sin(2 * pp)) * np.sin(np.pi * tt / dur) ** 0.6
+    save("gull", one(seq([cry(0.22, 2600), np.zeros(int(0.08 * SR)), cry(0.3, 2400)]), 0.5, 0.15))
+
+    # Ship's bell and the keeper's thank-you: two clear strokes
+    tr = Track(1.6)
+    tr.add(0.0, bell(81, 0.9), 0.8)
+    tr.add(0.28, bell(81, 1.1), 0.8)
+    save("bell", one(tr.x[:int(1.4 * SR)], 0.8, 0.2))
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["music", "ambience", "effects"]
     if "music" in what:
@@ -476,3 +507,5 @@ if __name__ == "__main__":
         ambience()
     if "effects" in what:
         effects()
+    if "extra" in what or len(sys.argv) == 1:
+        extra()
