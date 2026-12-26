@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "18.0"
+const VERSION = "18.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,9 +100,14 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns"]
 # Prize hats are won by beating a boss: hat number -> the boss kind
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake"}
+# A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
+const PRIZE_PROOF: Dictionary = {
+	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
+	"queen": ["garden", "The Giant's Wedding Ring"], "drake": ["dragon", "The Dragon's Hoard Chest"],
+}
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
 var gentle: bool = false  # easier: long safe time after Max is hit
@@ -1461,7 +1466,13 @@ func _update_bouncers(delta: float) -> void:
 
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
 func hat_owned(which: int) -> bool:
-	return not PRIZE_HATS.has(which) or deeds.has("hat_" + str(PRIZE_HATS[which]))
+	if not PRIZE_HATS.has(which):
+		return true
+	var boss: String = str(PRIZE_HATS[which])
+	if deeds.has("hat_" + boss):
+		return true
+	var proof: Array = PRIZE_PROOF[boss]
+	return found.has(proof[0]) and found[proof[0]].has(proof[1])
 
 
 func prize_hats_won() -> int:
