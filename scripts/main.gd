@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.4"
+const VERSION = "13.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2436,7 +2436,7 @@ func player_knocked_out() -> void:
 	if player.last_cause == "lava":
 		by = " by the lava"
 	elif player.last_cause != "":
-		by = " by the " + player.last_cause
+		by = " by the " + player.last_cause.trim_prefix("the ")
 	hud.message_now("Max got knocked out" + by + " and woke up back at the ship. Hearts are full again.", 5.0)
 	# The whole crew comes back with him, rested
 	var spot: int = 0
@@ -2640,6 +2640,9 @@ func _autoplay() -> void:
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	print("AUTOPLAY start mode=", mode, " shots=", shots)
+	if island != null:
+		for r in island.recruits:
+			print("AUTOPLAY recruit here: ", r.crew_name, " at ", r.global_position, " cost ", r.cost)
 	if OS.get_cmdline_user_args().has("--photo"):
 		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
 	if mode == "sea":
@@ -2867,6 +2870,12 @@ func _selftest() -> void:
 	player.hearts = 1
 	_update_crew(13.0)
 	print("SELFTEST medic hearts ", player.hearts)
+	var fish_before: int = snacks
+	snacks = 0
+	crew["fisher"] = true
+	_update_crew(41.0)
+	print("SELFTEST fisher snacks ", snacks, " (from 0)")
+	snacks = fish_before
 	print("SELFTEST hearts max ", player.MAX_HEARTS, " menu items ", menu_items.size())
 	print("SELFTEST can land ember ", can_land(Data.island("ember")), " lava test ", island != null)
 	for def in open_islands():
