@@ -17,6 +17,9 @@ var speed_now: float = 0.0
 var max_speed: float = 20.0
 var near = null  # the island definition the ship is next to, or null
 var crates: Array = []
+var schools: Array = []  # schools of jumping silver fish; Wren the Fisher can net them
+var school_wait: float = 20.0
+var school_test: bool = false
 var dolphins: Array = []
 var whale: Node3D = null  # a friendly whale; sailing close once a day earns a gift
 var whale_centre: Vector3 = Vector3.ZERO
@@ -103,6 +106,9 @@ func _ready() -> void:
 		heading = PI
 		boat.rotation.y = heading
 	_add_sea_life()
+	if OS.get_cmdline_user_args().has("--school"):
+		school_test = true
+		school_wait = 21.0
 	if OS.get_cmdline_user_args().has("--lighthouse") and lighthouse_beam != null:
 		# test hook: start a little way off the lighthouse, sailing past it
 		var lh: Vector3 = lighthouse_beam.get_parent().position
@@ -721,6 +727,48 @@ func _physics_process(delta: float) -> void:
 			var cpos: Vector3 = pos + Vector3(cos(ca), 0, sin(ca)) * randf_range(130.0, 220.0)
 			if _clear_of_islands(cpos, 25.0) and Vector2(cpos.x, cpos.z).length() < 540.0:
 				crates.append(U.mesh(self, U.box(Vector3(2.2, 2.2, 2.2)), Color(0.6, 0.4, 0.2), cpos, Vector3(10, 30, 8)))
+	# Schools of silver fish leap in a ring. With Wren the Fisher aboard, sailing through nets a catch.
+	for i in range(schools.size() - 1, -1, -1):
+		var school: Node3D = schools[i]
+		var n: int = 0
+		for fish in school.get_children():
+			var ph: float = bob * 2.4 + float(n) * 0.9
+			var fa: float = float(n) * 0.9 + bob * 0.35
+			fish.position = Vector3(cos(fa) * 3.2, sin(ph) * 1.5 - 0.7, sin(fa) * 3.2)
+			fish.rotation = Vector3(-cos(ph) * 0.9, -fa, 0)
+			n += 1
+		if school.position.distance_to(pos) < 10.0:
+			schools.remove_at(i)
+			Look.puff(self, school.position + Vector3(0, 0.3, 0), Color(1.0, 1.0, 1.0), 10)
+			school.queue_free()
+			main.sfx.play("splash")
+			if main.crew.has("fisher"):
+				if main.snacks < main.max_snacks:
+					main.snacks += 1
+					main.add_gold(10, "Wren nets a school of silver fish: +10 gold and a snack for Biscuit!")
+				else:
+					main.add_gold(10, "Wren nets a school of silver fish: +10 gold!")
+				print("SCHOOL netted gold ", main.gold)
+			else:
+				main.hud.message("A school of silver fish darts away. A fisher on the crew could net them!", 5.0)
+				print("SCHOOL scattered")
+	if schools.size() < 4:
+		school_wait += delta
+		if school_wait > 22.0:
+			school_wait = 0.0
+			var sa: float = randf_range(0.0, TAU)
+			var spos: Vector3 = pos + Vector3(cos(sa), 0, sin(sa)) * randf_range(90.0, 190.0)
+			if school_test:
+				spos = pos + fwd * 60.0
+			if _clear_of_islands(spos, 25.0) and Vector2(spos.x, spos.z).length() < 540.0:
+				var school: Node3D = Node3D.new()
+				school.position = spos
+				add_child(school)
+				for k in range(7):
+					U.baked(school, U.merge([
+						[U.ball(1.0, 8), Color(0.8, 0.86, 0.92), U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.22, 0.34, 0.75))],
+						[U.box(Vector3(0.06, 0.5, 0.35)), Color(0.55, 0.65, 0.8), U.xf(Vector3(0, 0, 0.8))]]))
+				schools.append(school)
 	_update_race(delta, pos)
 	if sunk.visible:
 		for bubble in sunk.get_children():

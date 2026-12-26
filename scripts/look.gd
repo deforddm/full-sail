@@ -720,13 +720,13 @@ void fragment() {
 	float along = clamp(1.0 - UV.y * 2.0, 0.0, 1.0);
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	ALBEDO = vec3(1.0, 0.93, 0.62);
-	ALPHA = 0.16 * along * along * smoothstep(0.05, 0.8, facing);
+	ALPHA = 0.3 * along * along * smoothstep(0.1, 0.9, facing);
 }
 """
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = beam_shader
 	for side in [-1.0, 1.0]:
-		var cone: CylinderMesh = U.cyl(0.5, 5.0, 70.0)
+		var cone: CylinderMesh = U.cyl(0.5, 3.6, 70.0)
 		cone.radial_segments = 12
 		cone.cap_top = false
 		cone.cap_bottom = false
