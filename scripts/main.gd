@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "13.3"
+const VERSION = "13.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -89,6 +89,7 @@ var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
 var heart_timer: float = 0.0
+var fish_timer: float = 0.0
 var bark_cooldown: float = 0.0
 var deckhands: int = 0
 var fireworks_left: float = 0.0
@@ -1292,6 +1293,13 @@ func _update_crew(delta: float) -> void:
 			heart_timer = 0.0
 			player.hearts += 1
 			hud.message("Doc Juniper patched Max up. One heart back!", 2.5)
+	# Wren the Fisher keeps the snack pouch topped up
+	if crew.has("fisher") and snacks < max_snacks:
+		fish_timer += delta
+		if fish_timer >= 40.0:
+			fish_timer = 0.0
+			snacks += 1
+			hud.message("Wren caught a fish. One more snack for Biscuit!", 2.5)
 	if not crew.has("cook"):
 		return
 	regen_timer += delta
@@ -2468,7 +2476,7 @@ func nearest_buried(from_pos: Vector3, max_dist: float):
 func on_uncovered(_treasure) -> void:
 	uncovered += 1
 	add_dog_xp(1)
-	sfx.play("dig")
+	sfx.play("thump" if _treasure.cover == "boulder" else "dig")
 	sfx.play("sparkle")
 	U.sparkle(self, _treasure.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
 	hud.message("Biscuit uncovered treasure!", 3.0)

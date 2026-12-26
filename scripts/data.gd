@@ -36,6 +36,7 @@ static func crew() -> Array:
 		["medic", "Doc Juniper", "Max slowly gets his hearts back", 90, Color(0.9, 0.3, 0.35), "A captain should never run out of hearts."],
 		["lookout", "Finn the Lookout", "Spots the best loot: every treasure is worth 15 more gold", 120, Color(0.3, 0.7, 0.4), "I can tell gold from brass a mile away."],
 		["shipwright", "Tully the Shipwright", "Worn-out deckhands get back up twice as fast", 110, Color(0.6, 0.4, 0.75), "Give me a hammer and the crew never quits."],
+		["fisher", "Wren the Fisher", "Catches fish snacks: the snack pouch slowly refills by itself", 130, Color(0.2, 0.75, 0.8), "Biscuit will never go hungry with me aboard."],
 	]
 
 
@@ -251,7 +252,7 @@ static func islands() -> Array:
 			],
 			"signs": [[Vector3(6, 0, 41), "GIANT'S GARDEN\nEverything grows big here.\nThe Bumble Queen guards\nthe giant's wedding ring.\nBring 5 deckhands to lift it."]],
 			"stone_rings": [Vector3(-34, 0, 8)],
-			"recruits": [],
+			"recruits": [["fisher", Vector3(-14, 0, 50)]],
 		},
 		final_island(),
 		secret_island(),

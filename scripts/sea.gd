@@ -613,7 +613,10 @@ func _physics_process(delta: float) -> void:
 			var at: Vector2 = camera.unproject_position(l.global_position)
 			if (at.y < view.y * 0.45 and at.x < view.x * 0.36) or (at.y < view.y * 0.3 and at.x > view.x * 0.7):
 				shown = false
-		l.visible = shown
+			# ...and out from behind the message box at the top
+			if main.hud.toast.visible and at.y < view.y * 0.22 and at.x > view.x * 0.3 and at.x < view.x * 0.7:
+				shown = false
+		l.visible = shown and not main.photo_busy
 	for i in range(bottle_nodes.size() - 1, -1, -1):
 		var b: Node3D = bottle_nodes[i][0]
 		b.position.y = sin(bob * 1.5 + float(i)) * 0.4
