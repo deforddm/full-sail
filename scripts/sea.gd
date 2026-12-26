@@ -742,7 +742,7 @@ func _physics_process(delta: float) -> void:
 			if fish.has_meta("wings"):
 				# Gulls wheel over the school, so it can be spotted from far off
 				var ga2: float = bob * 0.9 + float(n) * 2.1
-				fish.position = Vector3(cos(ga2) * 7.0, 9.0 + sin(bob + float(n)) * 1.0, sin(ga2) * 7.0)
+				fish.position = Vector3(cos(ga2) * 8.0, 15.0 + sin(bob + float(n)) * 1.5, sin(ga2) * 8.0)
 				fish.rotation.y = -ga2
 				var flap: float = sin(bob * 6.0 + float(n)) * 0.55
 				var wings: Array = fish.get_meta("wings")

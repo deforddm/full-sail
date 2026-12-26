@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.4"
+const VERSION = "14.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -579,6 +579,7 @@ func set_sail() -> void:
 	add_child(sea)
 	hud.set_keys("W  sail forward\nS  slow down\nA D  steer\nE  land on an island\n" + ("Space  ring the ship's bell\n" if upgrades.has("shipbell") else "") + "P  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
 	hud.set_hint("A and D steer the Marlin, W speeds up, S slows down. Sail to an island and press E to land. Crates hold gold, glowing bottles hold secrets. Keep clear of sea serpents!")
+	_sea_hint()
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
@@ -1366,6 +1367,7 @@ func _update_time(delta: float) -> void:
 	if time_of_day >= 1.0:
 		time_of_day -= 1.0
 		day_number += 1
+		_sea_hint()
 	_update_sky()
 	var was_night: bool = is_night
 	is_night = daylight < 0.35
@@ -2262,14 +2264,22 @@ func wish_text() -> String:
 	return "Keeper's wish: " + what + count + ", for 60 gold"
 
 
+# Seasoned captains see the keeper's wish as their goal at sea in place of the sailing lesson.
+func _sea_hint() -> void:
+	if mode == "sea" and total_found() >= 10:
+		hud.set_hint(wish_text())
+
+
 func wish_event(kind: String) -> void:
 	wish_text()
 	if bool(wish["paid"]) or str(wish["kind"]) != kind:
 		return
 	wish["done"] = int(wish["done"]) + 1
 	if int(wish["done"]) < int(wish["need"]):
+		_sea_hint()
 		return
 	wish["paid"] = true
+	_sea_hint()
 	gold += 60
 	sfx.play("fanfare")
 	hud.message("The lighthouse keeper's wish came true!  +60 gold. The lamp blinks a thank-you. A new wish comes tomorrow.", 8.0)
