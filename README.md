@@ -34,7 +34,7 @@ A gamepad also works for moving, looking, the main actions and the ship menu
 
 ## What is in the game
 
-- Twelve islands: a tutorial island with a lighthouse and a Trophy Row, seven more with their own
+- Thirteen islands: a tutorial island with a lighthouse and a Trophy Row, eight more with their own
   creatures, bosses and treasures, Giant's Garden, a secret island after the ending, and two
   more beyond the Storm Wall in the Far Sea.
 - Sailing between islands, with crates, message bottles, sunken chests, dolphins, sea serpents,

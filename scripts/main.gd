@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "17.1"
+const VERSION = "17.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -119,11 +119,11 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const CRITTER_ISLANDS: Dictionary = {"frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
+const CRITTER_ISLANDS: Dictionary = {"candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
-const BOUNCE_ISLANDS: Dictionary = {"garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
-const BONE_TOTAL: int = 12
+const BOUNCE_ISLANDS: Dictionary = {"candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
+const BONE_TOTAL: int = 13
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
@@ -2143,7 +2143,7 @@ func _update_log() -> void:
 			if int(deeds[dk]) >= DASH_COINS:
 				dash_medals += 1
 	if dash_tried:
-		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 12" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
+		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 13" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
 	text += "\nTab closes the log"
