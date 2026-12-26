@@ -443,6 +443,8 @@ func _scatter_grass() -> void:
 	var tuft_col: Color = Color(grass_col.r * 0.8, grass_col.g * 0.8, grass_col.b * 0.8).lerp(def["leaf"], 0.2)
 	if snowy:
 		tuft_col = Color(0.55, 0.68, 0.6)
+	if def["id"] == "candy":
+		tuft_col = Color(0.25, 0.72, 0.45)  # fresh mint green; the pink leaves would turn it grey
 	Look.tufts(self, spots, tuft_col, grng)
 	# Pebbles and bits of driftwood on the sand ring
 	var sand_col: Color = def["sand"]
@@ -604,8 +606,8 @@ func _lollipop(pos: Vector3, size: float, sweet: Color) -> void:
 	var at: Vector3 = pos + Vector3(0, 1.2 * size, 0)
 	# a flat sweet with rings of colour and white showing on both faces
 	decor.append([U.ball(0.36 * size, 12), sweet, U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.28))])
-	decor.append([U.ball(0.27 * size, 10), Color(1.0, 1.0, 1.0), U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.5))])
-	decor.append([U.ball(0.18 * size, 8), sweet, U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.85))])
+	decor.append([U.ball(0.27 * size, 14), Color(1.0, 1.0, 1.0), U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.5))])
+	decor.append([U.ball(0.18 * size, 14), sweet, U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.85))])
 	decor.append([U.ball(0.09 * size, 8), Color(1.0, 1.0, 1.0), U.xf(at, Vector3(0, turn, 0), Vector3(1.0, 1.0, 1.85))])
 
 
