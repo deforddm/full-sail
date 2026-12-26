@@ -34,16 +34,19 @@ A gamepad also works for moving, looking, the main actions and the ship menu
 
 ## What is in the game
 
-- Nine islands: a tutorial island, seven more with their own creatures and treasures,
-  and a secret island that appears after the ending. 76 treasures in all.
-- Sailing between islands, with crates, message bottles, sunken chests, dolphins,
-  sea serpents, and a timed race through orange gates.
-- Three ships, 14 upgrades, six crew members to recruit, and deckhands to hire.
+- Twelve islands: a tutorial island with a lighthouse and a Trophy Row, seven more with their own
+  creatures, bosses and treasures, Giant's Garden, a secret island after the ending, and two
+  more beyond the Storm Wall in the Far Sea.
+- Sailing between islands, with crates, message bottles, sunken chests, dolphins, sea serpents,
+  Old Blue the whale, schools of leaping fish, a Ghost Ship at night, and a timed gate race.
+- Three ships, ship upgrades, seven crew members to recruit, and deckhands to hire.
+- A daily wish from the lighthouse keeper, shown on the sea chart.
 - Max has no weapon. He directs Biscuit and the crew, tosses snacks, whistles and throws distractions.
 - Biscuit levels up, can be ridden, and has a big bark.
-- Day and night with no timer, rain showers, shooting stars, ranks and badges.
+- Day and night with no timer, rain and rainbows, shooting stars, ranks and badges, F3 photos.
+- The game updates itself, and F2 sends a bug report.
 
-Everything is drawn with simple shapes and all sound is generated in code.
+Everything is drawn with shapes built in code. Music and sounds are rendered by `tools/make_audio.py`.
 
 ## Building the Windows zip
 

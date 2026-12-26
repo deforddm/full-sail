@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.3"
+const VERSION = "14.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2249,17 +2249,17 @@ func wish_text() -> String:
 	var what: String = ""
 	match str(wish["kind"]):
 		"crates":
-			what = "fish " + str(wish["need"]) + " crates out of the sea"
+			what = "fish " + str(wish["need"]) + (" crate" if int(wish["need"]) == 1 else " crates") + " out of the sea"
 		"whale":
 			what = "say hello to Old Blue the whale"
 		"ghost":
 			what = "catch the Ghost Ship tonight"
 		"school":
-			what = "net " + str(wish["need"]) + " schools of fish"
+			what = "net " + str(wish["need"]) + (" school" if int(wish["need"]) == 1 else " schools") + " of fish"
 	var count: String = ""
 	if int(wish["need"]) > 1:
 		count = "  (" + str(wish["done"]) + " of " + str(wish["need"]) + ")"
-	return "Keeper's wish: " + what + count + "  for 60 gold"
+	return "Keeper's wish: " + what + count + ", for 60 gold"
 
 
 func wish_event(kind: String) -> void:

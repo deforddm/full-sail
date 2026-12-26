@@ -30,6 +30,7 @@ var ghost_centre: Vector3 = Vector3.ZERO
 var ghost_mat: StandardMaterial3D = null
 var ghost_show: float = 0.0
 var ghost_chase: bool = false
+var whale_chase: bool = false
 var lighthouse_beam: Node3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
@@ -123,6 +124,7 @@ func _ready() -> void:
 		boat.rotation.y = heading
 	if OS.get_cmdline_user_args().has("--whale") and whale != null:
 		# test hook: start right beside the whale
+		whale_chase = true
 		boat.position = whale_centre + Vector3(-10, 0, 75)
 		heading = 0.0
 		boat.rotation.y = heading
@@ -653,6 +655,8 @@ func _physics_process(delta: float) -> void:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 0.7 * delta
+	if whale_chase and whale != null:
+		heading = atan2(-(whale.position.x - boat.position.x), -(whale.position.z - boat.position.z))
 	if ghost_chase and ghost != null and ghost.visible:
 		# test hook: steer straight at the Ghost Ship
 		heading = atan2(-(ghost.position.x - boat.position.x), -(ghost.position.z - boat.position.z))
