@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.6"
+const VERSION = "16.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -109,6 +109,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
+const BOUNCE_ISLANDS: Dictionary = {"garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
 const BONE_TOTAL: int = 12
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
@@ -550,6 +552,7 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
+	_place_bouncers()
 	helpers = []
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
@@ -781,6 +784,7 @@ func _process(delta: float) -> void:
 		_update_crew(delta)
 		_update_stars(delta)
 		_update_bone()
+		_update_bouncers(delta)
 		var burn = island.in_lava(player.global_position, -0.3)
 		if burn != null:
 			player.take_hit(1, burn, "lava")
@@ -1091,6 +1095,92 @@ const BADGES = [
 	["Beetle Catcher", "catch 5 Gold Beetles"],
 	["Star Seeker", "find every treasure on the secret island"],
 ]
+
+
+# Bouncy mushrooms: step on the cap and Max is thrown high into the air, where a few coins float.
+func _place_bouncers() -> void:
+	bouncers = []
+	if island == null or not BOUNCE_ISLANDS.has(island_id):
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("bounce " + island_id)
+	var want: int = int(BOUNCE_ISLANDS[island_id])
+	var test_spot: bool = OS.get_cmdline_user_args().has("--bounce")
+	for i in range(200):
+		if bouncers.size() >= want:
+			break
+		var angle: float = pick.randf_range(0.0, TAU)
+		var dist: float = pick.randf_range(0.25, 0.7) * island_radius
+		var spot: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		if test_spot and bouncers.is_empty():
+			# test hook: the first one stands a few steps inland of the landing
+			spot = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 6.0
+			spot.y = 0.0
+		elif not island._is_free(spot, 2.2) or not island._plain_ground(spot) or spot.distance_to(spawn_pos) < 10.0:
+			continue
+		var crowded: bool = false
+		for other in bouncers:
+			if other[0].position.distance_to(spot) < 9.0:
+				crowded = true
+		if crowded or (bone != null and bone.position.distance_to(spot) < 3.0):
+			continue
+		var node: Node3D = Node3D.new()
+		node.position = spot
+		island.add_child(node)
+		U.baked(node, U.merge([[U.cyl_low(0.34, 0.46, 0.5, 10), Color(0.95, 0.92, 0.84), U.xf(Vector3(0, 0.25, 0))]]))
+		var cap: Node3D = Node3D.new()
+		cap.position = Vector3(0, 0.5, 0)
+		node.add_child(cap)
+		var tone: Color = [Color(0.95, 0.3, 0.55), Color(0.3, 0.7, 0.95), Color(0.98, 0.65, 0.2), Color(0.6, 0.4, 0.95)][bouncers.size() % 4]
+		var cap_parts: Array = [[U.ball(1.0, 14), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(1.25, 0.5, 1.25))]]
+		for k in range(6):
+			var sa: float = TAU * float(k) / 6.0
+			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
+		cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
+		U.baked(cap, U.merge(cap_parts))
+		var coins: Array = []
+		for h in [3.0, 4.5, 6.0]:
+			var coin: Node3D = Node3D.new()
+			coin.position = Vector3(0, h, 0)
+			node.add_child(coin)
+			U.mesh(coin, U.cyl(0.32, 0.32, 0.07), Color(1.0, 0.82, 0.2), Vector3.ZERO, Vector3(90, 0, 0), 0.7)
+			coins.append(coin)
+		bouncers.append([node, cap, 0.0, coins])
+	if test_spot and not bouncers.is_empty():
+		print("BOUNCE test mushroom at ", bouncers[0][0].position, " of ", bouncers.size())
+
+
+func _update_bouncers(delta: float) -> void:
+	for b in bouncers:
+		var node: Node3D = b[0]
+		if not is_instance_valid(node):
+			continue
+		var at: Vector3 = node.global_position
+		var pp: Vector3 = player.global_position
+		var flat: float = Vector2(pp.x - at.x, pp.z - at.z).length()
+		b[2] = maxf(0.0, float(b[2]) - delta * 2.5)
+		var squash: float = sin(float(b[2]) * PI) * 0.45
+		b[1].scale = Vector3(1.0 + squash * 0.4, 1.0 - squash, 1.0 + squash * 0.4)
+		if flat < 1.15 and player.is_on_floor() and float(b[2]) < 0.6 and not menu_open:
+			player.velocity.y = 17.0
+			b[2] = 1.0
+			sfx.play("thump")
+			sfx.play("sparkle")
+			if not tips.has("bounce"):
+				tips["bounce"] = true
+				hud.message("BOING! A bouncy mushroom! Grab the coins floating up there.", 5.0)
+			print("BOUNCE launched at ", at)
+		for coin in b[3]:
+			if not is_instance_valid(coin) or not coin.visible:
+				continue
+			coin.rotation.y += delta * 3.0
+			var cp: Vector3 = coin.global_position
+			if flat < 1.5 and absf(pp.y + 0.9 - cp.y) < 1.3:
+				coin.visible = false
+				gold += 3
+				sfx.play("coin")
+				U.sparkle(self, cp, Color(1.0, 0.9, 0.4))
+				print("BOUNCE coin gold ", gold)
 
 
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
@@ -2964,6 +3054,18 @@ func _autoplay() -> void:
 				get_viewport().get_texture().get_image().save_png("user://shots/hat_%d.png" % hat_style)
 				player.camera.current = true
 				mpeek.queue_free()
+	if OS.get_cmdline_user_args().has("--bounce") and not bouncers.is_empty():
+		# test hook: stand Max on the first bouncy mushroom and take pictures of the flight
+		var bat: Vector3 = bouncers[0][0].global_position
+		if shots:
+			get_viewport().get_texture().get_image().save_png("user://shots/bounce_0.png")
+		player.global_position = Vector3(bat.x, player.global_position.y, bat.z)
+		for bi in range(3):
+			await get_tree().create_timer(0.45).timeout
+			print("AUTOPLAY bounce height ", snappedf(player.global_position.y, 0.1), " gold ", gold)
+			if shots:
+				get_viewport().get_texture().get_image().save_png("user://shots/bounce_%d.png" % (bi + 1))
+		await get_tree().create_timer(1.5).timeout
 	if shots and island != null and bone != null:
 		# a close look at the golden bone's mound
 		var bpeek: Camera3D = Camera3D.new()
