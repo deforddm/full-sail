@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.7"
+const VERSION = "14.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1259,8 +1259,12 @@ func _apply_sail() -> void:
 				for side in [-1.0, 1.0]:
 					var at: Vector2 = Vector2(1.1 * end, 0).rotated(deg_to_rad(25.0)) + Vector2(0, 0.26 * side).rotated(deg_to_rad(25.0))
 					parts.append([U.ball(1.0, 10), ink, U.xf(Vector3(at.x, at.y, 0), Vector3.ZERO, Vector3(0.36, 0.36, 0.14))])
-		var mark: MeshInstance3D = U.baked(node, U.merge(parts))
-		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# One emblem on each half of the sail, clear of the mast
+		var emblem_mesh: ArrayMesh = U.merge(parts)
+		for half in [-1.0, 1.0]:
+			var mark: MeshInstance3D = U.baked(node, emblem_mesh, Vector3(1.95 * half, 0.1, 0))
+			mark.scale = Vector3(0.74, 0.74, 1.0)
+			mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 const DOG_LEVELS = [0, 6, 15, 28, 45, 70]
@@ -2757,8 +2761,10 @@ func _autoplay() -> void:
 				# A close-up of each crew member waiting to be hired, so a new one can be checked by eye
 				var peek: Camera3D = Camera3D.new()
 				add_child(peek)
-				peek.global_position = r.global_position + Vector3(3.5, 2.4, 5.0)
-				peek.look_at(r.global_position + Vector3(0, 1.3, 0))
+				peek.fov = 40.0
+				var front: Vector3 = r.global_transform.basis.z
+				peek.global_position = r.global_position + front * 4.2 + Vector3(1.2, 1.9, 0)
+				peek.look_at(r.global_position + Vector3(0, 1.2, 0))
 				for _f in range(45):
 					peek.current = true
 					await get_tree().process_frame
