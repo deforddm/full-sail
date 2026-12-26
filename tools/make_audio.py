@@ -218,6 +218,14 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
             for k in range(beats):
                 if k % 2 == 1:
                     tr.add(at + k * beat, pluck(triad[k % 3] + 12, 1.6, 0.5), 0.14)
+        elif style == "toy":
+            # a music box waltz: soft oom-pah-pah on plucked strings and a ticking clockwork
+            tr.add(at, bass(low + 12, beat * 0.8), 0.35)
+            for k in range(1, beats):
+                for j, n in enumerate(triad):
+                    tr.add(at + k * beat + j * 0.01, pluck(n, 0.45, 0.6), 0.13)
+            for k in range(beats):
+                tr.add(at + k * beat, block(1500 if k == 0 else 1250), 0.06)
         elif style == "boss":
             # galloping bass, drums, stabs
             for k in range(beats * 2):
@@ -241,6 +249,9 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
                 tr.add(when, flute(n + 12, length * beat * 0.97, 1.3), 0.5)
             elif style == "night":
                 tr.add(when, bell(n + 12, length * beat + 1.2), 0.33)
+            elif style == "toy":
+                tr.add(when, bell(n + 24, length * beat + 0.9), 0.3)
+                tr.add(when, pluck(n + 12, length * beat + 0.2, 1.0), 0.12)
             else:
                 tr.add(when, brass(n, length * beat * 0.85), 0.5)
                 tr.add(when, pluck(n + 12, length * beat, 1.0), 0.2)
@@ -592,6 +603,26 @@ def extra():
     save("bell", one(tr.x[:int(1.4 * SR)], 0.8, 0.2))
 
 
+def toybox():
+    """Toybox Island and Lollipop Lagoon: a music box waltz in F, three beats to the bar."""
+    t1 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
+    t2 = [(0, 1, 1), (1, 0.5, 2), (1.5, 0.5, 3), (2, 1, 4)]
+    t3 = [(0, 1, 5), (1, 1, 4), (2, 1, 2)]
+    t4 = [(0, 2, 1), (2, 1, -1)]
+    t5 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
+    t6 = [(0, 1, 5), (1, 0.5, 7), (1.5, 0.5, 5), (2, 1, 4)]
+    t7 = [(0, 1, 3), (1, 1, 1), (2, 0.5, 2), (2.5, 0.5, 1)]
+    t8 = [(0, 3, 0)]
+    u1 = [(0, 1, 7), (1, 1, 9), (2, 1, 7)]
+    u2 = [(0, 1, 5), (1, 0.5, 4), (1.5, 0.5, 5), (2, 1, 7)]
+    u3 = [(0, 1, 8), (1, 1, 7), (2, 1, 5)]
+    u4 = [(0, 2, 4), (2, 0.5, 2), (2.5, 0.5, 3)]
+    chords = [0, 4, 3, 4, 0, 3, 4, 0, 0, 3, 4, 0, 0, 4, 3, 4, 0, 3, 4, 0, 3, 0, 4, 0]
+    tune = [t1, t2, t3, t4, t5, t6, t7, t8, u1, u2, u3, u4, t1, t2, t3, t4, t5, t6, t7, t8, u1, u2, t7, t8]
+    x, n = song(138, 24, 3, chords, tune, 53, MAJOR, "toy")
+    save("music_toy", finish(reverb(x, 0.3, 1.5), n + 1.5, 0.3, 1.5, 0.8), "64k")
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["music", "ambience", "effects"]
     if "music" in what:
@@ -602,6 +633,8 @@ if __name__ == "__main__":
         effects()
     if "toys" in what:
         toys()
+    if "toybox" in what:
+        toybox()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:

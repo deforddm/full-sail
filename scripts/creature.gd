@@ -148,7 +148,7 @@ func _ready() -> void:
 	elif kind == "gummy":
 		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
 		hp = 80
-		speed = 5.8
+		speed = 5.5
 		damage = 2
 		hit_range = 3.0
 		stop_range = 2.3
