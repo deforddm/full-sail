@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "16.3"
+const VERSION = "16.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -105,6 +105,9 @@ var gentle: bool = false  # easier: long safe time after Max is hit
 var beetles: int = 0  # Gold Beetles caught
 var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
+var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
+var bone_hint: bool = false
+const BONE_TOTAL: int = 12
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
@@ -544,6 +547,7 @@ func _enter_island(new_id: String) -> void:
 	player.hearts = player.MAX_HEARTS
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
+	_place_bone()
 	helpers = []
 	for i in range(mini(deckhands, crew_slots())):
 		_spawn_helper(i)
@@ -774,6 +778,7 @@ func _process(delta: float) -> void:
 		_update_restock()
 		_update_crew(delta)
 		_update_stars(delta)
+		_update_bone()
 		var burn = island.in_lava(player.global_position, -0.3)
 		if burn != null:
 			player.take_hit(1, burn, "lava")
@@ -1078,6 +1083,85 @@ const BADGES = [
 	["Beetle Catcher", "catch 5 Gold Beetles"],
 	["Star Seeker", "find every treasure on the secret island"],
 ]
+
+
+# Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
+func bones_found() -> int:
+	var n: int = 0
+	for k in deeds:
+		if str(k).begins_with("bone_"):
+			n += 1
+	return n
+
+
+func _place_bone() -> void:
+	bone = null
+	bone_hint = false
+	if island == null or deeds.has("bone_" + island_id):
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("bone " + island_id)
+	var spot: Vector3 = Vector3.ZERO
+	var good: bool = false
+	for i in range(80):
+		var angle: float = pick.randf_range(0.0, TAU)
+		var dist: float = pick.randf_range(0.3, 0.72) * island_radius
+		spot = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		if island._is_free(spot, 1.6) and island._plain_ground(spot) and spot.distance_to(spawn_pos) > 12.0:
+			good = true
+			break
+	if not good:
+		return
+	bone = Node3D.new()
+	bone.position = spot
+	island.add_child(bone)
+	var dirt: Color = Color(0.45, 0.33, 0.2)
+	var gold_c: Color = Color(1.0, 0.82, 0.25)
+	U.baked(bone, U.merge([
+		[U.ball(1.0, 10), dirt, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.75, 0.28, 0.75))],
+		[U.ball(1.0, 8), dirt.darkened(0.2), U.xf(Vector3(0.5, 0.0, 0.3), Vector3.ZERO, Vector3(0.3, 0.14, 0.3))],
+		[U.ball(1.0, 8), dirt.darkened(0.2), U.xf(Vector3(-0.45, 0.0, -0.35), Vector3.ZERO, Vector3(0.26, 0.12, 0.26))]]))
+	if OS.get_cmdline_user_args().has("--bone"):
+		# test hook: the mound sits a few steps inland from the landing
+		bone.position = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 5.0
+		print("BONE test mound at ", bone.position)
+	var tip: Node3D = Node3D.new()
+	tip.name = "tip"
+	tip.position = Vector3(0, 0.28, 0)
+	tip.rotation_degrees = Vector3(0, 0, 24)
+	bone.add_child(tip)
+	U.baked(tip, U.merge([
+		[U.cyl_low(0.06, 0.06, 0.34, 6), gold_c, U.xf(Vector3(0, 0.05, 0))],
+		[U.ball(0.1, 8), gold_c, U.xf(Vector3(-0.07, 0.24, 0))],
+		[U.ball(0.1, 8), gold_c, U.xf(Vector3(0.07, 0.24, 0))]]))
+
+
+func _update_bone() -> void:
+	if bone == null or not is_instance_valid(bone) or tutorial_step < 8:
+		return
+	var here: Vector3 = bone.global_position
+	var gap: float = minf(here.distance_to(player.global_position), here.distance_to(dog.global_position))
+	if gap < 13.0 and not bone_hint:
+		bone_hint = true
+		hud.message(hud.dog_name + "'s nose is twitching! Something is buried close by. Look for a little mound of earth.", 6.0)
+		sfx.play("bark")
+	if gap < 2.0:
+		deeds["bone_" + island_id] = 1
+		var n: int = bones_found()
+		gold += 30
+		U.sparkle(self, here + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
+		sfx.play("sparkle")
+		sfx.play("coin")
+		bone.queue_free()
+		bone = null
+		if n >= BONE_TOTAL:
+			gold += 300
+			hud.message(hud.dog_name + " dug up the LAST GOLDEN BONE! All " + str(BONE_TOTAL) + " found.  +330 gold. What a nose!", 9.0)
+			sfx.play("fanfare")
+		else:
+			hud.message(hud.dog_name + " dug up a GOLDEN BONE!  +30 gold.  " + str(n) + " of " + str(BONE_TOTAL) + " found, one hides on every island.", 7.0)
+		print("BONE found ", island_id, " total ", n, " gold ", gold)
+		save_game()
 
 
 # At night, shooting stars land on the island as star shards worth gold.
@@ -1700,6 +1784,8 @@ func _update_log() -> void:
 			deed_text += ("" if deed_text == "" else ",  ") + str(int(deeds[row[0]])) + " " + str(row[1])
 	if deed_text != "":
 		text += "\nSea deeds:  " + deed_text + "\n"
+	if bones_found() > 0:
+		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
@@ -3176,6 +3262,17 @@ func _selftest() -> void:
 	_apply_upgrades()
 	print("SELFTEST dog gear level ", dog_level(), " extras ", dog.extras.get_child_count(), " scale ", snappedf(dog.model.scale.x, 0.01))
 	print("SELFTEST tips seen ", tips.keys())
+	var bone_gold: int = gold
+	var bone_step: int = tutorial_step
+	tutorial_step = 8
+	deeds.erase("bone_" + island_id)
+	_place_bone()
+	var bone_made: bool = bone != null
+	if bone != null:
+		bone.global_position = player.global_position
+		_update_bone()
+	print("SELFTEST golden bone made ", bone_made, " found ", bones_found(), " gold +", gold - bone_gold, " left ", bone != null)
+	tutorial_step = bone_step
 	spawn_star()
 	print("SELFTEST star shards ", star_shards.size(), " in group ", get_tree().get_nodes_in_group("shard").size())
 	for b in [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_BACK, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_START]:
