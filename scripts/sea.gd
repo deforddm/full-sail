@@ -35,6 +35,7 @@ var whale_chase: bool = false
 var turtle: Node3D = null  # Mossback the giant turtle; sail beside him a while for a gift
 var turtle_centre: Vector3 = Vector3.ZERO
 var turtle_time: float = 0.0
+var turtle_dive: float = 0.0
 var turtle_chase: bool = false
 var lighthouse_beam: Node3D = null
 var island_labels: Array = []
@@ -527,8 +528,11 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 		turtle.rotation.y = -tang + PI
 		turtle.rotation.z = sin(bob * 0.6) * 0.04
 		var tgap: float = Vector2(turtle.position.x - ship_pos.x, turtle.position.z - ship_pos.z).length()
+		# he ducks under a ship that comes too close, so nobody sails through him
+		turtle_dive = move_toward(turtle_dive, 1.0 if tgap < 12.0 else 0.0, delta * 1.6)
+		turtle.position.y -= turtle_dive * 7.0
 		if int(main.tips.get("turtle_day", 0)) != main.day_number:
-			if tgap < 24.0:
+			if tgap < 28.0 and turtle_dive < 0.3:
 				if turtle_time == 0.0:
 					main.hud.message("Mossback the turtle blinks at you. Sail beside him for a little while!", 5.0)
 				turtle_time += delta
@@ -732,10 +736,13 @@ func _physics_process(delta: float) -> void:
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 0.7 * delta
 	if turtle_chase and turtle != null:
-		var tdiff: Vector3 = turtle.position - boat.position
+		# aim for a spot beside him, on the outside of his circle
+		var tout: Vector3 = turtle.position - turtle_centre
+		tout.y = 0.0
+		var tdiff: Vector3 = turtle_centre + tout.normalized() * 63.0 - boat.position
 		heading = atan2(-tdiff.x, -tdiff.z)
-		if tdiff.length() < 14.0:
-			speed_now = minf(speed_now, 2.0)
+		if tdiff.length() < 8.0:
+			speed_now = minf(speed_now, 2.5)
 	if whale_chase and whale != null:
 		heading = atan2(-(whale.position.x - boat.position.x), -(whale.position.z - boat.position.z))
 	if ghost_chase and ghost != null and ghost.visible:
