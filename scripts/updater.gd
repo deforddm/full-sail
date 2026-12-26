@@ -104,6 +104,8 @@ func _done(result: int, code: int, _headers: PackedStringArray, body: PackedByte
 		if not newer(want_version, running) or want_version == failed_before:
 			state = "current"
 			print("UPDATE none needed, running ", running, " newest ", want_version)
+			if OS.get_cmdline_user_args().has("--updatequit"):
+				get_tree().quit()
 			return
 		stage = "pack"
 		state = "downloading"
