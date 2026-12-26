@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "14.6"
+const VERSION = "14.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1238,7 +1238,7 @@ func _apply_sail() -> void:
 		for old in node.get_children():
 			old.queue_free()
 		var kind: String = EMBLEMS[sail_emblem]
-		if kind == "none" or not (node.mesh is BoxMesh) or node.mesh.size.x < 6.0:
+		if kind == "none" or node.mesh.get_aabb().size.x < 6.0:
 			continue
 		# The sail is a thin board; flat shapes poke through it so the emblem shows on both sides
 		var parts: Array = []
@@ -2759,8 +2759,9 @@ func _autoplay() -> void:
 				add_child(peek)
 				peek.global_position = r.global_position + Vector3(3.5, 2.4, 5.0)
 				peek.look_at(r.global_position + Vector3(0, 1.3, 0))
-				peek.current = true
-				await get_tree().create_timer(0.8).timeout
+				for _f in range(45):
+					peek.current = true
+					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png("user://shots/recruit_" + str(r.crew_id) + ".png")
 				player.camera.current = true
 				peek.queue_free()
