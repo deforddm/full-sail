@@ -1254,8 +1254,9 @@ func _apply_sail() -> void:
 		elif kind == "heart":
 			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.5, 0.4, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
 			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.5, 0.4, 0), Vector3.ZERO, Vector3(0.62, 0.62, 0.14))])
-			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.36, -0.2, 0), Vector3(0, 0, 38), Vector3(0.5, 0.95, 0.14))])
-			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.36, -0.2, 0), Vector3(0, 0, -38), Vector3(0.5, 0.95, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.5, 0.5, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(-0.36, -0.2, 0), Vector3(0, 0, 38), Vector3(0.46, 1.0, 0.14))])
+			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3(0.36, -0.2, 0), Vector3(0, 0, -38), Vector3(0.46, 1.0, 0.14))])
 		elif kind == "bone":
 			parts.append([U.ball(1.0, 12), ink, U.xf(Vector3.ZERO, Vector3(0, 0, 25), Vector3(1.25, 0.26, 0.14))])
 			for end in [-1.0, 1.0]:
