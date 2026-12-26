@@ -712,12 +712,19 @@ static func lighthouse(parent: Node, pos: Vector3) -> Node3D:
 	beam.name = "beam"
 	beam.position = Vector3(0, 17.1, 0)
 	root.add_child(beam)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = Color(1.0, 0.93, 0.6, 0.1)
+	# The beam is brightest at the lamp, fades to nothing along its length, and has soft edges
+	var beam_shader: Shader = Shader.new()
+	beam_shader.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() {
+	float along = clamp(1.0 - UV.y * 2.0, 0.0, 1.0);
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	ALBEDO = vec3(1.0, 0.93, 0.62);
+	ALPHA = 0.16 * along * along * smoothstep(0.05, 0.8, facing);
+}
+"""
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = beam_shader
 	for side in [-1.0, 1.0]:
 		var cone: CylinderMesh = U.cyl(0.5, 5.0, 70.0)
 		cone.radial_segments = 12
@@ -727,8 +734,8 @@ static func lighthouse(parent: Node, pos: Vector3) -> Node3D:
 		ray.mesh = cone
 		ray.material_override = mat
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ray.rotation = Vector3(0, 0, side * (PI * 0.5 + 0.05))
-		ray.position = Vector3(side * 35.5, -1.6, 0)
+		ray.rotation = Vector3(0, 0, side * (PI * 0.5 - 0.05))
+		ray.position = Vector3(side * 35.2, -1.75, 0)
 		beam.add_child(ray)
 	var glow: OmniLight3D = OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.9, 0.6)
