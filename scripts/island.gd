@@ -152,6 +152,8 @@ func _build_ship() -> void:
 
 func _spawn_treasures() -> void:
 	var already: Array = main.found.get(def["id"], [])
+	if def["id"] == "cove":
+		_build_trophy_row()
 	for row in def["treasures"]:
 		reserved.append([row[1], 4.5])
 		if already.has(row[0]):
@@ -319,6 +321,54 @@ func _random_spot(max_radius: float) -> Vector3:
 	var angle: float = rng.randf_range(0.0, TAU)
 	var dist: float = sqrt(rng.randf()) * max_radius
 	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+
+
+# Trophy Row on Pup's Cove: one stand for every island Max can see on his chart. When he has found
+# every treasure of an island, its finest treasure appears on the stand, turning slowly.
+func _build_trophy_row() -> void:
+	var stone: Color = Color(0.62, 0.62, 0.68)
+	var show_all: bool = OS.get_cmdline_user_args().has("--trophies")
+	var isles: Array = []
+	for d in Data.islands():
+		if d.has("secret") and not main.found.has(d["id"]) and not show_all:
+			continue
+		if d.has("far") and not main.upgrades.has("galleon") and not show_all:
+			continue
+		isles.append(d)
+	var ring: float = radius - 9.5
+	var base: float = atan2(cargo_pos.x, cargo_pos.z)
+	for i in range(isles.size()):
+		var d: Dictionary = isles[i]
+		var side: float = 1.0 if i % 2 == 0 else -1.0
+		var a: float = base + side * (0.2 + 0.085 * float(i / 2))
+		var at: Vector3 = Vector3(sin(a) * ring, 0, cos(a) * ring)
+		reserved.append([at, 2.2])
+		var stand: Node3D = Node3D.new()
+		stand.position = at
+		add_child(stand)
+		stand.rotation.y = a  # faces the middle of the island
+		U.mesh(stand, U.cyl_low(0.75, 0.9, 0.3, 12), stone.darkened(0.15), Vector3(0, 0.15, 0))
+		U.mesh(stand, U.cyl_low(0.5, 0.6, 1.0, 12), stone, Vector3(0, 0.8, 0))
+		U.mesh(stand, U.cyl_low(0.7, 0.55, 0.16, 12), stone.lightened(0.1), Vector3(0, 1.38, 0))
+		var rows: Array = d["treasures"]
+		var got: int = main.found.get(d["id"], []).size()
+		var done: bool = show_all or got >= rows.size()
+		var tag: Label3D = U.label3d(stand, str(d["name"]) + ("" if done else "\n" + str(got) + " of " + str(rows.size())), Vector3(0, 0.75, -0.62), 22, Color(1.0, 0.9, 0.5) if done else Color(0.85, 0.85, 0.9), false)
+		tag.visibility_range_end = 16.0
+		if done:
+			var best: Array = rows[rows.size() - 1]
+			for row in rows:
+				if row.size() > 5 and int(row[5]) > 0:
+					best = row
+			var t = TreasureScript.new()
+			t.main = main
+			t.tname = best[0]
+			t.color = best[4]
+			t.display = true
+			t.position = Vector3(0, 1.45, 0)
+			stand.add_child(t)
+		else:
+			U.label3d(stand, "?", Vector3(0, 2.0, 0), 90, Color(1.0, 1.0, 1.0, 0.55), true).visibility_range_end = 30.0
 
 
 # A clear strip running inland from the landing, so walking straight ahead never hits a rock.

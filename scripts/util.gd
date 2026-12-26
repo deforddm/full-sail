@@ -284,7 +284,7 @@ static func ship(parent: Node) -> Node3D:
 	top_sail.add_to_group("sail")
 	mesh(root, box(Vector3(1.7, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.95, 14.9, 0))
 	mesh(root, cyl_low(0.06, 0.06, 1.4, 6), dark_wood, Vector3(0, 15.0, 0))
-	var name_label: Label3D = label3d(root, "THE MARLIN", Vector3(0, 0.9, -2.56), 96, Color(1.0, 0.9, 0.5), false)
+	var name_label: Label3D = label3d(root, "THE MARLIN", Vector3(0, 0.52, -2.56), 80, Color(1.0, 0.9, 0.5), false)
 	name_label.rotation_degrees = Vector3(0, 180, 0)
 	return root
 

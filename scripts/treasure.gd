@@ -17,13 +17,18 @@ var gem: Node3D
 var cover_node: Node3D
 var spin: float = 0.0
 var parts: Array = []
+var display: bool = false  # a trophy on a stand: just for show, it cannot be picked up
 
 
 func _ready() -> void:
-	add_to_group("targetable")
 	gem = Node3D.new()
 	add_child(gem)
 	_build_gem()
+	if display:
+		state = "delivered"
+		U.twinkle(gem, Vector3(0, 0.8, 0), color.lightened(0.6))
+		return
+	add_to_group("targetable")
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 1.2
@@ -74,6 +79,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if display:
+		spin += delta
+		gem.rotation.y = spin * 0.6
+		return
 	if state == "delivered":
 		return
 	spin += delta
