@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.7"
+const VERSION = "21.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -108,6 +108,7 @@ var build_scope: Node3D = null  # the telescope, which finds shooting stars at n
 var scope_told: bool = false
 var build_dragon: Node3D = null  # the dragon statue, which puffs sparks
 var dragon_told: bool = false
+var dragon_test: float = 0.0
 var dragon_puff: float = -1.0
 var build_fire: Node3D = null  # the campfire, which mends hearts
 var fire_rest: float = 0.0
@@ -2264,7 +2265,7 @@ func _update_snowman() -> void:
 			if fly_time < 4.0:
 				build_fly.position.y = 4.0 * fly_time * fly_time
 				build_fly.rotation.y += step * 3.0
-				if int(fly_time * 12.0) != int((fly_time - step) * 12.0):
+				if int(fly_time * 7.0) != int((fly_time - step) * 7.0):
 					U.sparkle(self, build_fly.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.2))
 			elif fly_time < 7.0:
 				build_fly.position.y = 64.0 * (7.0 - fly_time) / 3.0
@@ -2288,6 +2289,10 @@ func _update_snowman() -> void:
 	if build_dragon != null and is_instance_valid(build_dragon):
 		# the dragon statue rumbles and puffs sparks when Max comes close, once per visit
 		var near_statue: bool = build_dragon.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 3.5)
+		if OS.get_cmdline_user_args().has("--snowman"):
+			# in the test the puff waits, so its picture does not clash with the earlier ones
+			dragon_test += step
+			near_statue = dragon_test > 10.0
 		if near_statue and dragon_puff < 0.0 and not dragon_told:
 			dragon_told = true
 			dragon_puff = 0.0
