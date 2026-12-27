@@ -696,7 +696,7 @@ func _physics_process(delta: float) -> void:
 			zlabel.modulate = Color(1.0, 0.6, 0.15)
 			zlabel.outline_modulate = Color(0.1, 0.1, 0.15)
 			zlabel.outline_size = 28
-			zlabel.position.y = 2.05 * big
+			zlabel.position.y = 1.7 * big
 			zlabel.no_depth_test = true
 			zlabel.visible = true
 			move_and_slide()
