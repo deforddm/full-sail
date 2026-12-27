@@ -113,7 +113,7 @@ func _ready() -> void:
 		model.scale = Vector3(2.2, 2.2, 2.2)
 	elif kind == "drake":
 		# The Lava Drake of Dragonspine Isle: a small dragon with a hot temper
-		hp = 110
+		hp = 125
 		speed = 6.5
 		damage = 2
 		hit_range = 3.2
@@ -147,7 +147,7 @@ func _ready() -> void:
 		model.scale = Vector3(0.6, 0.6, 0.6)
 	elif kind == "gummy":
 		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
-		hp = 80
+		hp = 90
 		speed = 5.5
 		damage = 2
 		hit_range = 3.0
@@ -157,7 +157,7 @@ func _ready() -> void:
 		model.scale = Vector3(2.3, 2.3, 2.3)
 	elif kind == "tinbot":
 		# The Tin Titan of Toybox Island: a giant wind-up toy robot
-		hp = 105
+		hp = 118
 		speed = 6.2
 		damage = 2
 		hit_range = 3.1
@@ -683,7 +683,9 @@ func _physics_process(delta: float) -> void:
 		# The Lava Drake rears back for a deep breath, then charges. The breath is Max's warning to get clear.
 		var before: float = wind
 		wind += delta
-		if before < 12.0 and wind >= 12.0:
+		if before < 12.0 and wind >= 12.0 and global_position.distance_to(main.player.global_position) > 28.0:
+			wind = 9.0  # nobody is near enough to see it: save the breath for later
+		elif before < 12.0 and wind >= 12.0:
 			main.hud.message_hold("The Lava Drake takes a deep breath...  Get clear, it is about to charge!", 3.5, 2.5)
 			main.sfx.play("roar")
 			print("DRAKE breath hp ", hp)
