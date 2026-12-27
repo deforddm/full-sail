@@ -319,8 +319,8 @@ func _process(_delta: float) -> void:
 		if not gull.visible:
 			continue
 		var turn: float = now * (0.22 + float(g) * 0.03) + float(g) * 1.7
-		var wide: float = radius * (0.35 + float(g) * 0.12)
-		gull.position = Vector3(cos(turn) * wide, 21.0 + float(g) * 2.5 + sin(now * 0.6 + float(g)) * 1.2, sin(turn) * wide)
+		var wide: float = radius * (0.95 + float(g) * 0.14)
+		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
 		gull.rotation.y = -turn
 		var flap: float = sin(now * 5.0 + float(g) * 1.3) * 0.5
 		var wings: Array = gull.get_meta("wings")
@@ -329,6 +329,10 @@ func _process(_delta: float) -> void:
 		if g == 3 and not sky_birds_told:
 			sky_birds_told = true
 			print("ISLAND gulls flying at ", snappedf(gull.position.y, 0.1))
+			# test picture: look from the landing at where the first gull will be in 8.4 seconds
+			var later: float = (now + 8.4) * 0.22
+			var there: Vector3 = Vector3(cos(later) * radius * 0.95, 8.5, sin(later) * radius * 0.95)
+			main.test_view("gulls", main.spawn_pos + (there - main.spawn_pos).normalized() * -6.0 + Vector3(0, 3.0, 0), there, 8.0)
 	for c in crowns:
 		var ph: float = c[2]
 		c[0].rotation = Vector3(sin(now * 1.1 + ph) * 0.045, c[1], sin(now * 0.8 + ph * 1.7) * 0.04)
