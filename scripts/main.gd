@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "22.3"
+const VERSION = "22.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -126,12 +126,12 @@ var stars_seen: int = 0
 var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
 const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"]}
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
@@ -1596,6 +1596,8 @@ func hat_owned(which: int) -> bool:
 	var boss: String = str(PRIZE_HATS[which])
 	if boss == "friends":
 		return int(deeds.get("friends", 0)) >= FRIENDS_FOR_HAT
+	if boss == "builder":
+		return things_built() >= BUILDS.size()
 	if deeds.has("hat_" + boss):
 		return true
 	var proof: Array = PRIZE_PROOF[boss]
@@ -2382,7 +2384,7 @@ func _update_snowman() -> void:
 				sfx.play("fanfare")
 				if things_built() >= BUILDS.size():
 					gold += 150
-					hud.message("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold.", 9.0)
+					hud.message("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold and the builder's hard hat!  ([J] in the ship menu)", 10.0)
 				else:
 					hud.message("Max built " + _a(what.to_upper()) + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
 				print("SNOWMAN built ", what, " gold ", gold)
@@ -3029,11 +3031,11 @@ func _update_log() -> void:
 	if int(deeds.get("friends", 0)) > 0:
 		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "\n"
 	if prize_hats_won() > 0:
-		text += "\nPrize hats won from bosses:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
+		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
 		if things_built() > 0:
-			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + "\n"
+			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 

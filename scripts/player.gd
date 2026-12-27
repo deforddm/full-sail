@@ -201,6 +201,12 @@ func _build_model() -> void:
 	for side in [-1.0, 1.0]:
 		U.mesh(bunny, U.sphere(1.0), fur, Vector3(0.15 * side, 0.55, 0), Vector3(0, 0, -10.0 * side)).scale = Vector3(0.085, 0.34, 0.06)
 		U.mesh(bunny, U.sphere(1.0), Color(1.0, 0.7, 0.78), Vector3(0.15 * side, 0.55, -0.035), Vector3(0, 0, -10.0 * side)).scale = Vector3(0.05, 0.27, 0.04)
+	# A builder's hard hat, for a captain who built all fourteen things
+	var hard: Node3D = _new_hat()
+	var yellow: Color = Color(1.0, 0.8, 0.1)
+	U.mesh(hard, U.sphere(1.0), yellow, Vector3(0, 0.14, 0)).scale = Vector3(0.38, 0.27, 0.38)
+	U.mesh(hard, U.cyl(0.47, 0.47, 0.04), yellow, Vector3(0, 0.1, -0.05))
+	U.mesh(hard, U.sphere(1.0), Color(1.0, 0.9, 0.35), Vector3(0, 0.33, 0)).scale = Vector3(0.07, 0.1, 0.3)
 	set_hat(0)
 
 
