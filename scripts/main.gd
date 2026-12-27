@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.4"
+const VERSION = "21.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,6 +100,12 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
+var build_fly: Node3D = null  # the toy rocket, which can lift off
+var fly_time: float = -1.0
+var fly_rest: float = 0.0
+var fly_test: float = 0.0
+var build_fire: Node3D = null  # the campfire, which mends hearts
+var fire_rest: float = 0.0
 var build_spin: Node3D = null  # the windmill sails
 var snow_balls: Array = []
 var snow_got: int = 0
@@ -1736,6 +1742,8 @@ func _place_snowman() -> void:
 	snow_got = 0
 	snow_hint = false
 	build_spin = null
+	build_fly = null
+	build_fire = null
 	if island == null or not BUILDS.has(island_id):
 		return
 	var sand: bool = island_id == "cove"
@@ -1879,6 +1887,18 @@ func _place_snowman() -> void:
 			U.baked(ball, U.merge([
 				[U.ball(size, 12), Color(0.86, 0.93, 1.0), U.xf(Vector3(0, size * 0.85, 0))],
 				[U.ball(size * 0.4, 8), Color(0.74, 0.84, 0.97), U.xf(Vector3(size * 0.9, size * 0.3, 0.2))]]))
+		# a faint pillar of light, so a piece can be spotted over grass and rocks
+		var beam: MeshInstance3D = MeshInstance3D.new()
+		beam.mesh = U.cyl_low(0.12, 0.3, 7.0, 8)
+		var beam_mat: StandardMaterial3D = StandardMaterial3D.new()
+		beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		beam_mat.albedo_color = Color(1.0, 0.95, 0.6, 0.22)
+		beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		beam.material_override = beam_mat
+		beam.position = Vector3(0, 4.3, 0)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ball.add_child(beam)
 		ball.add_to_group("shard")  # shows on the round map
 		ball.set_meta("size", size)
 		snow_balls.append(ball)
@@ -2173,6 +2193,16 @@ func _build_thing(what: String) -> void:
 			for i in range(3):
 				var fa: float = float(i) * TAU / 3.0 + 0.5
 				parts.append([U.cyl_low(0.1, 0.5, 1.1, 4), red, U.xf(Vector3(cos(fa) * 0.85, 1.5, sin(fa) * 0.85), Vector3(0, -rad_to_deg(fa) + 45.0, 0), Vector3(1.0, 1.0, 0.25))])
+		if what == "toy rocket":
+			# the rocket itself is a piece of its own, so it can lift off from its blocks
+			var fly: Node3D = Node3D.new()
+			thing.add_child(fly)
+			U.baked(fly, U.merge(parts.slice(3)))
+			parts = parts.slice(0, 3)
+			build_fly = fly
+			fly_time = -1.0
+		if what == "campfire":
+			build_fire = thing
 		U.baked(thing, U.merge(parts))
 
 
@@ -2198,8 +2228,52 @@ func things_built() -> int:
 
 
 func _update_snowman() -> void:
+	var step: float = get_process_delta_time()
 	if build_spin != null and is_instance_valid(build_spin):
-		build_spin.rotation.z += get_process_delta_time() * 0.9
+		build_spin.rotation.z += step * 0.9
+	if build_fly != null and is_instance_valid(build_fly):
+		# the toy rocket lifts off when Max walks up to it, and comes back down a little later
+		if fly_time < 0.0:
+			var forced: bool = false
+			if OS.get_cmdline_user_args().has("--rocket"):
+				fly_test += step
+				forced = fly_test > 3.0 and fly_test < 3.5
+			if (build_fly.global_position.distance_to(player.global_position) < 2.6 or forced) and fly_rest <= 0.0:
+				fly_time = 0.0
+				sfx.play("whoosh")
+				hud.message("3... 2... 1...  LIFT OFF!", 3.0)
+				print("ROCKET lift off")
+				test_view("rocket_fly", snow_home + (spawn_pos - snow_home).normalized() * 13.0 + Vector3(0, 3.0, 0), snow_home + Vector3(0, 8.0, 0), 1.2)
+			fly_rest = maxf(0.0, fly_rest - step)
+		else:
+			fly_time += step
+			if fly_time < 4.0:
+				build_fly.position.y = 4.0 * fly_time * fly_time
+				build_fly.rotation.y += step * 3.0
+				if int(fly_time * 12.0) != int((fly_time - step) * 12.0):
+					U.sparkle(self, build_fly.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.7, 0.2))
+			elif fly_time < 7.0:
+				build_fly.position.y = 64.0 * (7.0 - fly_time) / 3.0
+				build_fly.rotation.y += step * 1.0
+			else:
+				build_fly.position.y = 0.0
+				build_fly.rotation.y = 0.0
+				fly_time = -1.0
+				fly_rest = 4.0
+				sfx.play("thump")
+				print("ROCKET landed")
+	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
+		# sitting by the campfire mends a heart every few seconds
+		if build_fire.global_position.distance_to(player.global_position) < 4.5:
+			fire_rest += step
+			if fire_rest > 4.0:
+				fire_rest = 0.0
+				player.hearts += 1
+				sfx.play("chime")
+				hud.message("The campfire warms Max up.  +1 heart", 3.0)
+				print("CAMPFIRE heart ", player.hearts)
+		else:
+			fire_rest = 0.0
 	if snow_balls.is_empty() or (island_id == "cove" and tutorial_step < 8 and not OS.get_cmdline_user_args().has("--snowman")):
 		return
 	var what: String = str(BUILDS[island_id][0])
