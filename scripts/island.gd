@@ -29,6 +29,8 @@ var rock_meshes: Array = []
 var pebble_mesh: Mesh
 
 
+var veiled: int = 0
+var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground plan] so trees between the camera and Max can fade
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
 var lighthouse_beam: Node3D = null
@@ -305,6 +307,30 @@ func _process(_delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# A tree standing between the camera and Max turns see-through, so it never hides a fight
+	if main.player != null and is_instance_valid(main.player):
+		var a: Vector2 = Vector2(cam.global_position.x, cam.global_position.z)
+		var b: Vector2 = Vector2(main.player.global_position.x, main.player.global_position.z)
+		var ab: Vector2 = b - a
+		var len2: float = maxf(0.01, ab.length_squared())
+		for v in veils:
+			var at: Vector2 = Vector2(v[2].x, v[2].z)
+			var want: float = 0.0
+			if absf(at.x - a.x) < 12.0 and absf(at.y - a.y) < 12.0:
+				var t: float = (at - a).dot(ab) / len2
+				if t > 0.02 and t < 0.93 and at.distance_to(a + ab * t) < 1.5:
+					want = 0.8
+			var now_t: float = v[0].transparency
+			if absf(now_t - want) > 0.01:
+				if now_t == 0.0 and want > 0.0:
+					veiled += 1
+					if veiled <= 3:
+						print("VEIL tree fades ", veiled)
+						main.test_shot("veil_%d" % veiled, 0.6)
+				now_t = move_toward(now_t, want, _delta * 3.0)
+				v[0].transparency = now_t
+				if v[1] != null:
+					v[1].transparency = now_t
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	for l in sign_labels:
 		var shown: bool = cam.global_position.distance_to(l.global_position) > 6.0
@@ -759,6 +785,7 @@ func _palm(pos: Vector3) -> void:
 	if def["id"] == "frost":
 		var pine: MeshInstance3D = U.baked(self, pine_meshes[pick], pos, Vector3(0, turn, 0))
 		pine.visibility_range_begin = 3.2
+		veils.append([pine, null, pos])
 		var pine_h: float = 4.2 + float(pick) * 1.1
 		var pshape: CylinderShape3D = CylinderShape3D.new()
 		pshape.radius = 0.5
@@ -772,6 +799,7 @@ func _palm(pos: Vector3) -> void:
 	var crown: MeshInstance3D = U.baked(self, palm_crowns[pick], pos + top.rotated(Vector3.UP, deg_to_rad(turn)), Vector3(0, turn, 0))
 	crown.visibility_range_begin = 3.0
 	crowns.append([crown, deg_to_rad(turn), rng.randf_range(0.0, 6.0)])
+	veils.append([trunk, crown, pos + top.rotated(Vector3.UP, deg_to_rad(turn)) * 0.5])
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = 0.3
 	shape.height = trunk_h
