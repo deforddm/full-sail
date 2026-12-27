@@ -646,7 +646,12 @@ func _physics_process(delta: float) -> void:
 			_calm_label()
 		zlabel.text = "wound down!" if wound_down else "@ @ @"
 		if big > 1.6:
-			zlabel.position.y = 1.7 * big  # above a boss's head, not inside it
+			zlabel.position.y = 2.05 * big  # just above a boss's head
+			zlabel.no_depth_test = true
+		if wound_down:
+			zlabel.modulate = Color(1.0, 0.9, 0.3)
+			zlabel.outline_modulate = Color(0.1, 0.1, 0.15)
+			zlabel.outline_size = 28
 		zlabel.visible = true
 		if wound_down:
 			# slumped forward and ticking while the key slowly turns
@@ -657,6 +662,8 @@ func _physics_process(delta: float) -> void:
 			zlabel.text = "z z z"
 			model.rotation.y = 0.0
 			model.rotation.x = 0.0
+			if wound_down:
+				_calm_label()
 			wound_down = false
 		move_and_slide()
 		return
@@ -671,6 +678,24 @@ func _physics_process(delta: float) -> void:
 			print("TINBOT wound down hp ", hp)
 			move_and_slide()
 			return
+	var rush: float = 1.0
+	if kind == "drake" and full_hp > 0 and hp < full_hp:
+		# The Lava Drake rears back for a deep breath, then charges. The breath is Max's warning to get clear.
+		var before: float = wind
+		wind += delta
+		if before < 12.0 and wind >= 12.0:
+			main.hud.message("The Lava Drake takes a deep breath...  Get clear, it is about to charge!", 3.0)
+			main.sfx.play("roar")
+			print("DRAKE breath hp ", hp)
+		if wind >= 12.0 and wind < 13.4:
+			model.rotation.x = lerpf(model.rotation.x, 0.4, minf(1.0, 5.0 * delta))
+			move_and_slide()
+			return
+		model.rotation.x = lerpf(model.rotation.x, 0.0, minf(1.0, 8.0 * delta))
+		if wind >= 13.4:
+			rush = 1.9
+		if wind >= 15.0:
+			wind = 0.0
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
 	if rest_timer > 0.0 and awake:
@@ -723,7 +748,7 @@ func _physics_process(delta: float) -> void:
 		elif main.decoy_timer > 0.0 and global_position.distance_to(main.decoy_pos) < 20.0:
 			_go(main.decoy_pos, speed, 1.2, delta)
 		elif victim != null:
-			var d: float = _go(victim.global_position, speed, stop_range, delta)
+			var d: float = _go(victim.global_position, speed * rush, stop_range, delta)
 			if d < hit_range and attack_timer <= 0.0:
 				attack_timer = 1.3
 				if kind == "starboss":
