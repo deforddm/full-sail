@@ -2297,7 +2297,7 @@ func _show_news() -> void:
 		await get_tree().create_timer(3.0 if i == 0 else 7.5).timeout
 		# wait for a quiet moment, so no other message pushes the news away unread
 		var waited: float = 0.0
-		while waited < 40.0 and (hud.message_timer > 0.0 or boss_near):
+		while waited < 40.0 and (hud.message_timer > 0.0 or boss_near > 0.0):
 			await get_tree().create_timer(0.5).timeout
 			waited += 0.5
 		if mode != "island":
