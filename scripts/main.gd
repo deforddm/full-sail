@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "19.3"
+const VERSION = "19.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -105,6 +105,7 @@ var star_dir: Vector3 = Vector3.ZERO
 var star_life: float = 0.0
 var star_wait: float = 6.0
 var stars_seen: int = 0
+var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
 const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears"]
@@ -2334,6 +2335,9 @@ func _update_log() -> void:
 				dash_medals += 1
 	if dash_tried:
 		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 14" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
+	if deckhands > 0:
+		var gifts: Array = ["teal Swift", "purple Tough", "green Strong", "yellow Lucky", "red Brave", "blue Swift"]
+		text += "\nDeckhand talents:  " + ", ".join(PackedStringArray(gifts.slice(0, mini(deckhands, 6)))) + "\n"
 	if int(deeds.get("friends", 0)) > 0:
 		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "\n"
 	if prize_hats_won() > 0:
@@ -2710,7 +2714,8 @@ func _menu_choice(index: int) -> void:
 		_spawn_helper(deckhands - 1)
 		sfx.play("coin")
 		save_game()
-		hud.message("A deckhand joins! Press G near a treasure or creature to send the deckhands.", 5.0)
+		hud.message("A deckhand joins!  " + str(DogScript.TALENTS[(deckhands - 1) % 6]) + ".  Press G to send the deckhands.", 6.0)
+		print("DECKHAND talent ", DogScript.TALENTS[(deckhands - 1) % 6])
 		tip("heavy", "some treasure is HEAVY. Biscuit can only lift it while deckhands stand close to Max.")
 		_refresh_menu()
 		return
@@ -3743,7 +3748,7 @@ func _autoplay() -> void:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1
 	print("AUTOPLAY otto gap=", otto_gap())
-	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " mood=", sfx.mood, " amb=", sfx.amb_now, " critters=", critters.size(), " walked=", int(critter_walk), " ran=", critter_runs)
+	print("AUTOPLAY END t=", t, " hearts=", player.hearts, " knocked out=", knocked, " found=", total_found() - start_found, " gold=", gold, " ending=", ending_seen, " lucky=", lucky_coins, " mood=", sfx.mood, " amb=", sfx.amb_now, " critters=", critters.size(), " walked=", int(critter_walk), " ran=", critter_runs)
 	get_tree().quit()
 
 

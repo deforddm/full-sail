@@ -36,6 +36,8 @@ var extras: Node3D = null
 # Deckhands reuse this script: they follow Max in rows and take the same orders.
 var is_helper: bool = false
 var helper_index: int = 0
+const TALENTS: Array = ["Swift (teal coat): lands blows faster", "Tough (purple): takes five knocks before resting", "Strong (green): carries treasure faster",
+	"Lucky (yellow): shakes coins loose in a fight", "Brave (red): hits bosses twice as hard", "Swift (blue): lands blows faster"]
 var rest_timer: float = 0.0
 
 
@@ -56,6 +58,12 @@ func _ready() -> void:
 			Color(0.75, 0.6, 0.2), Color(0.7, 0.3, 0.3), Color(0.35, 0.4, 0.75)]
 		model = U.person(self, coats[helper_index % coats.size()])
 		model.scale = Vector3(0.85, 0.85, 0.85)
+		# Every deckhand has a talent of their own, by the colour of their coat
+		if helper_index % 6 == 1:
+			max_hp = 5
+			hp = 5
+		elif helper_index % 6 == 2:
+			carry_speed = 6.5
 	else:
 		model = Node3D.new()
 		add_child(model)
@@ -479,7 +487,16 @@ func _do_fight(delta: float) -> void:
 	var d: float = _go(target.global_position, RUN_SPEED, 1.4, delta)
 	if d <= 1.8 and attack_timer <= 0.0:
 		attack_timer = 0.7
+		var blow: int = 1
 		if is_helper:
 			attack_timer = 1.0
+			var gift: int = helper_index % 6
+			if gift == 0 or gift == 5:
+				attack_timer = 0.7  # Swift: lands blows faster
+			elif gift == 4 and target.get("big") != null and float(target.big) > 1.6:
+				blow = 2  # Brave: hits bosses twice as hard
+			elif gift == 3 and main.rng.randf() < 0.25:
+				main.gold += 1  # Lucky: shakes a coin loose now and then
+				main.lucky_coins += 1
 		model.position.y = 0.25
-		target.take_hit(1, self)
+		target.take_hit(blow, self)
