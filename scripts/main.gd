@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.1"
+const VERSION = "21.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1841,8 +1841,7 @@ func _place_snowman() -> void:
 		elif what == "lightning rod":
 			var copper: Color = Color(0.85, 0.5, 0.25)
 			U.baked(ball, U.merge([
-				[U.cyl_low(0.5, 0.5, 0.2, 14), copper, U.xf(Vector3(0, 0.55, 0), Vector3(70, 0, 0))],
-				[U.cyl_low(0.32, 0.32, 0.22, 14), copper.darkened(0.45), U.xf(Vector3(0, 0.55, 0), Vector3(70, 0, 0))],
+				[_ring(0.3, 0.52), copper, U.xf(Vector3(0, 0.55, 0), Vector3(70, 0, 0))],
 				[U.ball(0.1, 6), Color(1.0, 1.0, 0.6), U.xf(Vector3(0, 1.15, 0)), 2.0]]))
 		elif what == "anchor monument":
 			var iron: Color = Color(0.42, 0.36, 0.33)
@@ -2087,8 +2086,8 @@ func _build_thing(what: String) -> void:
 				[U.cyl_low(0.07, 0.12, 5.0, 8), copper, U.xf(Vector3(0, 3.1, 0))],
 				[U.ball(0.28, 10), Color(1.0, 0.9, 0.4), U.xf(Vector3(0, 5.7, 0)), 1.2]]
 			for i in range(3):
-				parts.append([U.cyl_low(0.5 - float(i) * 0.1, 0.5 - float(i) * 0.1, 0.12, 14), copper, U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0))])
-				parts.append([U.cyl_low(0.36 - float(i) * 0.1, 0.36 - float(i) * 0.1, 0.14, 14), copper.darkened(0.5), U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0))])
+				parts.append([_ring(0.4 - float(i) * 0.08, 0.58 - float(i) * 0.08), copper.lightened(0.1), U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0))])
+				parts.append([U.cyl_low(0.03, 0.03, 1.0 - float(i) * 0.16, 5), copper.darkened(0.3), U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0), Vector3(0, 0, 90))])
 			for i in range(4):
 				var a: float = float(i) * TAU / 4.0
 				parts.append([U.cyl_low(0.0, 0.05, 0.6, 5), Color(1.0, 1.0, 0.7), U.xf(Vector3(cos(a) * 0.4, 5.9, sin(a) * 0.4), Vector3(sin(a) * 50.0, 0, -cos(a) * 50.0)), 2.0])
@@ -2101,8 +2100,7 @@ func _build_thing(what: String) -> void:
 				[U.cyl_low(0.1, 0.1, 1.6, 8), iron, U.xf(Vector3(0, 3.5, 0), Vector3(0, 0, 90))],
 				[U.ball(0.14, 6), iron, U.xf(Vector3(-0.8, 3.5, 0))],
 				[U.ball(0.14, 6), iron, U.xf(Vector3(0.8, 3.5, 0))],
-				[U.cyl_low(0.3, 0.3, 0.1, 12), iron, U.xf(Vector3(0, 4.2, 0), Vector3(90, 0, 0))],
-				[U.cyl_low(0.18, 0.18, 0.12, 12), base.lightened(0.3), U.xf(Vector3(0, 4.2, 0), Vector3(90, 0, 0))],
+				[_ring(0.2, 0.36), iron, U.xf(Vector3(0, 4.25, 0), Vector3(90, 0, 0))],
 				[U.cyl_low(0.15, 0.15, 1.3, 8), iron, U.xf(Vector3(-0.55, 0.95, 0), Vector3(0, 0, 55))],
 				[U.cyl_low(0.15, 0.15, 1.3, 8), iron, U.xf(Vector3(0.55, 0.95, 0), Vector3(0, 0, -55))],
 				[U.cyl_low(0.0, 0.3, 0.6, 6), iron, U.xf(Vector3(-1.15, 1.55, 0), Vector3(0, 0, 20))],
@@ -2121,7 +2119,7 @@ func _build_thing(what: String) -> void:
 				[U.ball(0.12, 6), Color(1.0, 1.0, 0.7), U.xf(Vector3(0.5, 4.6, -2.3)), 2.0]]
 			for i in range(3):
 				var a: float = float(i) * TAU / 3.0 + 0.5
-				parts.append([U.cyl_low(0.06, 0.06, 2.2, 6), Color(0.4, 0.26, 0.14), U.xf(Vector3(cos(a) * 0.55, 0.95, sin(a) * 0.55), Vector3(sin(a) * 30.0, 0, -cos(a) * 30.0))])
+				parts.append([U.cyl_low(0.06, 0.06, 2.2, 6), Color(0.4, 0.26, 0.14), U.xf(Vector3(cos(a) * 0.55, 0.95, sin(a) * 0.55), Vector3(sin(a) * -30.0, 0, cos(a) * 30.0))])
 		elif what == "dragon statue":
 			var rock: Color = Color(0.45, 0.43, 0.46)
 			var eye: Color = Color(1.0, 0.25, 0.15)
@@ -2162,6 +2160,15 @@ func _build_thing(what: String) -> void:
 				var fa: float = float(i) * TAU / 3.0 + 0.5
 				parts.append([U.cyl_low(0.1, 0.5, 1.1, 4), red, U.xf(Vector3(cos(fa) * 0.85, 1.5, sin(fa) * 0.85), Vector3(0, -rad_to_deg(fa) + 45.0, 0), Vector3(1.0, 1.0, 0.25))])
 		U.baked(thing, U.merge(parts))
+
+
+func _ring(inner: float, outer: float) -> TorusMesh:
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = inner
+	ring.outer_radius = outer
+	ring.rings = 16
+	ring.ring_segments = 8
+	return ring
 
 
 func _a(word: String) -> String:
