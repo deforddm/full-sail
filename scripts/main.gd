@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "22.4"
+const VERSION = "22.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -130,6 +130,8 @@ const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
+# what each built thing gives once a day: [is it a snack, words]
+const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
 const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"]}
 const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
@@ -2338,6 +2340,21 @@ func _update_snowman() -> void:
 			dragon_puff += step
 			if dragon_puff > 2.2:
 				dragon_puff = -1.0
+	if BUILDS.has(island_id) and BUILD_GIFTS.has(str(BUILDS[island_id][0])) and deeds.has(str(BUILDS[island_id][0])):
+		# most built things hold a small present for Max once a day
+		var made: String = str(BUILDS[island_id][0])
+		if int(deeds.get("gift_" + made, 0)) != day_number and snow_home.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--gift") else 2.6):
+			deeds["gift_" + made] = day_number
+			var gift: Array = BUILD_GIFTS[made]
+			if bool(gift[0]) and snacks < max_snacks:
+				snacks += 1
+				hud.message("By the " + made + " Max finds " + str(gift[1]) + ".  +1 snack", 4.0)
+			else:
+				gold += 10
+				hud.message("By the " + made + " Max finds " + (str(gift[1]) if not bool(gift[0]) else "a shiny coin") + ".  +10 gold", 4.0)
+			sfx.play("chime")
+			U.sparkle(self, snow_home + Vector3(0, 1.6, 0), Color(1.0, 0.95, 0.6))
+			print("GIFT ", made, " snacks ", snacks, " gold ", gold)
 	if build_arch != null and is_instance_valid(build_arch) and int(deeds.get("arch_day", 0)) != day_number:
 		# walking under the seashell arch brings a little luck, once a day
 		if build_arch.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 1.6):
