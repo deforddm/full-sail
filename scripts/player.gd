@@ -453,7 +453,7 @@ func respawn() -> void:
 	global_position = main.spawn_pos
 
 
-func _footprint(dir: Vector3) -> void:
+func _footprint(dir: Vector3, at: Vector3 = Vector3.INF, paw: bool = false) -> void:
 	# a soft dark print where each foot comes down; it fades away after a few seconds
 	if foot_mesh == null:
 		foot_mesh = CylinderMesh.new()
@@ -466,6 +466,8 @@ func _footprint(dir: Vector3) -> void:
 		foot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		foot_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		foot_mat.albedo_color = Color(0.1, 0.08, 0.06, 0.5)
+	if at == Vector3.INF:
+		at = global_position
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	var side: Vector3 = Vector3(-flat.z, 0.0, flat.x)
 	foot_side = -foot_side
@@ -474,13 +476,15 @@ func _footprint(dir: Vector3) -> void:
 	print_mesh.material_override = foot_mat
 	print_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(print_mesh)
-	print_mesh.global_position = global_position + side * 0.16 * foot_side + Vector3(0, 0.035, 0)
+	print_mesh.global_position = at + side * (0.2 if paw else 0.19) * foot_side + Vector3(0, 0.035, 0)
 	print_mesh.rotation.y = atan2(flat.x, flat.z)
-	print_mesh.scale = Vector3(0.8, 1.0, 1.5)
+	print_mesh.scale = Vector3(0.6, 1.0, 0.7) if paw else Vector3(0.8, 1.0, 1.5)
 	var fade: Tween = print_mesh.create_tween()
 	fade.tween_interval(6.0)
 	fade.tween_property(print_mesh, "transparency", 1.0, 5.0)
 	fade.tween_callback(print_mesh.queue_free)
+	if paw:
+		return
 	foot_count += 1
 	if foot_count == 1 or foot_count == 20:
 		print("FOOTPRINT ", foot_count, " speed ", snappedf(velocity.length(), 0.1))

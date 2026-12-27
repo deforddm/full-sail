@@ -24,6 +24,8 @@ var hp: int = BASE_HP
 var work_timer: float = 0.0
 var attack_timer: float = 0.0
 var anim_time: float = 0.0
+var paw_walked: float = 0.0
+var paw_count: int = 0
 var sniffing: bool = false
 var no_defend: float = 0.0  # after a whistle he does not turn round to fight
 var hit_recent: float = 0.0  # seconds since a creature last bit him, counted down
@@ -311,6 +313,17 @@ func _go(dest: Vector3, speed: float, stop_dist: float, delta: float) -> float:
 
 func _physics_process(delta: float) -> void:
 	anim_time += delta
+	if not is_helper and is_on_floor():
+		# Biscuit leaves little paw prints
+		var pace: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+		if pace.length() > 1.5:
+			paw_walked += pace.length() * delta
+			if paw_walked > 0.55:
+				paw_walked = 0.0
+				paw_count += 1
+				main.player._footprint(pace, global_position, true)
+				if paw_count == 10:
+					print("PAWPRINT 10")
 	hit_recent = maxf(0.0, hit_recent - delta)
 	no_defend = maxf(0.0, no_defend - delta)
 	attack_timer -= delta
