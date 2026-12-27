@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "23.3"
+const VERSION = "23.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -612,6 +612,7 @@ func _enter_island(new_id: String) -> void:
 	_place_critters()
 	_place_dash()
 	_place_snowman()
+	_show_news()
 	aurora = null
 	if island_id in ["frost", "sky"]:
 		aurora = Look.aurora(island)
@@ -2275,6 +2276,29 @@ func _ring(inner: float, outer: float) -> TorusMesh:
 
 func _a(word: String) -> String:
 	return ("an " if word.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + word
+
+
+# A captain who has played before hears once about what is new since last time.
+const NEWS_ID: int = 233
+const NEWS: Array = [
+	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
+	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
+	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!"]
+
+
+func _show_news() -> void:
+	if int(deeds.get("news", 0)) >= NEWS_ID:
+		return
+	deeds["news"] = NEWS_ID
+	if total_found() < 3 and not OS.get_cmdline_user_args().has("--news"):
+		return  # a brand new captain is still learning the ropes
+	print("NEWS shown ", NEWS.size())
+	for i in range(NEWS.size()):
+		await get_tree().create_timer(3.0 if i == 0 else 7.5).timeout
+		if mode != "island":
+			return
+		hud.message_hold(str(NEWS[i]), 7.5, 6.5)
+		print("NEWS line ", i + 1)
 
 
 func animal_kinds() -> int:
