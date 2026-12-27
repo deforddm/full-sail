@@ -1401,7 +1401,7 @@ func _update_critters(delta: float) -> void:
 				gold += 5
 				U.sparkle(self, node.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.7))
 				sfx.play("squeak")
-				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold  (animal friends: " + str(int(deeds["friends"])) + ")", 4.0)
+				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
 				if int(deeds["friends"]) == FRIENDS_FOR_HAT:
