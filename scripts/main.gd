@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.3"
+const VERSION = "20.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1736,7 +1736,7 @@ func _place_snowman() -> void:
 		return
 	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
 	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
-	snow_home = spawn_pos + inland * 5.0 + side * 4.5
+	snow_home = spawn_pos + inland * 4.0 - side * 6.5
 	snow_home.y = 0.0
 	if deeds.has("snowman"):
 		_build_snowman()
@@ -1769,7 +1769,7 @@ func _place_snowman() -> void:
 		print("SNOWMAN test balls ", snow_balls.size())
 	if show:
 		var mid: Vector3 = spawn_pos + side * 11.2 + inland * 3.0
-		test_view("snowballs", mid - inland * 7.0 + Vector3(0, 2.4, 0), mid + Vector3(0, 0.5, 0), 2.0)
+		test_view("snowballs", mid - inland * 7.0 + Vector3(0, 2.4, 0), mid + Vector3(0, 0.5, 0), 7.0)
 
 
 func _build_snowman() -> void:
