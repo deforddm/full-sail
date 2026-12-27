@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "23.2"
+const VERSION = "23.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -157,6 +157,7 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
+const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab"]
 const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
@@ -1447,6 +1448,17 @@ func _update_critters(delta: float) -> void:
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
+				# a first friend of each kind of animal counts toward the animal album
+				if not deeds.has("friend_" + str(c[5])):
+					deeds["friend_" + str(c[5])] = 1
+					print("CRITTER kinds ", animal_kinds(), " of ", ANIMAL_KINDS.size())
+					if animal_kinds() >= ANIMAL_KINDS.size():
+						gold += 120
+						fireworks_left = maxf(fireworks_left, 6.0)
+						sfx.play("fanfare")
+						hud.message_hold("A FRIEND OF EVERY KIND OF ANIMAL!  +120 gold", 8.0, 6.0)
+					else:
+						hud.message("First " + str(c[5]) + " friend!  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + " kinds of animal befriended.", 5.0)
 				if int(deeds["friends"]) == FRIENDS_FOR_HAT:
 					fireworks_left = maxf(fireworks_left, 6.0)
 					sfx.play("fanfare")
@@ -2265,6 +2277,14 @@ func _a(word: String) -> String:
 	return ("an " if word.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + word
 
 
+func animal_kinds() -> int:
+	var n: int = 0
+	for k in ANIMAL_KINDS:
+		if deeds.has("friend_" + str(k)):
+			n += 1
+	return n
+
+
 func things_built() -> int:
 	var n: int = 0
 	for k in BUILDS:
@@ -3069,7 +3089,7 @@ func _update_log() -> void:
 		var gifts: Array = ["teal Swift", "purple Tough", "green Strong", "yellow Lucky", "red Brave", "blue Swift"]
 		text += "\nDeckhand talents:  " + ", ".join(PackedStringArray(gifts.slice(0, mini(deckhands, 6)))) + "\n"
 	if int(deeds.get("friends", 0)) > 0:
-		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "\n"
+		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "     Kinds of animal:  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + "\n"
 	if prize_hats_won() > 0:
 		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
