@@ -32,6 +32,7 @@ var model: Node3D
 var big: float = 1.0  # resting model scale
 var wind: float = 0.0  # the Tin Titan runs down every so often and has to stop
 var wound_down: bool = false
+var aloft: bool = false  # the Bumble Queen buzzes up out of reach now and then
 var zlabel: Label3D
 var parts: Array = []  # model pieces, baked into one mesh so a creature is one draw
 
@@ -551,6 +552,8 @@ func take_hit(amount: int, attacker = null) -> void:
 		return
 	if attacker != null:
 		last_attacker = attacker
+	if aloft:
+		return  # nobody can reach her up there
 	if big > 1.6:
 		# A boss shrugs off blows that land in the same instant, so a big crew cannot flatten it at once
 		if boss_guard > 0.0:
@@ -658,6 +661,8 @@ func _physics_process(delta: float) -> void:
 			model.rotation.x = lerpf(model.rotation.x, -0.35, minf(1.0, 4.0 * delta))
 		else:
 			model.rotation.y += delta * 9.0
+		if kind == "queen":
+			model.position.y = lerpf(model.position.y, 0.0, minf(1.0, 6.0 * delta))
 		if stun_timer <= 0.0:
 			zlabel.text = "z z z"
 			model.rotation.y = 0.0
@@ -676,6 +681,40 @@ func _physics_process(delta: float) -> void:
 			main.hud.message_hold("The Tin Titan has wound down!  Send everyone in!", 3.5, 2.5)
 			main.sfx.play("clunk")
 			print("TINBOT wound down hp ", hp)
+			move_and_slide()
+			return
+	if kind == "queen" and full_hp > 0 and hp < full_hp:
+		# The Bumble Queen buzzes up out of reach, then lands out of puff: that is the moment to send everyone in.
+		var was: float = wind
+		wind += delta
+		if was < 12.0 and wind >= 12.0:
+			aloft = true
+			main.hud.message_hold("The Bumble Queen buzzes up out of reach!  Wait for her to land.", 3.5, 2.5)
+			main.sfx.play("whoosh")
+			print("QUEEN aloft hp ", hp)
+			main.test_shot("queen_aloft", 1.3)
+		if wind >= 12.0 and wind < 14.5:
+			model.position.y = lerpf(model.position.y, 4.2, minf(1.0, 4.0 * delta))
+			model.rotation.y += delta * 2.5
+			zlabel.text = "out of reach!"
+			zlabel.modulate = Color(1.0, 0.9, 0.3)
+			zlabel.outline_modulate = Color(0.1, 0.1, 0.15)
+			zlabel.outline_size = 28
+			zlabel.position.y = 1.7 * big + 4.2
+			zlabel.no_depth_test = true
+			zlabel.visible = true
+			velocity.x = 0.0
+			velocity.z = 0.0
+			move_and_slide()
+			return
+		if was < 14.5 and wind >= 14.5:
+			aloft = false
+			wind = 0.0
+			model.rotation.y = 0.0
+			_calm_label()
+			stun_timer = 2.2
+			main.hud.message_hold("She lands out of puff!  Send everyone in!", 2.5, 2.0)
+			print("QUEEN landed hp ", hp)
 			move_and_slide()
 			return
 	var rush: float = 1.0
