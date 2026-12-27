@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.8"
+const VERSION = "21.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2296,15 +2296,40 @@ func _update_snowman() -> void:
 		if near_statue and dragon_puff < 0.0 and not dragon_told:
 			dragon_told = true
 			dragon_puff = 0.0
+			# a narrow jet of small glowing sparks from the statue's mouth
+			var way: Vector3 = (spawn_pos - snow_home).normalized()
+			var jet: CPUParticles3D = CPUParticles3D.new()
+			var bit: SphereMesh = SphereMesh.new()
+			bit.radius = 0.07
+			bit.height = 0.14
+			bit.radial_segments = 6
+			bit.rings = 3
+			jet.mesh = bit
+			var jet_mat: StandardMaterial3D = StandardMaterial3D.new()
+			jet_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			jet_mat.albedo_color = Color(1.0, 0.55, 0.15)
+			jet.material_override = jet_mat
+			jet.amount = 40
+			jet.lifetime = 0.7
+			jet.one_shot = true
+			jet.explosiveness = 0.0
+			jet.direction = way + Vector3(0, 0.25, 0)
+			jet.spread = 14.0
+			jet.initial_velocity_min = 2.5
+			jet.initial_velocity_max = 4.5
+			jet.gravity = Vector3(0, 1.5, 0)
+			jet.scale_amount_min = 0.6
+			jet.scale_amount_max = 1.4
+			add_child(jet)
+			jet.global_position = build_dragon.global_position + Vector3(0, 2.6, 0) + way * 0.7
+			jet.emitting = true
+			get_tree().create_timer(3.0).timeout.connect(jet.queue_free)
 			sfx.play("roar")
 			hud.message("The dragon statue rumbles hello!", 3.5)
 			print("STATUE puff")
-			test_view("statue_puff", snow_home + (spawn_pos - snow_home).normalized() * 8.0 + Vector3(0, 2.5, 0), snow_home + Vector3(0, 2.0, 0), 0.6)
+			test_view("statue_puff", snow_home + (spawn_pos - snow_home).normalized() * 8.0 + Vector3(0, 2.5, 0), snow_home + Vector3(0, 2.0, 0), 0.3)
 		if dragon_puff >= 0.0:
 			dragon_puff += step
-			if int(dragon_puff * 14.0) != int((dragon_puff - step) * 14.0):
-				var way: Vector3 = (spawn_pos - snow_home).normalized()
-				U.sparkle(self, build_dragon.global_position + Vector3(0, 2.6, 0) + way * (0.6 + dragon_puff * 1.2), Color(1.0, 0.5, 0.15))
 			if dragon_puff > 2.2:
 				dragon_puff = -1.0
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
