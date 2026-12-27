@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.7"
+const VERSION = "20.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -591,10 +591,10 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
-	_place_snowman()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
+	_place_snowman()
 	aurora = null
 	if island_id in ["frost", "sky"]:
 		aurora = Look.aurora(island)
@@ -1743,7 +1743,20 @@ func _place_snowman() -> void:
 	snow_home = spawn_pos + inland * 4.0 - side * 6.5
 	if sand:
 		snow_home = spawn_pos + inland * 1.5 - side * 7.5
+	else:
+		# the first clear spot near the landing: not in a sign, a rock, a tree or the Coin Dash flag
+		var found_spot: bool = false
+		for back in [4.0, 7.0, 10.0, 13.0]:
+			for across in [-6.5, 6.5, -10.0, 10.0, -14.0, 14.0]:
+				var cand: Vector3 = spawn_pos + inland * back + side * across
+				if island._is_free(cand, 3.0) and (dash_flag == null or Vector2(cand.x - dash_flag.position.x, cand.z - dash_flag.position.z).length() > 5.0):
+					snow_home = cand
+					found_spot = true
+					break
+			if found_spot:
+				break
 	snow_home.y = 0.0
+	island.reserved.append([snow_home, 2.5])
 	if deeds.has(what):
 		_build_thing(what)
 		return
@@ -1759,6 +1772,7 @@ func _place_snowman() -> void:
 			for i in range(60):
 				spot = spawn_pos + inland * pick.randf_range(9.0, 26.0) + side * pick.randf_range(-20.0, 20.0)
 				if island._is_free(spot, 1.6) and (sand or island._plain_ground(spot)) and Vector2(spot.x, spot.z).length() < island_radius - 3.0:
+					island.reserved.append([spot, 1.5])
 					break
 				spot = spawn_pos + inland * (10.0 + float(k) * 4.0)  # if nowhere is free, a plain spot straight inland
 		spot.y = 0.0

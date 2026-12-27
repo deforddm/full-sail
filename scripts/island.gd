@@ -280,8 +280,8 @@ func _sign(pos: Vector3, text: String) -> void:
 	for line in text.split("\n"):
 		longest = maxi(longest, line.length())
 	var sign_font: int = 34
-	if longest > 21:
-		sign_font = int(34.0 * 21.0 / float(longest))  # long lines shrink to stay on the board
+	if longest > 20:
+		sign_font = int(34.0 * 20.0 / float(longest))  # long lines shrink to stay on the board
 	if text.split("\n").size() > 4:
 		sign_font = mini(sign_font, 29)
 	# The words are painted on both sides, so a sign is never a blank board
