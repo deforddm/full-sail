@@ -32,6 +32,7 @@ var pebble_mesh: Mesh
 var veiled: int = 0
 var sky_birds: Array = []
 var sky_birds_made: bool = false
+var sky_birds_told: bool = false
 var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground plan] so trees between the camera and Max can fade
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
@@ -325,6 +326,9 @@ func _process(_delta: float) -> void:
 		var wings: Array = gull.get_meta("wings")
 		wings[0].rotation.z = flap
 		wings[1].rotation.z = -flap
+		if g == 3 and not sky_birds_told:
+			sky_birds_told = true
+			print("ISLAND gulls flying at ", snappedf(gull.position.y, 0.1))
 	for c in crowns:
 		var ph: float = c[2]
 		c[0].rotation = Vector3(sin(now * 1.1 + ph) * 0.045, c[1], sin(now * 0.8 + ph * 1.7) * 0.04)
