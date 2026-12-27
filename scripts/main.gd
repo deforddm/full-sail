@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.6"
+const VERSION = "24.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2401,7 +2401,10 @@ func _place_hazard() -> void:
 		parts.append([U.cyl_low(2.3, 2.5, 1.3, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
 		parts.append([U.cyl_low(1.5, 1.5, 0.07, 16), Color(0.08, 0.25, 0.5), U.xf(Vector3(0, 0.63, 0))])
 		# a sloping bank of rock hides the side of the water
-		parts.append([U.cyl_low(2.6, 3.6, 1.24, 20), Color(0.52, 0.47, 0.46), U.xf(Vector3(0, 0.0, 0))])
+		parts.append([U.cyl_low(2.6, 3.6, 1.24, 20), Color(0.4, 0.38, 0.4), U.xf(Vector3(0, 0.0, 0))])
+		for k in range(11):
+			var ba: float = float(k) * TAU / 11.0 + 0.3
+			parts.append([U.ball(1.0, 6), Color(0.46, 0.44, 0.47).darkened(0.12 * float(k % 2)), U.xf(Vector3(cos(ba), 0, sin(ba)) * 3.25 + Vector3(0, 0.12, 0), Vector3(0, float(k) * 70.0, 0), Vector3(0.6, 0.34, 0.5))])
 		for k in range(13):
 			var pa: float = float(k) * TAU / 13.0
 			parts.append([U.ball(1.0, 7), Color(0.5, 0.48, 0.5).darkened(0.1 * float(k % 3)), U.xf(Vector3(cos(pa), 0, sin(pa)) * 2.65 + Vector3(0, 0.58, 0), Vector3(0, float(k) * 50.0, 0), Vector3(0.62, 0.4, 0.55))])
