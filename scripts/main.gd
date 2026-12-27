@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "23.4"
+const VERSION = "23.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2279,7 +2279,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 233
+const NEWS_ID: int = 235
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -2295,6 +2295,11 @@ func _show_news() -> void:
 	print("NEWS shown ", NEWS.size())
 	for i in range(NEWS.size()):
 		await get_tree().create_timer(3.0 if i == 0 else 7.5).timeout
+		# wait for a quiet moment, so no other message pushes the news away unread
+		var waited: float = 0.0
+		while waited < 40.0 and (hud.message_timer > 0.0 or boss_near):
+			await get_tree().create_timer(0.5).timeout
+			waited += 0.5
 		if mode != "island":
 			return
 		hud.message_hold(str(NEWS[i]), 7.5, 6.5)
