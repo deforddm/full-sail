@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.5"
+const VERSION = "20.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1739,7 +1739,7 @@ func _place_snowman() -> void:
 	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
 	snow_home = spawn_pos + inland * 4.0 - side * 6.5
 	if sand:
-		snow_home = spawn_pos + inland * 9.0 - side * 8.0
+		snow_home = spawn_pos + inland * 1.5 - side * 7.5
 	snow_home.y = 0.0
 	if deeds.has("sandcastle" if sand else "snowman"):
 		if sand:
@@ -1826,7 +1826,7 @@ func _build_sandcastle() -> void:
 	var dark: Color = sand.darkened(0.25)
 	var parts: Array = [
 		[U.ball(1.0, 12), sand.darkened(0.06), U.xf(Vector3(0, 0, 0), Vector3.ZERO, Vector3(2.3, 0.3, 2.3))],
-		[U.box(Vector3(2.2, 0.8, 2.2)), sand, U.xf(Vector3(0, 0.6, 0))],
+		[U.cyl_low(1.56, 1.56, 1.0, 4), sand, U.xf(Vector3(0, 0.5, 0), Vector3(0, 45, 0))],
 		[U.cyl_low(0.45, 0.5, 1.5, 12), sand, U.xf(Vector3(0, 1.6, 0))],
 		[U.cyl_low(0.0, 0.55, 0.6, 12), Color(0.9, 0.25, 0.2), U.xf(Vector3(0, 2.65, 0))],
 		[U.box(Vector3(0.45, 0.6, 0.08)), dark, U.xf(Vector3(0, 0.5, -1.1))],
