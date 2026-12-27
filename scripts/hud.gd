@@ -629,6 +629,12 @@ func message_hold(text: String, seconds: float, hold: float) -> void:
 	message_min = hold
 
 
+# Takes the place of the message on screen, which is now out of date and must not come back.
+func message_swap(text: String, seconds: float, hold: float) -> void:
+	_show_message(n(text), seconds)
+	message_min = hold
+
+
 func _show_message(shown: String, seconds: float) -> void:
 	message_min = MESSAGE_MIN
 	message_label.text = shown

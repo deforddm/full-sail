@@ -32,6 +32,7 @@ var model: Node3D
 var big: float = 1.0  # resting model scale
 var wind: float = 0.0  # the Tin Titan runs down every so often and has to stop
 var wound_down: bool = false
+var flights: int = 0
 var aloft: bool = false  # the Bumble Queen buzzes up out of reach now and then
 var zlabel: Label3D
 var parts: Array = []  # model pieces, baked into one mesh so a creature is one draw
@@ -689,12 +690,15 @@ func _physics_process(delta: float) -> void:
 		# The Bumble Queen buzzes up out of reach, then lands out of puff: that is the moment to send everyone in.
 		var was: float = wind
 		wind += delta
-		if was < 12.0 and wind >= 12.0:
+		if was < 12.0 and wind >= 12.0 and global_position.distance_to(main.player.global_position) > 28.0:
+			wind = 9.0  # nobody is near enough to see it: save the flight for later
+		elif was < 12.0 and wind >= 12.0:
 			aloft = true
+			flights += 1
 			main.hud.message_hold("The Bumble Queen buzzes up out of reach!  Wait for her to land.", 3.5, 2.5)
 			main.sfx.play("whoosh")
 			print("QUEEN aloft hp ", hp)
-			main.test_shot("queen_aloft", 1.3)
+			main.test_shot("queen_aloft_%d" % flights, 1.3)
 		if wind >= 12.0 and wind < 14.5:
 			model.position.y = lerpf(model.position.y, 2.0, minf(1.0, 4.0 * delta))
 			model.rotation.y += delta * 2.5
@@ -715,7 +719,7 @@ func _physics_process(delta: float) -> void:
 			model.rotation.y = 0.0
 			_calm_label()
 			stun_timer = 2.2
-			main.hud.message_hold("She lands out of puff!  Send everyone in!", 2.5, 2.0)
+			main.hud.message_swap("She lands out of puff!  Send everyone in!", 2.5, 2.0)
 			print("QUEEN landed hp ", hp)
 			move_and_slide()
 			return
