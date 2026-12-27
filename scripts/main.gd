@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.0"
+const VERSION = "24.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -111,6 +111,8 @@ var dragon_told: bool = false
 var dragon_test: float = 0.0
 var dragon_puff: float = -1.0
 var build_arch: Node3D = null  # the seashell arch, lucky once a day
+var gift_twinkle: float = 3.0
+var gift_twinkled: bool = false
 var build_fire: Node3D = null  # the campfire, which mends hearts
 var fire_rest: float = 0.0
 var build_spin: Node3D = null  # the windmill sails
@@ -2415,6 +2417,15 @@ func _update_snowman() -> void:
 	if BUILDS.has(island_id) and BUILD_GIFTS.has(str(BUILDS[island_id][0])) and deeds.has(str(BUILDS[island_id][0])):
 		# most built things hold a small present for Max once a day
 		var made: String = str(BUILDS[island_id][0])
+		if int(deeds.get("gift_" + made, 0)) != day_number:
+			# a twinkle over the built thing shows that today's present is still waiting
+			gift_twinkle -= step
+			if gift_twinkle <= 0.0 and snow_home.distance_to(player.global_position) < 35.0:
+				gift_twinkle = 2.2
+				U.sparkle(self, snow_home + Vector3(0, 3.0, 0), Color(1.0, 0.95, 0.6))
+				if not gift_twinkled:
+					gift_twinkled = true
+					print("GIFT twinkle ", made)
 		if int(deeds.get("gift_" + made, 0)) != day_number and snow_home.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--gift") else 2.6):
 			deeds["gift_" + made] = day_number
 			var gift: Array = BUILD_GIFTS[made]
