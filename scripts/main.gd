@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.1"
+const VERSION = "20.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,6 +100,10 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
+var snow_balls: Array = []
+var snow_got: int = 0
+var snow_hint: bool = false
+var snow_home: Vector3 = Vector3.ZERO
 var shooting_star: Node3D = null
 var star_dir: Vector3 = Vector3.ZERO
 var star_life: float = 0.0
@@ -585,6 +589,7 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
+	_place_snowman()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -825,6 +830,7 @@ func _process(delta: float) -> void:
 		_update_crew(delta)
 		_update_stars(delta)
 		_update_bone()
+		_update_snowman()
 		_update_bouncers(delta)
 		_update_critters(delta)
 		_update_dash(delta)
@@ -1705,6 +1711,104 @@ func _update_bone() -> void:
 		save_game()
 
 
+# Frostfang Isle: three big snowballs lie about. Roll all three together and a snowman stands by the landing for good.
+func _place_snowman() -> void:
+	snow_balls = []
+	snow_got = 0
+	snow_hint = false
+	if island == null or island_id != "frost":
+		return
+	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
+	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
+	snow_home = spawn_pos + inland * 5.0 + side * 4.5
+	snow_home.y = 0.0
+	if deeds.has("snowman"):
+		_build_snowman()
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("snowman")
+	var test: bool = OS.get_cmdline_user_args().has("--snowman")
+	for k in range(3):
+		var spot: Vector3 = spawn_pos + inland * (0.8 + float(k) * 0.4)
+		if not test:
+			for i in range(60):
+				spot = spawn_pos + inland * pick.randf_range(9.0, 26.0) + side * pick.randf_range(-20.0, 20.0)
+				if island._is_free(spot, 1.6) and island._plain_ground(spot):
+					break
+		spot.y = 0.0
+		var size: float = [0.75, 0.58, 0.42][k]
+		var ball: Node3D = Node3D.new()
+		ball.position = spot
+		island.add_child(ball)
+		U.baked(ball, U.merge([
+			[U.ball(size, 12), Color(0.86, 0.93, 1.0), U.xf(Vector3(0, size * 0.85, 0))],
+			[U.ball(size * 0.4, 8), Color(0.74, 0.84, 0.97), U.xf(Vector3(size * 0.9, size * 0.3, 0.2))]]))
+		ball.add_to_group("shard")  # shows on the round map
+		ball.set_meta("size", size)
+		snow_balls.append(ball)
+	if test:
+		print("SNOWMAN test balls ", snow_balls.size())
+
+
+func _build_snowman() -> void:
+	var man: Node3D = Node3D.new()
+	man.position = snow_home
+	island.add_child(man)
+	man.look_at(Vector3(spawn_pos.x, 0, spawn_pos.z), Vector3.UP)
+	var snow: Color = Color(0.95, 0.97, 1.0)
+	var coal: Color = Color(0.08, 0.08, 0.1)
+	var wood: Color = Color(0.4, 0.26, 0.14)
+	var red: Color = Color(0.85, 0.15, 0.15)
+	# faces -z after look_at
+	U.baked(man, U.merge([
+		[U.ball(0.8, 14), snow, U.xf(Vector3(0, 0.7, 0))],
+		[U.ball(0.6, 14), snow, U.xf(Vector3(0, 1.7, 0))],
+		[U.ball(0.43, 14), snow, U.xf(Vector3(0, 2.5, 0))],
+		[U.ball(0.06, 6), coal, U.xf(Vector3(-0.15, 2.6, -0.39))],
+		[U.ball(0.06, 6), coal, U.xf(Vector3(0.15, 2.6, -0.39))],
+		[U.cyl_low(0.0, 0.07, 0.4, 8), Color(1.0, 0.5, 0.1), U.xf(Vector3(0, 2.5, -0.6), Vector3(-90, 0, 0))],
+		[U.ball(0.07, 6), coal, U.xf(Vector3(0, 1.95, -0.56))],
+		[U.ball(0.07, 6), coal, U.xf(Vector3(0, 1.65, -0.6))],
+		[U.ball(0.07, 6), coal, U.xf(Vector3(0, 1.35, -0.55))],
+		[U.cyl_low(0.035, 0.035, 1.0, 6), wood, U.xf(Vector3(-0.95, 1.95, 0), Vector3(0, 0, 60))],
+		[U.cyl_low(0.035, 0.035, 1.0, 6), wood, U.xf(Vector3(0.95, 1.95, 0), Vector3(0, 0, -60))],
+		[U.cyl_low(0.47, 0.47, 0.16, 12), red, U.xf(Vector3(0, 2.16, 0))],
+		[U.cyl_low(0.1, 0.12, 0.6, 6), red, U.xf(Vector3(0.3, 1.85, -0.42), Vector3(8, 0, 6))],
+		[U.cyl_low(0.5, 0.5, 0.05, 14), coal, U.xf(Vector3(0, 2.86, 0))],
+		[U.cyl_low(0.3, 0.32, 0.45, 14), coal, U.xf(Vector3(0, 3.1, 0))],
+		[U.cyl_low(0.325, 0.325, 0.09, 14), red, U.xf(Vector3(0, 2.94, 0))]]))
+
+
+func _update_snowman() -> void:
+	if snow_balls.is_empty():
+		return
+	for i in range(snow_balls.size() - 1, -1, -1):
+		var ball = snow_balls[i]
+		var gap: float = ball.global_position.distance_to(player.global_position)
+		if gap < 15.0 and not snow_hint:
+			snow_hint = true
+			hud.message("A big snowball! Walk into it to roll it along. Three of them make a snowman.", 6.0)
+		if gap < 1.9:
+			snow_got += 1
+			U.sparkle(self, ball.global_position + Vector3(0, 0.8, 0), Color(0.9, 0.95, 1.0))
+			sfx.play("thump")
+			ball.queue_free()
+			snow_balls.remove_at(i)
+			print("SNOWMAN ball ", snow_got)
+			if snow_balls.is_empty():
+				deeds["snowman"] = 1
+				gold += 40
+				_build_snowman()
+				U.sparkle(self, snow_home + Vector3(0, 2.0, 0), Color(1.0, 0.95, 0.7))
+				sfx.play("fanfare")
+				hud.message("Max built a SNOWMAN!  +40 gold. He will stand by the landing from now on.", 8.0)
+				print("SNOWMAN built gold ", gold)
+				test_shot("snowman", 2.5)
+				save_game()
+			else:
+				hud.message("Max rolled up a snowball!  " + str(snow_got) + " of 3 for the snowman. The others show on the round map.", 6.0)
+
+
 # At night, shooting stars land on the island as star shards worth gold.
 func _update_stars(delta: float) -> void:
 	for i in range(star_shards.size() - 1, -1, -1):
@@ -2345,6 +2449,8 @@ func _update_log() -> void:
 		text += "\nPrize hats won from bosses:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
+		if deeds.has("snowman"):
+			text += "Snowman built on Frostfang Isle\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
