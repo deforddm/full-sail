@@ -32,6 +32,8 @@ var pebble_mesh: Mesh
 var veiled: int = 0
 var sky_birds: Array = []
 var sky_birds_made: bool = false
+var gull_cry: float = 6.0
+var gull_cries: int = 0
 var sky_birds_told: bool = false
 var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground plan] so trees between the camera and Max can fade
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
@@ -310,9 +312,18 @@ func _process(_delta: float) -> void:
 		sky_birds_made = true
 		for g in range(4):
 			var bird: Node3D = Look.gull(self)
-			bird.scale = Vector3(1.8, 1.8, 1.8)
+			bird.scale = Vector3(2.4, 2.4, 2.4)
 			sky_birds.append(bird)
 		print("ISLAND gulls ", sky_birds.size())
+	# now and then one of them calls
+	if main.daylight > 0.5 and main.mode == "island":
+		gull_cry -= _delta
+		if gull_cry <= 0.0:
+			gull_cry = randf_range(18.0, 40.0)
+			main.sfx.play("gull", 0.05)
+			gull_cries += 1
+			if gull_cries == 1:
+				print("ISLAND gull cry")
 	for g in range(sky_birds.size()):
 		var gull: Node3D = sky_birds[g]
 		gull.visible = main.daylight > 0.5
