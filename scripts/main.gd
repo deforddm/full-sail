@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "23.1"
+const VERSION = "23.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1412,7 +1412,9 @@ func _update_critters(delta: float) -> void:
 		player.auto_to = null  # test hook: Max stays where he landed, so the real standing-still rule is tested
 	if critter_test == 1:
 		critter_still = 5.0  # test hook: the animals come over even while Max walks
+	var critter_slot: int = -1
 	for c in critters:
+		critter_slot += 1
 		var node: Node3D = c[0]
 		if not is_instance_valid(node):
 			continue
@@ -1424,8 +1426,11 @@ func _update_critters(delta: float) -> void:
 		var scared: bool = away.length() < 4.5 and not friend and critter_still < 1.0
 		if friend:
 			# a friend trots after Max wherever he goes on the island
-			if away.length() > 3.0:
-				c[2] = pos - away.normalized() * (away.length() - 2.0)
+			# each friend keeps its own place in a ring round him, so they never stand inside each other
+			var ring_a: float = float(critter_slot) * TAU / float(maxi(critters.size(), 1)) + 0.6
+			var place: Vector3 = pos - away + Vector3(cos(ring_a), 0, sin(ring_a)) * 2.6
+			if away.length() > 3.4 or (place - pos).length() > 1.6:
+				c[2] = place
 				c[3] = 1.0
 				pace = 5.0 if away.length() < 7.0 else 9.0  # hurry to catch up when Max runs ahead
 		elif critter_still > 2.5 and away.length() < 12.0:
