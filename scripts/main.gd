@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "18.9"
+const VERSION = "19.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1381,7 +1381,7 @@ func _update_critters(delta: float) -> void:
 				c[2] = pos - away.normalized() * (away.length() - 2.0)
 				c[3] = 1.0
 				pace = 5.0 if away.length() < 7.0 else 9.0  # hurry to catch up when Max runs ahead
-		elif critter_still > 2.5 and away.length() < 9.0:
+		elif critter_still > 2.5 and away.length() < 12.0:
 			# Max is standing quietly: the animal creeps closer for a look, and then makes friends
 			c[2] = pos - away.normalized() * maxf(0.0, away.length() - 1.3)
 			c[3] = 1.0
