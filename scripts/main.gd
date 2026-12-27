@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.6"
+const VERSION = "21.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -106,6 +106,9 @@ var fly_rest: float = 0.0
 var fly_test: float = 0.0
 var build_scope: Node3D = null  # the telescope, which finds shooting stars at night
 var scope_told: bool = false
+var build_dragon: Node3D = null  # the dragon statue, which puffs sparks
+var dragon_told: bool = false
+var dragon_puff: float = -1.0
 var build_fire: Node3D = null  # the campfire, which mends hearts
 var fire_rest: float = 0.0
 var build_spin: Node3D = null  # the windmill sails
@@ -1748,6 +1751,9 @@ func _place_snowman() -> void:
 	build_fire = null
 	build_scope = null
 	scope_told = false
+	build_dragon = null
+	dragon_told = false
+	dragon_puff = -1.0
 	if island == null or not BUILDS.has(island_id):
 		return
 	var sand: bool = island_id == "cove"
@@ -2209,6 +2215,8 @@ func _build_thing(what: String) -> void:
 			build_fire = thing
 		if what == "telescope":
 			build_scope = thing
+		if what == "dragon statue":
+			build_dragon = thing
 		U.baked(thing, U.merge(parts))
 
 
@@ -2268,14 +2276,32 @@ func _update_snowman() -> void:
 				fly_rest = 4.0
 				sfx.play("thump")
 				print("ROCKET landed")
+				test_view("rocket_back", snow_home + (spawn_pos - snow_home).normalized() * 8.0 + Vector3(0, 3.0, 0), snow_home + Vector3(0, 1.5, 0), 0.5)
 	if build_scope != null and is_instance_valid(build_scope) and is_night:
 		# at night the telescope finds shooting stars much faster
-		if build_scope.global_position.distance_to(player.global_position) < 4.0:
+		if build_scope.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 4.0):
 			star_wait = minf(star_wait, 2.5)
 			if not scope_told:
 				scope_told = true
 				hud.message("Max peeks through the telescope.  Shooting stars everywhere!", 4.0)
 				print("TELESCOPE stars")
+	if build_dragon != null and is_instance_valid(build_dragon):
+		# the dragon statue rumbles and puffs sparks when Max comes close, once per visit
+		var near_statue: bool = build_dragon.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 3.5)
+		if near_statue and dragon_puff < 0.0 and not dragon_told:
+			dragon_told = true
+			dragon_puff = 0.0
+			sfx.play("roar")
+			hud.message("The dragon statue rumbles hello!", 3.5)
+			print("STATUE puff")
+			test_view("statue_puff", snow_home + (spawn_pos - snow_home).normalized() * 8.0 + Vector3(0, 2.5, 0), snow_home + Vector3(0, 2.0, 0), 0.6)
+		if dragon_puff >= 0.0:
+			dragon_puff += step
+			if int(dragon_puff * 14.0) != int((dragon_puff - step) * 14.0):
+				var way: Vector3 = (spawn_pos - snow_home).normalized()
+				U.sparkle(self, build_dragon.global_position + Vector3(0, 2.6, 0) + way * (0.6 + dragon_puff * 1.2), Color(1.0, 0.5, 0.15))
+			if dragon_puff > 2.2:
+				dragon_puff = -1.0
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
 		# sitting by the campfire mends a heart every few seconds
 		if build_fire.global_position.distance_to(player.global_position) < 4.5:
