@@ -614,6 +614,7 @@ func _enter_island(new_id: String) -> void:
 	_place_critters()
 	_place_dash()
 	_place_snowman()
+	_place_hazard()
 	_show_news()
 	aurora = null
 	if island_id in ["frost", "sky"]:
@@ -853,6 +854,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		_update_bone()
 		_update_snowman()
+		_update_hazard()
 		_update_bouncers(delta)
 		_update_critters(delta)
 		_update_dash(delta)
@@ -2308,6 +2310,134 @@ func _show_news() -> void:
 		print("NEWS line ", i + 1)
 
 
+# ---------------------------------------------------------------- hazard chests
+# A bonus chest behind something only one kind of deckhand can deal with:
+# island: [what blocks it, which deckhand (place in the crew, from 0), who that is, what they do]
+const HAZARDS: Dictionary = {
+	"jungle": ["thorn hedge", 1, "TOUGH deckhand (purple coat)", "pushes straight through the thorns"],
+	"frost": ["rock pile", 2, "STRONG deckhand (green coat)", "heaves the rocks aside"],
+	"ember": ["ring of fire", 4, "BRAVE deckhand (red coat)", "stamps the flames out"],
+	"shoals": ["deep rock pool", 5, "SWIMMER (blue coat)", "dives in and hauls the chest up"]}
+var hazard: Node3D = null
+var hazard_hint: float = 0.0
+var hazard_age: float = 0.0
+
+
+func hazards_done() -> int:
+	var n: int = 0
+	for k in HAZARDS:
+		if deeds.has("hazard_" + str(k)):
+			n += 1
+	return n
+
+
+func _place_hazard() -> void:
+	hazard = null
+	hazard_hint = 0.0
+	hazard_age = 0.0
+	if island == null or not HAZARDS.has(island_id) or deeds.has("hazard_" + island_id):
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("hazard " + island_id)
+	var spot: Vector3 = Vector3.ZERO
+	var good: bool = false
+	for i in range(120):
+		var angle: float = pick.randf_range(0.0, TAU)
+		var dist: float = pick.randf_range(0.3, 0.7) * island_radius
+		spot = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		if island._is_free(spot, 3.2) and island._plain_ground(spot) and spot.distance_to(spawn_pos) > 16.0:
+			good = true
+			break
+	if OS.get_cmdline_user_args().has("--hazard"):
+		# test hook: the chest sits a few steps inland from the landing
+		spot = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 8.0
+		spot.y = 0.0
+		good = true
+	if not good:
+		return
+	island.reserved.append([spot, 3.0])
+	hazard = Node3D.new()
+	hazard.position = spot
+	island.add_child(hazard)
+	hazard.add_to_group("shard")  # shows on the round map
+	var wood: Color = Color(0.5, 0.32, 0.16)
+	var gold_c: Color = Color(1.0, 0.82, 0.25)
+	var what: String = str(HAZARDS[island_id][0])
+	var parts: Array = [
+		[U.cyl_low(0.62, 0.62, 0.5, 4), wood, U.xf(Vector3(0, 0.25, 0), Vector3(0, 45, 0), Vector3(1.0, 1.0, 0.7))],
+		[U.cyl_low(0.45, 0.45, 0.9, 10), wood.lightened(0.1), U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68))],
+		[U.cyl_low(0.47, 0.47, 0.12, 10), gold_c, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68))],
+		[U.ball(0.09, 8), gold_c, U.xf(Vector3(0, 0.45, -0.32))]]
+	if what == "thorn hedge":
+		for k in range(12):
+			var ta: float = float(k) * TAU / 12.0
+			var at: Vector3 = Vector3(cos(ta), 0, sin(ta)) * 1.9
+			parts.append([U.ball(1.0, 8), Color(0.16, 0.42, 0.18), U.xf(at + Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(0.6, 0.6, 0.6))])
+			for t in range(3):
+				var sa: float = ta + float(t) * 2.1
+				parts.append([U.cyl_low(0.0, 0.1, 0.75, 5), Color(0.62, 0.5, 0.3), U.xf(at + Vector3(cos(sa) * 0.45, 0.75 + float(t) * 0.12, sin(sa) * 0.45), Vector3(60.0 * cos(sa), 0, -60.0 * sin(sa)))])
+	elif what == "rock pile":
+		for k in range(9):
+			var ra: float = float(k) * TAU / 9.0
+			var grey: Color = Color(0.55, 0.57, 0.62).darkened(0.12 * float(k % 3))
+			parts.append([U.ball(1.0, 7), grey, U.xf(Vector3(cos(ra), 0, sin(ra)) * 1.7 + Vector3(0, 0.45, 0), Vector3(0, float(k) * 40.0, 0), Vector3(0.75, 0.6 + 0.12 * float(k % 2), 0.7))])
+		for k in range(4):
+			var rb: float = float(k) * TAU / 4.0 + 0.5
+			parts.append([U.ball(1.0, 7), Color(0.6, 0.62, 0.66), U.xf(Vector3(cos(rb), 0, sin(rb)) * 1.3 + Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(0.55, 0.45, 0.55))])
+	elif what == "ring of fire":
+		for k in range(12):
+			var fa: float = float(k) * TAU / 12.0
+			var fat: Vector3 = Vector3(cos(fa), 0, sin(fa)) * 1.9
+			parts.append([U.cyl_low(0.0, 0.34, 1.2 + 0.25 * float(k % 2), 6), Color(1.0, 0.45, 0.1), U.xf(fat + Vector3(0, 0.6, 0)), 1.6])
+			parts.append([U.cyl_low(0.0, 0.18, 0.7, 6), Color(1.0, 0.85, 0.3), U.xf(fat + Vector3(0, 0.38, 0)), 2.0])
+		var glow: OmniLight3D = OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.55, 0.2)
+		glow.omni_range = 9.0
+		glow.light_energy = 2.0
+		glow.position = Vector3(0, 1.4, 0)
+		hazard.add_child(glow)
+	else:
+		parts.append([U.cyl_low(2.3, 2.45, 0.7, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
+		parts.append([U.cyl_low(1.5, 1.5, 0.07, 16), Color(0.08, 0.25, 0.5), U.xf(Vector3(0, 0.33, 0))])
+		for k in range(8):
+			var pa: float = float(k) * TAU / 8.0
+			parts.append([U.ball(1.0, 7), Color(0.5, 0.48, 0.5), U.xf(Vector3(cos(pa), 0, sin(pa)) * 2.45 + Vector3(0, 0.2, 0), Vector3.ZERO, Vector3(0.6, 0.42, 0.55))])
+		# the chest lies sunk in the pool
+		for row in range(4):
+			var sunk: Transform3D = parts[row][2]
+			sunk.origin.y -= 0.2
+			parts[row][2] = sunk
+	U.baked(hazard, U.merge(parts))
+	print("HAZARD ", what, " at ", Vector2(snappedf(spot.x, 0.1), snappedf(spot.z, 0.1)), " needs deckhand ", int(HAZARDS[island_id][1]) + 1)
+	if OS.get_cmdline_user_args().has("--hazard"):
+		test_view("hazard", hazard.global_position + (spawn_pos - spot).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 6.5)
+
+
+func _update_hazard() -> void:
+	if hazard == null or not is_instance_valid(hazard):
+		return
+	hazard_hint = maxf(0.0, hazard_hint - get_process_delta_time())
+	hazard_age += get_process_delta_time()
+	if hazard.global_position.distance_to(player.global_position) > (60.0 if OS.get_cmdline_user_args().has("--hazard") else 4.2):
+		return
+	var row: Array = HAZARDS[island_id]
+	var open_wait: bool = OS.get_cmdline_user_args().has("--hazard") and hazard_age < 9.0
+	if helpers.size() > int(row[1]) and not open_wait:
+		deeds["hazard_" + island_id] = 1
+		gold += 80
+		sfx.play("fanfare")
+		U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
+		hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
+		print("HAZARD opened ", row[0], " gold ", gold)
+		hazard.queue_free()
+		hazard = null
+		save_game()
+	elif hazard_hint <= 0.0 and helpers.size() <= int(row[1]):
+		hazard_hint = 25.0
+		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + " deckhands in the crew.", 7.0)
+		print("HAZARD blocked ", row[0], " helpers ", helpers.size())
+
+
 func animal_kinds() -> int:
 	var n: int = 0
 	for k in ANIMAL_KINDS:
@@ -3139,6 +3269,8 @@ func _update_log() -> void:
 		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
+		if hazards_done() > 0:
+			text += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "\n"
 		if things_built() > 0:
 			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
 	text += "\nTab closes the log"
