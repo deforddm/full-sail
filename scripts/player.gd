@@ -388,6 +388,7 @@ func _physics_process(delta: float) -> void:
 			# A soft footstep each time a foot comes down
 			if floorf(anim_time * 10.0 / PI) != floorf(before * 10.0 / PI):
 				main.sfx.play("step", 0.12)
+			if floorf(anim_time * 20.0 / PI) != floorf(before * 20.0 / PI):
 				_footprint(dir)
 			# Little puffs of dust at Max's heels when he runs
 			if speed > WALK_SPEED * 1.2:
@@ -459,12 +460,12 @@ func _footprint(dir: Vector3) -> void:
 		foot_mesh.top_radius = 0.12
 		foot_mesh.bottom_radius = 0.12
 		foot_mesh.height = 0.01
-		foot_mesh.radial_segments = 10
+		foot_mesh.radial_segments = 16
 		foot_mesh.rings = 1
 		foot_mat = StandardMaterial3D.new()
 		foot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		foot_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		foot_mat.albedo_color = Color(0.12, 0.09, 0.06, 0.3)
+		foot_mat.albedo_color = Color(0.1, 0.08, 0.06, 0.5)
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	var side: Vector3 = Vector3(-flat.z, 0.0, flat.x)
 	foot_side = -foot_side
@@ -477,9 +478,9 @@ func _footprint(dir: Vector3) -> void:
 	print_mesh.rotation.y = atan2(flat.x, flat.z)
 	print_mesh.scale = Vector3(0.8, 1.0, 1.5)
 	var fade: Tween = print_mesh.create_tween()
-	fade.tween_interval(3.0)
-	fade.tween_property(print_mesh, "transparency", 1.0, 4.0)
+	fade.tween_interval(6.0)
+	fade.tween_property(print_mesh, "transparency", 1.0, 5.0)
 	fade.tween_callback(print_mesh.queue_free)
 	foot_count += 1
-	if foot_count == 1 or foot_count == 40:
-		print("FOOTPRINT ", foot_count)
+	if foot_count == 1 or foot_count == 20:
+		print("FOOTPRINT ", foot_count, " speed ", snappedf(velocity.length(), 0.1))
