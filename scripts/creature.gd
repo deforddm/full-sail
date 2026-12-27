@@ -130,7 +130,7 @@ func _ready() -> void:
 		add_child(heat)
 	elif kind == "queen":
 		# The Bumble Queen of the Giant's Garden: a huge striped bee with a crown
-		hp = 70
+		hp = 85
 		speed = 6.0
 		damage = 2
 		hit_range = 3.0
@@ -532,6 +532,8 @@ func target_label() -> String:
 	if big > 1.6:
 		# Bosses show how much fight is left in them
 		extra += "  (strength " + str(hp) + " of " + str(full_hp) + ")"
+	if aloft:
+		return shown.left(1).to_upper() + shown.substr(1) + extra + "  -  out of reach, wait for her to land"
 	return shown.left(1).to_upper() + shown.substr(1) + extra + "  -  left-click: send Biscuit to fight"
 
 
@@ -694,13 +696,13 @@ func _physics_process(delta: float) -> void:
 			print("QUEEN aloft hp ", hp)
 			main.test_shot("queen_aloft", 1.3)
 		if wind >= 12.0 and wind < 14.5:
-			model.position.y = lerpf(model.position.y, 4.2, minf(1.0, 4.0 * delta))
+			model.position.y = lerpf(model.position.y, 2.0, minf(1.0, 4.0 * delta))
 			model.rotation.y += delta * 2.5
 			zlabel.text = "out of reach!"
 			zlabel.modulate = Color(1.0, 0.9, 0.3)
 			zlabel.outline_modulate = Color(0.1, 0.1, 0.15)
 			zlabel.outline_size = 28
-			zlabel.position.y = 1.7 * big + 4.2
+			zlabel.position.y = 1.7 * big
 			zlabel.no_depth_test = true
 			zlabel.visible = true
 			velocity.x = 0.0
