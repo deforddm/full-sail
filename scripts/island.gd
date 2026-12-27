@@ -30,6 +30,8 @@ var pebble_mesh: Mesh
 
 
 var veiled: int = 0
+var sky_birds: Array = []
+var sky_birds_made: bool = false
 var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground plan] so trees between the camera and Max can fade
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
@@ -302,6 +304,27 @@ func _process(_delta: float) -> void:
 	if lighthouse_beam != null:
 		lighthouse_beam.visible = main.daylight < 0.5
 		lighthouse_beam.rotation.y = now * 0.7
+	# A few gulls wheel high over the island by day
+	if not sky_birds_made:
+		sky_birds_made = true
+		for g in range(4):
+			var bird: Node3D = Look.gull(self)
+			bird.scale = Vector3(1.8, 1.8, 1.8)
+			sky_birds.append(bird)
+		print("ISLAND gulls ", sky_birds.size())
+	for g in range(sky_birds.size()):
+		var gull: Node3D = sky_birds[g]
+		gull.visible = main.daylight > 0.5
+		if not gull.visible:
+			continue
+		var turn: float = now * (0.22 + float(g) * 0.03) + float(g) * 1.7
+		var wide: float = radius * (0.35 + float(g) * 0.12)
+		gull.position = Vector3(cos(turn) * wide, 21.0 + float(g) * 2.5 + sin(now * 0.6 + float(g)) * 1.2, sin(turn) * wide)
+		gull.rotation.y = -turn
+		var flap: float = sin(now * 5.0 + float(g) * 1.3) * 0.5
+		var wings: Array = gull.get_meta("wings")
+		wings[0].rotation.z = flap
+		wings[1].rotation.z = -flap
 	for c in crowns:
 		var ph: float = c[2]
 		c[0].rotation = Vector3(sin(now * 1.1 + ph) * 0.045, c[1], sin(now * 0.8 + ph * 1.7) * 0.04)
