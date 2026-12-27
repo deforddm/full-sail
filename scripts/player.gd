@@ -426,7 +426,7 @@ func _physics_process(delta: float) -> void:
 
 	if lantern != null:
 		var dark: float = clampf((0.45 - main.daylight) * 4.0, 0.0, 1.0)
-		lantern.light_energy = dark * 4.0
+		lantern.light_energy = dark * (1.8 if main.island_id == "frost" else 4.0)
 		lantern.visible = dark > 0.02
 		lantern_glass.visible = lantern.visible
 		if lantern.visible and not lantern_told:
