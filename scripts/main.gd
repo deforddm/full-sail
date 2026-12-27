@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "22.9"
+const VERSION = "23.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1366,8 +1366,9 @@ func _place_critters() -> void:
 				parts.append([U.ball(0.022, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.08 * side, 0.375, -0.15))])
 				parts.append([U.cyl_low(0.025, 0.03, 0.2, 5), shell, U.xf(Vector3(0.3 * side, 0.22, -0.1), Vector3(0, 0, -50.0 * side))])
 				parts.append([U.ball(1.0, 8), shell, U.xf(Vector3(0.4 * side, 0.32, -0.12), Vector3.ZERO, Vector3(0.09, 0.07, 0.06))])
+				parts.append([U.ball(1.0, 6), shell.lightened(0.2), U.xf(Vector3(0.43 * side, 0.4, -0.12), Vector3(0, 0, 25.0 * side), Vector3(0.03, 0.07, 0.04))])
 				for leg in range(3):
-					parts.append([U.cyl_low(0.012, 0.02, 0.17, 4), shell.darkened(0.2), U.xf(Vector3(0.27 * side, 0.08, 0.0 + float(leg) * 0.08), Vector3(0, 0, -62.0 * side))])
+					parts.append([U.cyl_low(0.012, 0.02, 0.17, 4), shell.darkened(0.2), U.xf(Vector3(0.26 * side, 0.09, -0.02 + float(leg) * 0.08), Vector3(0, 0, 55.0 * side))])
 		elif kind == "mouse":
 			# wind-up tin mice with a turning key on the back
 			var tin: Color = [Color(0.7, 0.74, 0.8), Color(0.95, 0.55, 0.2), Color(0.35, 0.6, 0.95)][i % 3]
