@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.0"
+const VERSION = "21.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -117,7 +117,7 @@ const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
-const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"]}
+const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"]}
 const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
@@ -1826,6 +1826,41 @@ func _place_snowman() -> void:
 			U.baked(ball, U.merge([
 				[U.cyl_low(0.05, 0.05, 1.9, 6), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.95, 0), Vector3(0, 0, 8))],
 				[U.cyl_low(0.5, 0.5, 0.04, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3(0.3, 1.15, 0), Vector3(90, 0, 8), Vector3(0.75, 1.0, 1.7))]]))
+		elif what == "seashell arch":
+			var shell: Color = [Color(1.0, 0.7, 0.75), Color(1.0, 0.85, 0.6), Color(0.8, 0.75, 1.0)][k]
+			U.baked(ball, U.merge([
+				[U.ball(0.6, 12), shell, _xs(Vector3(0, 0.4, 0), Vector3(1.0, 0.6, 0.85))],
+				[U.ball(0.3, 8), shell.lightened(0.2), _xs(Vector3(0, 0.62, 0), Vector3(1.0, 0.6, 0.85))],
+				[U.ball(0.14, 8), Color(1, 1, 1), U.xf(Vector3(0.0, 0.25, 0.5))]]))
+		elif what == "lantern tree":
+			var paper: Color = [Color(1.0, 0.75, 0.3), Color(0.5, 1.0, 0.6), Color(1.0, 0.5, 0.6)][k]
+			U.baked(ball, U.merge([
+				[U.ball(0.42, 10), paper, _xs(Vector3(0, 0.5, 0), Vector3(1.0, 1.15, 1.0)), 1.4],
+				[U.cyl_low(0.2, 0.2, 0.1, 8), Color(0.25, 0.18, 0.12), U.xf(Vector3(0, 0.98, 0))],
+				[U.cyl_low(0.2, 0.2, 0.1, 8), Color(0.25, 0.18, 0.12), U.xf(Vector3(0, 0.05, 0))]]))
+		elif what == "lightning rod":
+			var copper: Color = Color(0.85, 0.5, 0.25)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.5, 0.5, 0.2, 14), copper, U.xf(Vector3(0, 0.55, 0), Vector3(70, 0, 0))],
+				[U.cyl_low(0.32, 0.32, 0.22, 14), copper.darkened(0.45), U.xf(Vector3(0, 0.55, 0), Vector3(70, 0, 0))],
+				[U.ball(0.1, 6), Color(1.0, 1.0, 0.6), U.xf(Vector3(0, 1.15, 0)), 2.0]]))
+		elif what == "anchor monument":
+			var iron: Color = Color(0.42, 0.36, 0.33)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.16, 0.16, 1.1, 8), iron, U.xf(Vector3(0, 0.3, 0), Vector3(0, 0, 70))],
+				[U.ball(0.3, 8), iron.darkened(0.15), U.xf(Vector3(0.5, 0.45, 0))],
+				[U.cyl_low(0.0, 0.25, 0.5, 6), iron, U.xf(Vector3(-0.55, 0.3, 0), Vector3(0, 0, 100))],
+				[U.ball(0.1, 6), Color(0.3, 0.75, 0.6), U.xf(Vector3(0.1, 0.5, 0.15))]]))
+		elif what == "telescope":
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.5, 0.5, 0.12, 14), Color(0.9, 0.75, 0.3), U.xf(Vector3(0, 0.6, 0), Vector3(75, 0, 0))],
+				[U.cyl_low(0.42, 0.42, 0.14, 14), Color(0.5, 0.8, 1.0), U.xf(Vector3(0, 0.6, 0), Vector3(75, 0, 0)), 1.2]]))
+		elif what == "dragon statue":
+			var rock: Color = Color(0.45, 0.43, 0.46)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.6, 0.6, 0.8, 4), rock, U.xf(Vector3(0, 0.4, 0), Vector3(0, 45 + 15 * k, 0))],
+				[U.ball(0.16, 8), Color(1.0, 0.25, 0.15), U.xf(Vector3(0, 0.82, 0)), 1.5],
+				[U.cyl_low(0.0, 0.12, 0.3, 6), rock.darkened(0.2), U.xf(Vector3(0.25, 0.95, 0.1))]]))
 		elif what == "toy rocket":
 			# a big coloured toy block
 			var block: Color = [Color(0.9, 0.2, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15)][k]
@@ -1900,6 +1935,11 @@ func _build_sandcastle() -> void:
 		parts.append([U.box(Vector3(0.22, 0.2, 0.22)), sand, U.xf(Vector3(-0.54 + float(i) * 0.36, 1.1, -1.0))])
 		parts.append([U.box(Vector3(0.22, 0.2, 0.22)), sand, U.xf(Vector3(-0.54 + float(i) * 0.36, 1.1, 1.0))])
 	U.baked(castle, U.merge(parts))
+
+
+# A piece moved, then stretched, then turned: stretching after turning keeps it from skewing.
+func _xs(pos: Vector3, stretch: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> Transform3D:
+	return U.xf(pos) * U.xf(Vector3.ZERO, Vector3.ZERO, stretch) * U.xf(Vector3.ZERO, rot_deg)
 
 
 func _build_thing(what: String) -> void:
@@ -2007,6 +2047,103 @@ func _build_thing(what: String) -> void:
 			sails.append([U.ball(0.16, 8), Color(0.8, 0.25, 0.2), U.xf(Vector3.ZERO)])
 			U.baked(spin, U.merge(sails))
 			build_spin = spin
+		elif what == "seashell arch":
+			var stone: Color = Color(0.9, 0.86, 0.78)
+			var pinks: Array = [Color(1.0, 0.7, 0.75), Color(1.0, 0.85, 0.6), Color(0.8, 0.75, 1.0)]
+			parts = [
+				[U.cyl_low(0.4, 0.5, 2.6, 10), stone, U.xf(Vector3(-1.6, 1.3, 0))],
+				[U.cyl_low(0.4, 0.5, 2.6, 10), stone, U.xf(Vector3(1.6, 1.3, 0))],
+				[U.ball(0.55, 10), pinks[0], _xs(Vector3(-1.6, 0.3, -0.45), Vector3(1.0, 0.6, 0.6))],
+				[U.ball(0.55, 10), pinks[2], _xs(Vector3(1.6, 0.3, -0.45), Vector3(1.0, 0.6, 0.6))]]
+			for i in range(9):
+				var a: float = PI * float(i) / 8.0
+				parts.append([U.ball(0.5, 10), pinks[i % 3], _xs(Vector3(cos(a) * 1.6, 2.6 + sin(a) * 1.3, 0), Vector3(1.0, 1.0, 0.7))])
+			parts.append([U.ball(0.3, 10), Color(1, 1, 1), U.xf(Vector3(0, 4.45, 0)), 0.6])
+		elif what == "lantern tree":
+			var wood: Color = Color(0.35, 0.24, 0.14)
+			var papers: Array = [Color(1.0, 0.75, 0.3), Color(0.5, 1.0, 0.6), Color(1.0, 0.5, 0.6)]
+			parts = [
+				[U.cyl_low(0.14, 0.2, 4.2, 8), wood, U.xf(Vector3(0, 2.1, 0))],
+				[U.ball(0.3, 8), wood.lightened(0.1), _xs(Vector3(0, 0.1, 0), Vector3(1.6, 0.5, 1.6))]]
+			for i in range(3):
+				var a: float = float(i) * TAU / 3.0 + 0.6
+				var h: float = 3.9 - float(i) * 0.75
+				var out: Vector3 = Vector3(cos(a), 0, sin(a))
+				parts.append([U.cyl_low(0.05, 0.05, 1.2, 6), wood, U.xf(Vector3(0, h, 0), Vector3(0, -rad_to_deg(a), 0)) * U.xf(Vector3(0.6, 0, 0), Vector3(0, 0, 90))])
+				parts.append([U.cyl_low(0.015, 0.015, 0.35, 4), wood, U.xf(out * 1.15 + Vector3(0, h - 0.18, 0))])
+				parts.append([U.ball(0.32, 10), papers[i], _xs(out * 1.15 + Vector3(0, h - 0.68, 0), Vector3(1.0, 1.15, 1.0)), 1.6])
+				parts.append([U.cyl_low(0.15, 0.15, 0.08, 8), wood, U.xf(out * 1.15 + Vector3(0, h - 0.32, 0))])
+			var lamp: OmniLight3D = OmniLight3D.new()
+			lamp.light_color = Color(1.0, 0.8, 0.5)
+			lamp.light_energy = 1.4
+			lamp.omni_range = 9.0
+			lamp.position = Vector3(0, 3.0, 0)
+			thing.add_child(lamp)
+		elif what == "lightning rod":
+			var copper: Color = Color(0.85, 0.5, 0.25)
+			var rock2: Color = Color(0.4, 0.4, 0.45)
+			parts = [
+				[U.cyl_low(0.9, 1.1, 0.6, 8), rock2, U.xf(Vector3(0, 0.3, 0))],
+				[U.cyl_low(0.07, 0.12, 5.0, 8), copper, U.xf(Vector3(0, 3.1, 0))],
+				[U.ball(0.28, 10), Color(1.0, 0.9, 0.4), U.xf(Vector3(0, 5.7, 0)), 1.2]]
+			for i in range(3):
+				parts.append([U.cyl_low(0.5 - float(i) * 0.1, 0.5 - float(i) * 0.1, 0.12, 14), copper, U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0))])
+				parts.append([U.cyl_low(0.36 - float(i) * 0.1, 0.36 - float(i) * 0.1, 0.14, 14), copper.darkened(0.5), U.xf(Vector3(0, 1.6 + float(i) * 1.2, 0))])
+			for i in range(4):
+				var a: float = float(i) * TAU / 4.0
+				parts.append([U.cyl_low(0.0, 0.05, 0.6, 5), Color(1.0, 1.0, 0.7), U.xf(Vector3(cos(a) * 0.4, 5.9, sin(a) * 0.4), Vector3(sin(a) * 50.0, 0, -cos(a) * 50.0)), 2.0])
+		elif what == "anchor monument":
+			var iron: Color = Color(0.42, 0.36, 0.33)
+			var base: Color = Color(0.5, 0.5, 0.54)
+			parts = [
+				[U.cyl_low(1.3, 1.5, 0.5, 8), base, U.xf(Vector3(0, 0.25, 0))],
+				[U.cyl_low(0.16, 0.2, 3.4, 8), iron, U.xf(Vector3(0, 2.3, 0))],
+				[U.cyl_low(0.1, 0.1, 1.6, 8), iron, U.xf(Vector3(0, 3.5, 0), Vector3(0, 0, 90))],
+				[U.ball(0.14, 6), iron, U.xf(Vector3(-0.8, 3.5, 0))],
+				[U.ball(0.14, 6), iron, U.xf(Vector3(0.8, 3.5, 0))],
+				[U.cyl_low(0.3, 0.3, 0.1, 12), iron, U.xf(Vector3(0, 4.2, 0), Vector3(90, 0, 0))],
+				[U.cyl_low(0.18, 0.18, 0.12, 12), base.lightened(0.3), U.xf(Vector3(0, 4.2, 0), Vector3(90, 0, 0))],
+				[U.cyl_low(0.15, 0.15, 1.3, 8), iron, U.xf(Vector3(-0.55, 0.95, 0), Vector3(0, 0, 55))],
+				[U.cyl_low(0.15, 0.15, 1.3, 8), iron, U.xf(Vector3(0.55, 0.95, 0), Vector3(0, 0, -55))],
+				[U.cyl_low(0.0, 0.3, 0.6, 6), iron, U.xf(Vector3(-1.15, 1.55, 0), Vector3(0, 0, 20))],
+				[U.cyl_low(0.0, 0.3, 0.6, 6), iron, U.xf(Vector3(1.15, 1.55, 0), Vector3(0, 0, -20))],
+				[U.ball(0.14, 6), Color(0.3, 0.75, 0.6), U.xf(Vector3(0.1, 1.9, -0.18))],
+				[U.ball(0.1, 6), Color(0.3, 0.75, 0.6), U.xf(Vector3(-0.08, 2.9, -0.16))]]
+		elif what == "telescope":
+			var brass: Color = Color(0.9, 0.75, 0.3)
+			var dark2: Color = Color(0.2, 0.22, 0.35)
+			parts = [
+				[U.cyl_low(0.3, 0.3, 0.3, 10), brass, U.xf(Vector3(0, 1.9, 0))],
+				[U.cyl_low(0.36, 0.44, 3.0, 12), dark2, U.xf(Vector3(0, 2.6, -0.5), Vector3(-50, 0, 0))],
+				[U.cyl_low(0.47, 0.47, 0.25, 12), brass, U.xf(Vector3(0, 3.5, -1.57), Vector3(-50, 0, 0))],
+				[U.cyl_low(0.38, 0.38, 0.25, 12), brass, U.xf(Vector3(0, 1.75, 0.5), Vector3(-50, 0, 0))],
+				[U.cyl_low(0.4, 0.4, 0.06, 12), Color(0.5, 0.8, 1.0), U.xf(Vector3(0, 3.6, -1.69), Vector3(-50, 0, 0)), 1.0],
+				[U.ball(0.12, 6), Color(1.0, 1.0, 0.7), U.xf(Vector3(0.5, 4.6, -2.3)), 2.0]]
+			for i in range(3):
+				var a: float = float(i) * TAU / 3.0 + 0.5
+				parts.append([U.cyl_low(0.06, 0.06, 2.2, 6), Color(0.4, 0.26, 0.14), U.xf(Vector3(cos(a) * 0.55, 0.95, sin(a) * 0.55), Vector3(sin(a) * 30.0, 0, -cos(a) * 30.0))])
+		elif what == "dragon statue":
+			var rock: Color = Color(0.45, 0.43, 0.46)
+			var eye: Color = Color(1.0, 0.25, 0.15)
+			parts = [
+				[U.cyl_low(1.4, 1.6, 0.7, 8), rock.darkened(0.15), U.xf(Vector3(0, 0.35, 0))],
+				[U.ball(0.95, 12), rock, _xs(Vector3(0, 1.5, 0.2), Vector3(1.0, 1.0, 1.25))],
+				[U.cyl_low(0.38, 0.55, 1.7, 10), rock, U.xf(Vector3(0, 2.6, -0.5), Vector3(-25, 0, 0))],
+				[U.ball(0.5, 10), rock, _xs(Vector3(0, 3.5, -1.0), Vector3(0.9, 0.8, 1.4))],
+				[U.cyl_low(0.2, 0.3, 0.6, 8), rock, U.xf(Vector3(0, 3.4, -1.7), Vector3(-90, 0, 0))],
+				[U.ball(0.1, 6), eye, U.xf(Vector3(-0.3, 3.65, -1.3)), 2.0],
+				[U.ball(0.1, 6), eye, U.xf(Vector3(0.3, 3.65, -1.3)), 2.0],
+				[U.cyl_low(0.0, 0.12, 0.7, 6), rock.lightened(0.2), U.xf(Vector3(-0.25, 4.1, -0.7), Vector3(35, 0, 12))],
+				[U.cyl_low(0.0, 0.12, 0.7, 6), rock.lightened(0.2), U.xf(Vector3(0.25, 4.1, -0.7), Vector3(35, 0, -12))],
+				[U.cyl_low(0.1, 0.4, 2.2, 8), rock, U.xf(Vector3(0, 1.1, 1.7), Vector3(65, 0, 0))],
+				[U.cyl_low(0.0, 0.25, 0.5, 4), rock.lightened(0.2), U.xf(Vector3(0, 1.75, 2.75), Vector3(65, 0, 0))],
+				[U.cyl_low(0.2, 0.26, 0.9, 8), rock, U.xf(Vector3(-0.6, 0.95, -0.4))],
+				[U.cyl_low(0.2, 0.26, 0.9, 8), rock, U.xf(Vector3(0.6, 0.95, -0.4))]]
+			for side_x in [-1.0, 1.0]:
+				# a wing: a flat kite shape standing up from each shoulder
+				parts.append([U.cyl_low(1.0, 1.0, 0.1, 4), rock.lightened(0.1), U.xf(Vector3(side_x * 1.35, 2.7, 0.4), Vector3(0, 0, side_x * -35.0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.75, 1.3, 1.0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
+			for i in range(4):
+				parts.append([U.cyl_low(0.0, 0.14, 0.35, 4), rock.lightened(0.2), U.xf(Vector3(0, 2.45 - float(i) * 0.1, 0.1 + float(i) * 0.38))])
 		else:
 			# the toy rocket, standing on its three blocks
 			var red: Color = Color(0.9, 0.2, 0.2)
@@ -2025,6 +2162,10 @@ func _build_thing(what: String) -> void:
 				var fa: float = float(i) * TAU / 3.0 + 0.5
 				parts.append([U.cyl_low(0.1, 0.5, 1.1, 4), red, U.xf(Vector3(cos(fa) * 0.85, 1.5, sin(fa) * 0.85), Vector3(0, -rad_to_deg(fa) + 45.0, 0), Vector3(1.0, 1.0, 0.25))])
 		U.baked(thing, U.merge(parts))
+
+
+func _a(word: String) -> String:
+	return ("an " if word.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + word
 
 
 func things_built() -> int:
@@ -2047,7 +2188,7 @@ func _update_snowman() -> void:
 		var gap: float = ball.global_position.distance_to(player.global_position)
 		if gap < 15.0 and not snow_hint:
 			snow_hint = true
-			hud.message("A " + piece + "! Walk up to it to take it along. Three of them make a " + what + ".", 6.0)
+			hud.message(_a(piece).capitalize().left(2).strip_edges() + _a(piece).substr(_a(piece).find(" ")) + "! Walk up to it to take it along. Three of them make " + _a(what) + ".", 6.0)
 		if gap < 1.9:
 			snow_got += 1
 			U.sparkle(self, ball.global_position + Vector3(0, 0.8, 0), Color(0.9, 0.95, 1.0))
@@ -2063,14 +2204,14 @@ func _update_snowman() -> void:
 				sfx.play("fanfare")
 				if things_built() >= BUILDS.size():
 					gold += 150
-					hud.message("Max built a " + what.to_upper() + ", the last thing to build!  MASTER BUILDER: +190 gold.", 9.0)
+					hud.message("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold.", 9.0)
 				else:
-					hud.message("Max built a " + what.to_upper() + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
+					hud.message("Max built " + _a(what.to_upper()) + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
 				print("SNOWMAN built ", what, " gold ", gold)
 				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 7.0 + Vector3(0, 2.6, 0), snow_home + Vector3(0, 1.6, 0), 7.0)
 				save_game()
 			else:
-				hud.message("Max picked up a " + piece + "!  " + str(snow_got) + " of 3 for the " + what + ". The others show on the round map.", 6.0)
+				hud.message("Max picked up " + _a(piece) + "!  " + str(snow_got) + " of 3 for the " + what + ". The others show on the round map.", 6.0)
 
 
 # At night, shooting stars land on the island as star shards worth gold.
