@@ -572,7 +572,7 @@ func take_hit(amount: int, attacker = null) -> void:
 					cub.home = position + out
 					cub.position = position + out + Vector3(0, 0.6, 0)
 					get_parent().call_deferred("add_child", cub)
-				main.hud.message_now("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0)
+				main.hud.message_hold("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0, 3.0)
 				print("GUMMY cubs out 2")
 	hp -= amount
 	model.scale = model.scale * 1.15
@@ -673,7 +673,7 @@ func _physics_process(delta: float) -> void:
 			wind = 0.0
 			wound_down = true
 			stun_timer = 3.5
-			main.hud.message_now("The Tin Titan has wound down!  Send everyone in!", 3.0)
+			main.hud.message_hold("The Tin Titan has wound down!  Send everyone in!", 3.5, 2.5)
 			main.sfx.play("tick")
 			print("TINBOT wound down hp ", hp)
 			move_and_slide()
@@ -684,9 +684,10 @@ func _physics_process(delta: float) -> void:
 		var before: float = wind
 		wind += delta
 		if before < 12.0 and wind >= 12.0:
-			main.hud.message_now("The Lava Drake takes a deep breath...  Get clear, it is about to charge!", 3.0)
+			main.hud.message_hold("The Lava Drake takes a deep breath...  Get clear, it is about to charge!", 3.5, 2.5)
 			main.sfx.play("roar")
 			print("DRAKE breath hp ", hp)
+			main.test_shot("drake_breath", 0.9)
 		if wind >= 12.0 and wind < 13.8:
 			model.rotation.x = lerpf(model.rotation.x, 0.4, minf(1.0, 5.0 * delta))
 			zlabel.text = "deep breath..."

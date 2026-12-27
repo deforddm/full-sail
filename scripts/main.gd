@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "19.0"
+const VERSION = "19.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,6 +100,11 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
+var shooting_star: Node3D = null
+var star_dir: Vector3 = Vector3.ZERO
+var star_life: float = 0.0
+var star_wait: float = 6.0
+var stars_seen: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
 const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears"]
@@ -791,6 +796,7 @@ func _update_sound(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	water_time += delta
+	_update_shooting_star(delta)
 	_update_sound(delta)
 	_measure_gfx(delta)
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
@@ -1534,6 +1540,14 @@ func _update_bouncers(delta: float) -> void:
 
 
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
+# Test help: a windowed autoplay run saves a named picture of a moment that the timed pictures can miss.
+func test_shot(shot_name: String, wait: float = 0.5) -> void:
+	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay"):
+		return
+	await get_tree().create_timer(wait).timeout
+	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
+
+
 func hat_owned(which: int) -> bool:
 	if not PRIZE_HATS.has(which):
 		return true
@@ -1552,6 +1566,55 @@ func prize_hats_won() -> int:
 		if hat_owned(int(k)):
 			n += 1
 	return n
+
+
+# Shooting stars streak across the night sky now and then. Seeing one is worth a lucky coin.
+func _update_shooting_star(delta: float) -> void:
+	if shooting_star != null:
+		star_life += delta
+		shooting_star.position += star_dir * 240.0 * delta
+		shooting_star.scale = Vector3.ONE * maxf(0.05, 1.0 - star_life / 1.4)
+		if star_life > 1.4:
+			shooting_star.queue_free()
+			shooting_star = null
+		return
+	if not is_night or title_open or daylight > 0.3:
+		star_wait = minf(star_wait, 6.0)
+		return
+	star_wait -= delta
+	if star_wait > 0.0:
+		return
+	star_wait = rng.randf_range(14.0, 30.0)
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	# Ahead of the camera and high up, flying sideways and a little downwards
+	var ahead: Vector3 = -cam.global_transform.basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	var side: Vector3 = Vector3(-ahead.z, 0, ahead.x) * (1.0 if rng.randf() < 0.5 else -1.0)
+	star_dir = (side - Vector3(0, 0.35, 0)).normalized()
+	shooting_star = Node3D.new()
+	add_child(shooting_star)
+	shooting_star.global_position = cam.global_position + ahead * 380.0 + Vector3(0, rng.randf_range(150.0, 230.0), 0) - side * 150.0
+	shooting_star.look_at(shooting_star.global_position + star_dir, Vector3.UP)
+	var white: StandardMaterial3D = U.mat(Color(1.0, 0.97, 0.8), 4.0, true)
+	var head: MeshInstance3D = MeshInstance3D.new()
+	head.mesh = U.ball(2.2, 8)
+	head.material_override = white
+	shooting_star.add_child(head)
+	var tail: MeshInstance3D = MeshInstance3D.new()
+	tail.mesh = U.cyl_low(0.1, 1.6, 46.0, 6)
+	tail.material_override = white
+	tail.rotation_degrees = Vector3(-90, 0, 0)
+	tail.position = Vector3(0, 0, 23.0)
+	shooting_star.add_child(tail)
+	star_life = 0.0
+	stars_seen += 1
+	gold += 1
+	tip("shootingstar", "a shooting star! Each one you are out at night for brings a lucky coin.")
+	print("SHOOTING star ", stars_seen)
+	test_shot("shooting_star_%d" % stars_seen, 0.45)
 
 
 func bones_found() -> int:
