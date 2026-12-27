@@ -213,11 +213,11 @@ func _build_model() -> void:
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)
-	lantern.omni_range = 13.0
-	lantern.omni_attenuation = 1.3
+	lantern.omni_range = 16.0
+	lantern.omni_attenuation = 0.9
 	lantern.light_energy = 0.0
 	lantern.shadow_enabled = false
-	lantern.position = Vector3(0.35, 1.0, -0.2)
+	lantern.position = Vector3(0.35, 1.6, -0.3)
 	lantern.visible = false
 	model.add_child(lantern)
 	lantern_glass = U.mesh(model, U.sphere(0.07), Color(1.0, 0.85, 0.45), Vector3(0.33, 0.8, -0.12))
@@ -426,7 +426,7 @@ func _physics_process(delta: float) -> void:
 
 	if lantern != null:
 		var dark: float = clampf((0.45 - main.daylight) * 4.0, 0.0, 1.0)
-		lantern.light_energy = dark * 1.9
+		lantern.light_energy = dark * 4.0
 		lantern.visible = dark > 0.02
 		lantern_glass.visible = lantern.visible
 		if lantern.visible and not lantern_told:
