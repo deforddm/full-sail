@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.4"
+const VERSION = "24.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2398,15 +2398,15 @@ func _place_hazard() -> void:
 		glow.position = Vector3(0, 1.4, 0)
 		hazard.add_child(glow)
 	else:
-		parts.append([U.cyl_low(2.3, 2.45, 0.7, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
-		parts.append([U.cyl_low(1.5, 1.5, 0.07, 16), Color(0.08, 0.25, 0.5), U.xf(Vector3(0, 0.33, 0))])
+		parts.append([U.cyl_low(2.3, 2.5, 1.3, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
+		parts.append([U.cyl_low(1.5, 1.5, 0.07, 16), Color(0.08, 0.25, 0.5), U.xf(Vector3(0, 0.63, 0))])
 		for k in range(8):
 			var pa: float = float(k) * TAU / 8.0
-			parts.append([U.ball(1.0, 7), Color(0.5, 0.48, 0.5), U.xf(Vector3(cos(pa), 0, sin(pa)) * 2.45 + Vector3(0, 0.2, 0), Vector3.ZERO, Vector3(0.6, 0.42, 0.55))])
+			parts.append([U.ball(1.0, 7), Color(0.5, 0.48, 0.5), U.xf(Vector3(cos(pa), 0, sin(pa)) * 2.5 + Vector3(0, 0.3, 0), Vector3.ZERO, Vector3(0.75, 0.6, 0.65))])
 		# the chest lies sunk in the pool
 		for row in range(4):
 			var sunk: Transform3D = parts[row][2]
-			sunk.origin.y -= 0.2
+			sunk.origin.y += 0.12
 			parts[row][2] = sunk
 	U.baked(hazard, U.merge(parts))
 	print("HAZARD ", what, " at ", Vector2(snappedf(spot.x, 0.1), snappedf(spot.z, 0.1)), " needs deckhand ", int(HAZARDS[island_id][1]) + 1)
