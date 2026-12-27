@@ -1877,7 +1877,7 @@ func _update_snowman() -> void:
 				else:
 					hud.message("Max built a SNOWMAN!  +40 gold. He will stand by the landing from now on.", 8.0)
 				print("SNOWMAN built gold ", gold)
-				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 5.5 + Vector3(0, 2.2, 0), snow_home + Vector3(0, 1.7, 0), 1.5)
+				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 5.5 + Vector3(0, 2.2, 0), snow_home + Vector3(0, 1.4, 0), 7.0)
 				save_game()
 			else:
 				if sand:
