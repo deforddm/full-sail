@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.2"
+const VERSION = "20.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1558,6 +1558,22 @@ func test_shot(shot_name: String, wait: float = 0.5) -> void:
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
 
 
+# Test help: a picture from a camera of its own, for things the autoplay camera does not happen to face.
+func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1.0) -> void:
+	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay"):
+		return
+	await get_tree().create_timer(wait).timeout
+	var cam: Camera3D = Camera3D.new()
+	add_child(cam)
+	cam.global_position = eye
+	cam.look_at(target, Vector3.UP)
+	cam.current = true
+	await get_tree().create_timer(0.4).timeout
+	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
+	cam.queue_free()
+	player.camera.current = true
+
+
 func hat_owned(which: int) -> bool:
 	if not PRIZE_HATS.has(which):
 		return true
@@ -1728,9 +1744,12 @@ func _place_snowman() -> void:
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
 	pick.seed = hash("snowman")
 	var test: bool = OS.get_cmdline_user_args().has("--snowman")
+	var show: bool = OS.get_cmdline_user_args().has("--snowballs")
 	for k in range(3):
 		var spot: Vector3 = spawn_pos + inland * (0.8 + float(k) * 0.4)
-		if not test:
+		if show:
+			spot = spawn_pos + side * (9.0 + float(k) * 2.2) + inland * 3.0
+		if not test and not show:
 			for i in range(60):
 				spot = spawn_pos + inland * pick.randf_range(9.0, 26.0) + side * pick.randf_range(-20.0, 20.0)
 				if island._is_free(spot, 1.6) and island._plain_ground(spot):
@@ -1748,6 +1767,9 @@ func _place_snowman() -> void:
 		snow_balls.append(ball)
 	if test:
 		print("SNOWMAN test balls ", snow_balls.size())
+	if show:
+		var mid: Vector3 = spawn_pos + side * 11.2 + inland * 3.0
+		test_view("snowballs", mid - inland * 7.0 + Vector3(0, 2.4, 0), mid + Vector3(0, 0.5, 0), 2.0)
 
 
 func _build_snowman() -> void:
@@ -1803,7 +1825,7 @@ func _update_snowman() -> void:
 				sfx.play("fanfare")
 				hud.message("Max built a SNOWMAN!  +40 gold. He will stand by the landing from now on.", 8.0)
 				print("SNOWMAN built gold ", gold)
-				test_shot("snowman", 2.5)
+				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 5.5 + Vector3(0, 2.2, 0), snow_home + Vector3(0, 1.7, 0), 1.5)
 				save_game()
 			else:
 				hud.message("Max rolled up a snowball!  " + str(snow_got) + " of 3 for the snowman. The others show on the round map.", 6.0)
