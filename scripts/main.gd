@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.6"
+const VERSION = "20.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -115,6 +115,8 @@ var critter_still: float = 0.0  # how long Max has stood still, for shy animals
 const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
+# One thing to build per island: [what, the piece Max collects three of]
+const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"]}
 const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
@@ -1732,20 +1734,18 @@ func _place_snowman() -> void:
 	snow_balls = []
 	snow_got = 0
 	snow_hint = false
-	if island == null or (island_id != "frost" and island_id != "cove"):
+	if island == null or not BUILDS.has(island_id):
 		return
 	var sand: bool = island_id == "cove"
+	var what: String = str(BUILDS[island_id][0])
 	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
 	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
 	snow_home = spawn_pos + inland * 4.0 - side * 6.5
 	if sand:
 		snow_home = spawn_pos + inland * 1.5 - side * 7.5
 	snow_home.y = 0.0
-	if deeds.has("sandcastle" if sand else "snowman"):
-		if sand:
-			_build_sandcastle()
-		else:
-			_build_snowman()
+	if deeds.has(what):
+		_build_thing(what)
 		return
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
 	pick.seed = hash("snowman")
@@ -1760,6 +1760,7 @@ func _place_snowman() -> void:
 				spot = spawn_pos + inland * pick.randf_range(9.0, 26.0) + side * pick.randf_range(-20.0, 20.0)
 				if island._is_free(spot, 1.6) and (sand or island._plain_ground(spot)) and Vector2(spot.x, spot.z).length() < island_radius - 3.0:
 					break
+				spot = spawn_pos + inland * (10.0 + float(k) * 4.0)  # if nowhere is free, a plain spot straight inland
 		spot.y = 0.0
 		var size: float = [0.75, 0.58, 0.42][k]
 		var ball: Node3D = Node3D.new()
@@ -1773,6 +1774,27 @@ func _place_snowman() -> void:
 				[U.ball(0.4, 10), Color(0.93, 0.82, 0.55), U.xf(Vector3(0, 0.6, 0), Vector3.ZERO, Vector3(1.0, 0.55, 1.0))],
 				[U.cyl_low(0.03, 0.03, 0.7, 6), Color(0.45, 0.3, 0.15), U.xf(Vector3(0.6, 0.35, 0.1), Vector3(0, 0, -14))],
 				[U.ball(0.12, 6), pail, U.xf(Vector3(0.53, 0.06, 0.1), Vector3.ZERO, Vector3(1.0, 0.5, 0.4))]]))
+		elif what == "scarecrow":
+			# a bundle of straw tied with a red band
+			var straw: Color = Color(0.93, 0.78, 0.3)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.34, 0.34, 1.2, 10), straw, U.xf(Vector3(0, 0.36, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.36, 0.36, 0.14, 10), Color(0.85, 0.2, 0.15), U.xf(Vector3(0, 0.36, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.3, 0.3, 1.0, 10), straw.darkened(0.1), U.xf(Vector3(0.1, 0.9, 0.05), Vector3(0, 30, 90))]]))
+		elif what == "gingerbread house":
+			# a slab of gingerbread with icing dots, propped up on its edge
+			var cake: Color = Color(0.62, 0.36, 0.16)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.75, 0.75, 0.16, 4), cake, U.xf(Vector3(0, 0.6, 0), Vector3(78, 0, 45))],
+				[U.ball(0.1, 6), Color(1, 1, 1), U.xf(Vector3(-0.25, 0.75, 0.14))],
+				[U.ball(0.1, 6), Color(1.0, 0.4, 0.6), U.xf(Vector3(0.25, 0.75, 0.14))],
+				[U.ball(0.1, 6), Color(1, 1, 1), U.xf(Vector3(0, 0.4, 0.2))]]))
+		elif what == "toy rocket":
+			# a big coloured toy block
+			var block: Color = [Color(0.9, 0.2, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15)][k]
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.62, 0.62, 0.88, 4), block, U.xf(Vector3(0, 0.44, 0), Vector3(0, 45 + 12 * k, 0))],
+				[U.ball(0.2, 8), Color(1, 1, 1), U.xf(Vector3(0, 0.9, 0), Vector3.ZERO, Vector3(1, 0.3, 1))]]))
 		else:
 			U.baked(ball, U.merge([
 				[U.ball(size, 12), Color(0.86, 0.93, 1.0), U.xf(Vector3(0, size * 0.85, 0))],
@@ -1843,19 +1865,94 @@ func _build_sandcastle() -> void:
 	U.baked(castle, U.merge(parts))
 
 
+func _build_thing(what: String) -> void:
+	if what == "sandcastle":
+		_build_sandcastle()
+	elif what == "snowman":
+		_build_snowman()
+	else:
+		var thing: Node3D = Node3D.new()
+		thing.position = snow_home
+		island.add_child(thing)
+		thing.look_at(Vector3(spawn_pos.x, 0, spawn_pos.z), Vector3.UP)
+		var parts: Array = []
+		if what == "scarecrow":
+			var straw: Color = Color(0.93, 0.78, 0.3)
+			var wood: Color = Color(0.4, 0.26, 0.14)
+			parts = [
+				[U.cyl_low(0.07, 0.07, 2.6, 6), wood, U.xf(Vector3(0, 1.3, 0))],
+				[U.cyl_low(0.06, 0.06, 2.4, 6), wood, U.xf(Vector3(0, 1.95, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.34, 0.45, 1.1, 10), Color(0.25, 0.45, 0.8), U.xf(Vector3(0, 1.6, 0))],
+				[U.cyl_low(0.16, 0.2, 0.9, 8), Color(0.25, 0.45, 0.8), U.xf(Vector3(-0.7, 1.95, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.2, 0.16, 0.9, 8), Color(0.25, 0.45, 0.8), U.xf(Vector3(0.7, 1.95, 0), Vector3(0, 0, 90))],
+				[U.ball(0.2, 8), straw, U.xf(Vector3(-1.2, 1.95, 0))],
+				[U.ball(0.2, 8), straw, U.xf(Vector3(1.2, 1.95, 0))],
+				[U.cyl_low(0.4, 0.5, 0.3, 10), straw, U.xf(Vector3(0, 0.95, 0))],
+				[U.ball(0.42, 12), Color(0.9, 0.8, 0.6), U.xf(Vector3(0, 2.55, 0))],
+				[U.ball(0.06, 6), Color(0.1, 0.1, 0.1), U.xf(Vector3(-0.15, 2.62, -0.38))],
+				[U.ball(0.06, 6), Color(0.1, 0.1, 0.1), U.xf(Vector3(0.15, 2.62, -0.38))],
+				[U.cyl_low(0.0, 0.06, 0.3, 6), Color(1.0, 0.5, 0.1), U.xf(Vector3(0, 2.52, -0.5), Vector3(-90, 0, 0))],
+				[U.cyl_low(0.75, 0.75, 0.05, 12), straw.darkened(0.1), U.xf(Vector3(0, 2.86, 0))],
+				[U.cyl_low(0.1, 0.4, 0.5, 10), straw.darkened(0.1), U.xf(Vector3(0, 3.1, 0))],
+				[U.cyl_low(0.41, 0.41, 0.1, 10), Color(0.85, 0.2, 0.15), U.xf(Vector3(0, 2.94, 0))]]
+		elif what == "gingerbread house":
+			var cake: Color = Color(0.62, 0.36, 0.16)
+			var icing: Color = Color(1.0, 0.98, 0.95)
+			parts = [
+				[U.cyl_low(1.7, 1.7, 1.7, 4), cake, U.xf(Vector3(0, 0.85, 0), Vector3(0, 45, 0))],
+				[U.cyl_low(0.0, 2.1, 1.5, 4), icing, U.xf(Vector3(0, 2.45, 0), Vector3(0, 45, 0))],
+				[U.cyl_low(1.76, 1.76, 0.12, 4), icing, U.xf(Vector3(0, 1.7, 0), Vector3(0, 45, 0))],
+				[U.cyl_low(0.33, 0.33, 0.06, 10), Color(0.85, 0.2, 0.3), U.xf(Vector3(0, 0.5, -1.22), Vector3(90, 0, 0), Vector3(1.0, 1.0, 2.0))],
+				[U.ball(0.07, 6), Color(1.0, 0.85, 0.2), U.xf(Vector3(0.2, 0.5, -1.28))],
+				[U.cyl_low(0.26, 0.26, 0.06, 10), Color(0.6, 0.85, 1.0), U.xf(Vector3(-0.75, 1.05, -1.22), Vector3(90, 0, 0))],
+				[U.cyl_low(0.26, 0.26, 0.06, 10), Color(0.6, 0.85, 1.0), U.xf(Vector3(0.75, 1.05, -1.22), Vector3(90, 0, 0))],
+				[U.cyl_low(0.2, 0.2, 0.9, 8), cake.darkened(0.15), U.xf(Vector3(0.7, 2.7, 0.3))],
+				[U.ball(0.26, 8), icing, U.xf(Vector3(0.7, 3.2, 0.3))]]
+			var sweets: Array = [Color(0.95, 0.25, 0.3), Color(0.3, 0.8, 0.4), Color(1.0, 0.8, 0.2), Color(0.5, 0.4, 0.95)]
+			for i in range(8):
+				var ang: float = float(i) * TAU / 8.0
+				parts.append([U.ball(0.17, 8), sweets[i % 4], U.xf(Vector3(cos(ang) * 1.25, 1.82, sin(ang) * 1.25))])
+			for i in range(4):
+				parts.append([U.ball(0.16, 8), sweets[(i + 1) % 4], U.xf(Vector3(-0.9 + float(i) * 0.6, 0.16, -1.3))])
+		else:
+			# the toy rocket, standing on its three blocks
+			var red: Color = Color(0.9, 0.2, 0.2)
+			var white: Color = Color(0.97, 0.97, 1.0)
+			parts = [
+				[U.cyl_low(0.62, 0.62, 0.88, 4), red, U.xf(Vector3(-0.75, 0.44, 0.4), Vector3(0, 45, 0))],
+				[U.cyl_low(0.62, 0.62, 0.88, 4), Color(0.2, 0.5, 0.95), U.xf(Vector3(0.75, 0.44, 0.4), Vector3(0, 45, 0))],
+				[U.cyl_low(0.62, 0.62, 0.88, 4), Color(1.0, 0.8, 0.15), U.xf(Vector3(0, 0.44, -0.6), Vector3(0, 45, 0))],
+				[U.cyl_low(0.6, 0.7, 2.4, 14), white, U.xf(Vector3(0, 2.3, 0))],
+				[U.cyl_low(0.61, 0.63, 0.35, 14), red, U.xf(Vector3(0, 2.9, 0))],
+				[U.cyl_low(0.0, 0.6, 1.1, 14), red, U.xf(Vector3(0, 4.05, 0))],
+				[U.ball(0.3, 10), Color(0.3, 0.7, 1.0), U.xf(Vector3(0, 2.3, -0.56), Vector3.ZERO, Vector3(1.0, 1.0, 0.4))],
+				[U.cyl_low(0.35, 0.35, 0.06, 12), Color(1.0, 0.8, 0.15), U.xf(Vector3(0, 2.3, -0.6), Vector3(90, 0, 0))],
+				[U.cyl_low(0.3, 0.5, 0.3, 12), Color(0.3, 0.3, 0.35), U.xf(Vector3(0, 1.0, 0))]]
+			for i in range(3):
+				var fa: float = float(i) * TAU / 3.0 + 0.5
+				parts.append([U.cyl_low(0.1, 0.5, 1.1, 4), red, U.xf(Vector3(cos(fa) * 0.85, 1.5, sin(fa) * 0.85), Vector3(0, -rad_to_deg(fa) + 45.0, 0), Vector3(1.0, 1.0, 0.25))])
+		U.baked(thing, U.merge(parts))
+
+
+func things_built() -> int:
+	var n: int = 0
+	for k in BUILDS:
+		if deeds.has(str(BUILDS[k][0])):
+			n += 1
+	return n
+
+
 func _update_snowman() -> void:
 	if snow_balls.is_empty() or (island_id == "cove" and tutorial_step < 8 and not OS.get_cmdline_user_args().has("--snowman")):
 		return
-	var sand: bool = island_id == "cove"
+	var what: String = str(BUILDS[island_id][0])
+	var piece: String = str(BUILDS[island_id][1])
 	for i in range(snow_balls.size() - 1, -1, -1):
 		var ball = snow_balls[i]
 		var gap: float = ball.global_position.distance_to(player.global_position)
 		if gap < 15.0 and not snow_hint:
 			snow_hint = true
-			if sand:
-				hud.message("A bucket of sand! Walk up to it to take it along. Three of them make a sandcastle.", 6.0)
-			else:
-				hud.message("A big snowball! Walk into it to roll it along. Three of them make a snowman.", 6.0)
+			hud.message("A " + piece + "! Walk up to it to take it along. Three of them make a " + what + ".", 6.0)
 		if gap < 1.9:
 			snow_got += 1
 			U.sparkle(self, ball.global_position + Vector3(0, 0.8, 0), Color(0.9, 0.95, 1.0))
@@ -1864,26 +1961,21 @@ func _update_snowman() -> void:
 			snow_balls.remove_at(i)
 			print("SNOWMAN ball ", snow_got)
 			if snow_balls.is_empty():
-				deeds["sandcastle" if sand else "snowman"] = 1
+				deeds[what] = 1
 				gold += 40
-				if sand:
-					_build_sandcastle()
-				else:
-					_build_snowman()
+				_build_thing(what)
 				U.sparkle(self, snow_home + Vector3(0, 2.0, 0), Color(1.0, 0.95, 0.7))
 				sfx.play("fanfare")
-				if sand:
-					hud.message("Max built a SANDCASTLE!  +40 gold. It will stand by the landing from now on.", 8.0)
+				if things_built() >= BUILDS.size():
+					gold += 150
+					hud.message("Max built a " + what.to_upper() + ", the last thing to build!  MASTER BUILDER: +190 gold.", 9.0)
 				else:
-					hud.message("Max built a SNOWMAN!  +40 gold. He will stand by the landing from now on.", 8.0)
-				print("SNOWMAN built gold ", gold)
-				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 5.5 + Vector3(0, 2.2, 0), snow_home + Vector3(0, 1.4, 0), 7.0)
+					hud.message("Max built a " + what.to_upper() + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
+				print("SNOWMAN built ", what, " gold ", gold)
+				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 7.0 + Vector3(0, 2.6, 0), snow_home + Vector3(0, 1.6, 0), 7.0)
 				save_game()
 			else:
-				if sand:
-					hud.message("Max took a bucket of sand!  " + str(snow_got) + " of 3 for the sandcastle. The others show on the round map.", 6.0)
-				else:
-					hud.message("Max rolled up a snowball!  " + str(snow_got) + " of 3 for the snowman. The others show on the round map.", 6.0)
+				hud.message("Max picked up a " + piece + "!  " + str(snow_got) + " of 3 for the " + what + ". The others show on the round map.", 6.0)
 
 
 # At night, shooting stars land on the island as star shards worth gold.
@@ -2526,10 +2618,8 @@ func _update_log() -> void:
 		text += "\nPrize hats won from bosses:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
-		if deeds.has("snowman"):
-			text += "Snowman built on Frostfang Isle\n"
-		if deeds.has("sandcastle"):
-			text += "Sandcastle built on Pup's Cove\n"
+		if things_built() > 0:
+			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + "\n"
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
