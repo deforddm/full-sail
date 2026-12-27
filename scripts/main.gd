@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.9"
+const VERSION = "21.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1991,7 +1991,7 @@ func _build_thing(what: String) -> void:
 			parts = [
 				[U.cyl_low(0.8, 1.3, 3.6, 12), wall, U.xf(Vector3(0, 1.8, 0))],
 				[U.cyl_low(0.0, 0.95, 1.1, 12), Color(0.8, 0.25, 0.2), U.xf(Vector3(0, 4.15, 0))],
-				[U.cyl_low(0.3, 0.3, 0.06, 10), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.55, -1.2), Vector3(90, 0, 0), Vector3(1.0, 1.0, 1.9))],
+				[U.cyl_low(0.3, 0.3, 0.3, 10), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.55, -1.2)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.9, 1.0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))],
 				[U.cyl_low(0.22, 0.22, 0.06, 10), Color(0.5, 0.75, 0.95), U.xf(Vector3(0, 2.2, -1.0), Vector3(90, 0, 0))],
 				[U.cyl_low(0.09, 0.09, 0.7, 8), Color(0.4, 0.26, 0.14), U.xf(Vector3(0, 3.3, -1.0), Vector3(90, 0, 0))]]
 			# the sails turn: they are a piece of their own
@@ -2002,7 +2002,8 @@ func _build_thing(what: String) -> void:
 			for i in range(4):
 				var turn: float = float(i) * 90.0
 				sails.append([U.cyl_low(0.04, 0.04, 2.6, 6), Color(0.4, 0.26, 0.14), U.xf(Vector3.ZERO, Vector3(0, 0, turn)) * U.xf(Vector3(0, 1.3, 0))])
-				sails.append([U.cyl_low(0.5, 0.5, 0.04, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3.ZERO, Vector3(0, 0, turn)) * U.xf(Vector3(0.36, 1.55, 0), Vector3(90, 0, 0), Vector3(0.7, 1.0, 2.3))])
+				# a flat board beside the arm: square it up first, then flatten it
+				sails.append([U.cyl_low(0.5, 0.5, 1.8, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3.ZERO, Vector3(0, 0, turn)) * U.xf(Vector3(0.4, 1.6, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.08)) * U.xf(Vector3.ZERO, Vector3(0, 45, 0))])
 			sails.append([U.ball(0.16, 8), Color(0.8, 0.25, 0.2), U.xf(Vector3.ZERO)])
 			U.baked(spin, U.merge(sails))
 			build_spin = spin
