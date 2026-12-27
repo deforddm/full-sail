@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.2"
+const VERSION = "21.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1875,6 +1875,11 @@ func _place_snowman() -> void:
 		snow_balls.append(ball)
 	if test:
 		print("SNOWMAN test balls ", snow_balls.size())
+	if not test and not show:
+		var where: String = ""
+		for b in snow_balls:
+			where += " (" + str(int(b.position.x)) + "," + str(int(b.position.z)) + ")"
+		print("BUILD ", what, " pieces at", where, " home (", int(snow_home.x), ",", int(snow_home.z), ") landing (", int(spawn_pos.x), ",", int(spawn_pos.z), ") radius ", int(island_radius))
 	if show:
 		var mid: Vector3 = spawn_pos + side * 11.2 + inland * 3.0
 		test_view("snowballs", mid - inland * 7.0 + Vector3(0, 2.4, 0), mid + Vector3(0, 0.5, 0), 7.0)

@@ -909,6 +909,7 @@ func chart_text() -> String:
 	var text: String = ""
 	var fwd: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, heading)
 	var suggested: bool = false
+	var locked: Array = []
 	var out_far: bool = Vector2(boat.position.x, boat.position.z).length() > WALL
 	for def in main.open_islands():
 		if def.has("far") != out_far:
@@ -927,11 +928,15 @@ func chart_text() -> String:
 				where = "to the right"
 			else:
 				where = "to the left"
-		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
 		if not main.can_land(def):
-			text += "  (bigger ship needed)"
+			# islands the ship cannot reach yet share one short line, so the chart stays easy to read
+			locked.append(str(def["name"]))
 			needs_ship = true
-		elif not suggested and str(def["id"]) != "cove" and main.found.get(def["id"], []).size() < def["treasures"].size():
+			continue
+		text += "\n" + str(def["name"]) + ": " + str(int(dist)) + " m " + where
+		if main.found.get(def["id"], []).size() >= def["treasures"].size():
+			text += "  (all found)"
+		if not suggested and str(def["id"]) != "cove" and main.found.get(def["id"], []).size() < def["treasures"].size():
 			# Points a new captain at the first island that still has treasure
 			suggested = true
 			text += "  <- a good next stop"
@@ -966,7 +971,7 @@ func chart_text() -> String:
 	if sunk != null and sunk.visible:
 		text += "\nGolden bubbles: " + _where(Vector2(sunk.position.x - boat.position.x, sunk.position.z - boat.position.z), fwd)
 	if needs_ship:
-		text += "\nBigger ships are for sale in the ship menu on any island."
+		text += "\n" + str(locked.size()) + (" island needs" if locked.size() == 1 else " islands need") + " a bigger ship, for sale in the ship menu" + ((": " + ", ".join(locked)) if locked.size() <= 3 else "")
 	return text
 
 

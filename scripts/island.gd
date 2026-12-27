@@ -284,7 +284,7 @@ func _sign(pos: Vector3, text: String) -> void:
 		sign_font = int(34.0 * 20.0 / float(longest))  # long lines shrink to stay on the board
 	var rows: int = text.split("\n").size()
 	if rows > 3:
-		sign_font = mini(sign_font, int(112.0 / float(rows)))  # tall texts shrink to stay between the rails
+		sign_font = mini(sign_font, int(104.0 / float(rows)))  # tall texts shrink to stay between the rails
 	# The words are painted on both sides, so a sign is never a blank board
 	for facing in [1.0, -1.0]:
 		var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08 * facing), sign_font, Color(1.0, 0.97, 0.88), false)
