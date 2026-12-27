@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.5"
+const VERSION = "21.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -104,6 +104,8 @@ var build_fly: Node3D = null  # the toy rocket, which can lift off
 var fly_time: float = -1.0
 var fly_rest: float = 0.0
 var fly_test: float = 0.0
+var build_scope: Node3D = null  # the telescope, which finds shooting stars at night
+var scope_told: bool = false
 var build_fire: Node3D = null  # the campfire, which mends hearts
 var fire_rest: float = 0.0
 var build_spin: Node3D = null  # the windmill sails
@@ -1744,6 +1746,8 @@ func _place_snowman() -> void:
 	build_spin = null
 	build_fly = null
 	build_fire = null
+	build_scope = null
+	scope_told = false
 	if island == null or not BUILDS.has(island_id):
 		return
 	var sand: bool = island_id == "cove"
@@ -1889,11 +1893,11 @@ func _place_snowman() -> void:
 				[U.ball(size * 0.4, 8), Color(0.74, 0.84, 0.97), U.xf(Vector3(size * 0.9, size * 0.3, 0.2))]]))
 		# a faint pillar of light, so a piece can be spotted over grass and rocks
 		var beam: MeshInstance3D = MeshInstance3D.new()
-		beam.mesh = U.cyl_low(0.12, 0.3, 7.0, 8)
+		beam.mesh = U.cyl_low(0.1, 0.22, 7.0, 8)
 		var beam_mat: StandardMaterial3D = StandardMaterial3D.new()
 		beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		beam_mat.albedo_color = Color(1.0, 0.95, 0.6, 0.22)
+		beam_mat.albedo_color = Color(1.0, 0.95, 0.6, 0.12)
 		beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		beam.material_override = beam_mat
 		beam.position = Vector3(0, 4.3, 0)
@@ -2203,6 +2207,8 @@ func _build_thing(what: String) -> void:
 			fly_time = -1.0
 		if what == "campfire":
 			build_fire = thing
+		if what == "telescope":
+			build_scope = thing
 		U.baked(thing, U.merge(parts))
 
 
@@ -2262,6 +2268,14 @@ func _update_snowman() -> void:
 				fly_rest = 4.0
 				sfx.play("thump")
 				print("ROCKET landed")
+	if build_scope != null and is_instance_valid(build_scope) and is_night:
+		# at night the telescope finds shooting stars much faster
+		if build_scope.global_position.distance_to(player.global_position) < 4.0:
+			star_wait = minf(star_wait, 2.5)
+			if not scope_told:
+				scope_told = true
+				hud.message("Max peeks through the telescope.  Shooting stars everywhere!", 4.0)
+				print("TELESCOPE stars")
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
 		# sitting by the campfire mends a heart every few seconds
 		if build_fire.global_position.distance_to(player.global_position) < 4.5:
