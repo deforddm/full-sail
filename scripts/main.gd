@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "20.8"
+const VERSION = "20.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -100,6 +100,7 @@ var fireworks_tick: float = 0.0
 var sail_color: int = 0
 var sail_emblem: int = 0
 var hat_style: int = 0
+var build_spin: Node3D = null  # the windmill sails
 var snow_balls: Array = []
 var snow_got: int = 0
 var snow_hint: bool = false
@@ -116,7 +117,7 @@ const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
-const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"]}
+const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"]}
 const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
@@ -1734,6 +1735,7 @@ func _place_snowman() -> void:
 	snow_balls = []
 	snow_got = 0
 	snow_hint = false
+	build_spin = null
 	if island == null or not BUILDS.has(island_id):
 		return
 	var sand: bool = island_id == "cove"
@@ -1803,6 +1805,27 @@ func _place_snowman() -> void:
 				[U.ball(0.1, 6), Color(1, 1, 1), U.xf(Vector3(-0.25, 0.75, 0.14))],
 				[U.ball(0.1, 6), Color(1.0, 0.4, 0.6), U.xf(Vector3(0.25, 0.75, 0.14))],
 				[U.ball(0.1, 6), Color(1, 1, 1), U.xf(Vector3(0, 0.4, 0.2))]]))
+		elif what == "totem pole":
+			# a carved log lying on its side, with a painted band
+			var bark: Color = Color(0.5, 0.32, 0.16)
+			var paint: Color = [Color(0.9, 0.25, 0.2), Color(0.2, 0.7, 0.65), Color(1.0, 0.8, 0.2)][k]
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.42, 0.42, 1.2, 10), bark, U.xf(Vector3(0, 0.42, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.44, 0.44, 0.3, 10), paint, U.xf(Vector3(0, 0.42, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.3, 0.3, 0.04, 10), Color(0.85, 0.7, 0.45), U.xf(Vector3(0.61, 0.42, 0), Vector3(0, 0, 90))]]))
+		elif what == "campfire":
+			# three short logs tied in a bundle
+			var log_c: Color = Color(0.45, 0.28, 0.14)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.17, 0.17, 1.0, 8), log_c, U.xf(Vector3(0, 0.17, -0.18), Vector3(0, 0, 90))],
+				[U.cyl_low(0.17, 0.17, 1.0, 8), log_c.lightened(0.1), U.xf(Vector3(0, 0.17, 0.18), Vector3(0, 0, 90))],
+				[U.cyl_low(0.17, 0.17, 1.0, 8), log_c.darkened(0.1), U.xf(Vector3(0, 0.47, 0), Vector3(0, 0, 90))],
+				[U.cyl_low(0.4, 0.4, 0.08, 8), Color(0.9, 0.8, 0.5), U.xf(Vector3(0, 0.3, 0), Vector3(0, 0, 90))]]))
+		elif what == "windmill":
+			# a white cloth sail on a wooden spar, stuck in the ground
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.05, 0.05, 1.9, 6), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.95, 0), Vector3(0, 0, 8))],
+				[U.cyl_low(0.5, 0.5, 0.04, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3(0.3, 1.15, 0), Vector3(90, 0, 8), Vector3(0.75, 1.0, 1.7))]]))
 		elif what == "toy rocket":
 			# a big coloured toy block
 			var block: Color = [Color(0.9, 0.2, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15)][k]
@@ -1928,6 +1951,61 @@ func _build_thing(what: String) -> void:
 				parts.append([U.ball(0.17, 8), sweets[i % 4], U.xf(Vector3(cos(ang) * 1.25, 1.82, sin(ang) * 1.25))])
 			for i in range(4):
 				parts.append([U.ball(0.16, 8), sweets[(i + 1) % 4], U.xf(Vector3(-0.9 + float(i) * 0.6, 0.16, -1.3))])
+		elif what == "totem pole":
+			var bark: Color = Color(0.5, 0.32, 0.16)
+			var paints: Array = [Color(0.9, 0.25, 0.2), Color(0.2, 0.7, 0.65), Color(1.0, 0.8, 0.2)]
+			for i in range(3):
+				var y: float = 0.6 + float(i) * 1.2
+				var face: Color = paints[i]
+				parts.append([U.cyl_low(0.55, 0.55, 1.2, 12), bark, U.xf(Vector3(0, y, 0))])
+				parts.append([U.cyl_low(0.57, 0.57, 0.16, 12), face, U.xf(Vector3(0, y + 0.5, 0))])
+				parts.append([U.ball(0.16, 8), Color(1, 1, 1), U.xf(Vector3(-0.22, y + 0.15, -0.5))])
+				parts.append([U.ball(0.16, 8), Color(1, 1, 1), U.xf(Vector3(0.22, y + 0.15, -0.5))])
+				parts.append([U.ball(0.08, 6), Color(0.08, 0.08, 0.1), U.xf(Vector3(-0.22, y + 0.15, -0.63))])
+				parts.append([U.ball(0.08, 6), Color(0.08, 0.08, 0.1), U.xf(Vector3(0.22, y + 0.15, -0.63))])
+				parts.append([U.cyl_low(0.0, 0.14, 0.4, 6), face, U.xf(Vector3(0, y - 0.05, -0.68), Vector3(-90, 0, 0))])
+				parts.append([U.cyl_low(0.2, 0.2, 0.06, 8), face.darkened(0.3), U.xf(Vector3(0, y - 0.32, -0.55), Vector3(90, 0, 0), Vector3(1.4, 1.0, 0.5))])
+			# wings on the top face
+			parts.append([U.cyl_low(0.5, 0.5, 0.08, 4), paints[0], U.xf(Vector3(-0.95, 3.1, 0), Vector3(90, 0, 0), Vector3(1.3, 1.0, 0.6))])
+			parts.append([U.cyl_low(0.5, 0.5, 0.08, 4), paints[0], U.xf(Vector3(0.95, 3.1, 0), Vector3(90, 0, 0), Vector3(1.3, 1.0, 0.6))])
+		elif what == "campfire":
+			var stone: Color = Color(0.5, 0.5, 0.53)
+			var log_c: Color = Color(0.4, 0.25, 0.12)
+			for i in range(8):
+				var ang: float = float(i) * TAU / 8.0
+				parts.append([U.ball(0.32, 8), stone.darkened(0.1 * float(i % 3)), U.xf(Vector3(cos(ang) * 1.1, 0.12, sin(ang) * 1.1), Vector3.ZERO, Vector3(1.0, 0.7, 1.0))])
+			for i in range(4):
+				parts.append([U.cyl_low(0.13, 0.13, 1.5, 8), log_c, U.xf(Vector3(0, 0.55, 0), Vector3(55, float(i) * 90.0 + 20.0, 0))])
+			parts.append([U.cyl_low(0.0, 0.5, 1.4, 8), Color(1.0, 0.45, 0.1), U.xf(Vector3(0, 0.9, 0)), 1.6])
+			parts.append([U.cyl_low(0.0, 0.3, 1.0, 8), Color(1.0, 0.85, 0.3), U.xf(Vector3(0, 0.75, 0)), 2.2])
+			# a log to sit on
+			parts.append([U.cyl_low(0.3, 0.3, 1.8, 10), log_c.lightened(0.1), U.xf(Vector3(0, 0.3, -2.1), Vector3(0, 0, 90))])
+			var glow: OmniLight3D = OmniLight3D.new()
+			glow.light_color = Color(1.0, 0.6, 0.25)
+			glow.light_energy = 1.6
+			glow.omni_range = 9.0
+			glow.position = Vector3(0, 1.2, 0)
+			thing.add_child(glow)
+		elif what == "windmill":
+			var wall: Color = Color(0.96, 0.94, 0.88)
+			parts = [
+				[U.cyl_low(0.8, 1.3, 3.6, 12), wall, U.xf(Vector3(0, 1.8, 0))],
+				[U.cyl_low(0.0, 0.95, 1.1, 12), Color(0.8, 0.25, 0.2), U.xf(Vector3(0, 4.15, 0))],
+				[U.cyl_low(0.3, 0.3, 0.06, 10), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.55, -1.2), Vector3(90, 0, 0), Vector3(1.0, 1.0, 1.9))],
+				[U.cyl_low(0.22, 0.22, 0.06, 10), Color(0.5, 0.75, 0.95), U.xf(Vector3(0, 2.2, -1.0), Vector3(90, 0, 0))],
+				[U.cyl_low(0.09, 0.09, 0.7, 8), Color(0.4, 0.26, 0.14), U.xf(Vector3(0, 3.3, -1.0), Vector3(90, 0, 0))]]
+			# the sails turn: they are a piece of their own
+			var spin: Node3D = Node3D.new()
+			spin.position = Vector3(0, 3.3, -1.35)
+			thing.add_child(spin)
+			var sails: Array = []
+			for i in range(4):
+				var turn: float = float(i) * 90.0
+				sails.append([U.cyl_low(0.04, 0.04, 2.6, 6), Color(0.4, 0.26, 0.14), U.xf(Vector3.ZERO, Vector3(0, 0, turn)) * U.xf(Vector3(0, 1.3, 0))])
+				sails.append([U.cyl_low(0.5, 0.5, 0.04, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3.ZERO, Vector3(0, 0, turn)) * U.xf(Vector3(0.36, 1.55, 0), Vector3(90, 0, 0), Vector3(0.7, 1.0, 2.3))])
+			sails.append([U.ball(0.16, 8), Color(0.8, 0.25, 0.2), U.xf(Vector3.ZERO)])
+			U.baked(spin, U.merge(sails))
+			build_spin = spin
 		else:
 			# the toy rocket, standing on its three blocks
 			var red: Color = Color(0.9, 0.2, 0.2)
@@ -1957,6 +2035,8 @@ func things_built() -> int:
 
 
 func _update_snowman() -> void:
+	if build_spin != null and is_instance_valid(build_spin):
+		build_spin.rotation.z += get_process_delta_time() * 0.9
 	if snow_balls.is_empty() or (island_id == "cove" and tutorial_step < 8 and not OS.get_cmdline_user_args().has("--snowman")):
 		return
 	var what: String = str(BUILDS[island_id][0])
