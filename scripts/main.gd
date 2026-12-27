@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "22.2"
+const VERSION = "22.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -110,6 +110,7 @@ var build_dragon: Node3D = null  # the dragon statue, which puffs sparks
 var dragon_told: bool = false
 var dragon_test: float = 0.0
 var dragon_puff: float = -1.0
+var build_arch: Node3D = null  # the seashell arch, lucky once a day
 var build_fire: Node3D = null  # the campfire, which mends hearts
 var fire_rest: float = 0.0
 var build_spin: Node3D = null  # the windmill sails
@@ -1751,6 +1752,7 @@ func _place_snowman() -> void:
 	build_fly = null
 	build_fire = null
 	build_scope = null
+	build_arch = null
 	scope_told = false
 	build_dragon = null
 	dragon_told = false
@@ -2216,6 +2218,8 @@ func _build_thing(what: String) -> void:
 			build_fire = thing
 		if what == "telescope":
 			build_scope = thing
+		if what == "seashell arch":
+			build_arch = thing
 		if what == "dragon statue":
 			build_dragon = thing
 		U.baked(thing, U.merge(parts))
@@ -2332,6 +2336,15 @@ func _update_snowman() -> void:
 			dragon_puff += step
 			if dragon_puff > 2.2:
 				dragon_puff = -1.0
+	if build_arch != null and is_instance_valid(build_arch) and int(deeds.get("arch_day", 0)) != day_number:
+		# walking under the seashell arch brings a little luck, once a day
+		if build_arch.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 1.6):
+			deeds["arch_day"] = day_number
+			gold += 15
+			sfx.play("chime")
+			U.sparkle(self, build_arch.global_position + Vector3(0, 2.2, 0), Color(0.7, 0.95, 1.0))
+			hud.message("Max walks under the seashell arch.  Lucky!  +15 gold", 4.0)
+			print("ARCH luck gold ", gold)
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
 		# sitting by the campfire mends a heart every few seconds
 		if build_fire.global_position.distance_to(player.global_position) < 4.5:
