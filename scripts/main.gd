@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "19.1"
+const VERSION = "19.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1572,7 +1572,7 @@ func prize_hats_won() -> int:
 func _update_shooting_star(delta: float) -> void:
 	if shooting_star != null:
 		star_life += delta
-		shooting_star.position += star_dir * 240.0 * delta
+		shooting_star.position += star_dir * 115.0 * delta
 		shooting_star.scale = Vector3.ONE * maxf(0.05, 1.0 - star_life / 1.4)
 		if star_life > 1.4:
 			shooting_star.queue_free()
@@ -1596,18 +1596,22 @@ func _update_shooting_star(delta: float) -> void:
 	star_dir = (side - Vector3(0, 0.35, 0)).normalized()
 	shooting_star = Node3D.new()
 	add_child(shooting_star)
-	shooting_star.global_position = cam.global_position + ahead * 380.0 + Vector3(0, rng.randf_range(150.0, 230.0), 0) - side * 150.0
+	# Low enough to be in view even when the camera looks down at Max, and near enough not to be lost in the haze
+	shooting_star.global_position = cam.global_position + ahead * 170.0 + Vector3(0, rng.randf_range(34.0, 58.0), 0) - side * 75.0
 	shooting_star.look_at(shooting_star.global_position + star_dir, Vector3.UP)
-	var white: StandardMaterial3D = U.mat(Color(1.0, 0.97, 0.8), 4.0, true)
+	var white: StandardMaterial3D = StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = Color(1.0, 0.97, 0.8)
+	white.disable_fog = true
 	var head: MeshInstance3D = MeshInstance3D.new()
-	head.mesh = U.ball(2.2, 8)
+	head.mesh = U.ball(1.1, 8)
 	head.material_override = white
 	shooting_star.add_child(head)
 	var tail: MeshInstance3D = MeshInstance3D.new()
-	tail.mesh = U.cyl_low(0.1, 1.6, 46.0, 6)
+	tail.mesh = U.cyl_low(0.8, 0.05, 24.0, 6)
 	tail.material_override = white
 	tail.rotation_degrees = Vector3(-90, 0, 0)
-	tail.position = Vector3(0, 0, 23.0)
+	tail.position = Vector3(0, 0, 12.0)
 	shooting_star.add_child(tail)
 	star_life = 0.0
 	stars_seen += 1
