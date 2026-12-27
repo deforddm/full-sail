@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "19.2"
+const VERSION = "19.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1229,6 +1229,8 @@ func _end_dash() -> void:
 		sfx.play("fanfare")
 	hud.message_now(line, 8.0)
 	print("DASH end got ", dash_got, " pay ", pay, " best ", _dash_best())
+	if dash_got > 0:
+		wish_event("dashrun")
 	save_game()
 
 
@@ -1400,6 +1402,7 @@ func _update_critters(delta: float) -> void:
 				sfx.play("squeak")
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold  (animal friends: " + str(int(deeds["friends"])) + ")", 4.0)
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
+				wish_event("pal")
 				if int(deeds["friends"]) == FRIENDS_FOR_HAT:
 					fireworks_left = maxf(fireworks_left, 6.0)
 					sfx.play("fanfare")
@@ -2980,6 +2983,10 @@ func wish_text() -> String:
 		if treasure_left >= 2:
 			kinds.append(["treasure", 2])
 			kinds.append(["treasure", 1])
+		if total_found() >= 10:
+			# seasoned captains also get wishes about the islands' animals and Coin Dash flags
+			kinds.append(["pal", 2])
+			kinds.append(["dashrun", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -3004,6 +3011,10 @@ func wish_text() -> String:
 			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
 		"treasure":
 			what = "bring " + str(wish["need"]) + (" treasure" if int(wish["need"]) == 1 else " treasures") + " to the ship"
+		"pal":
+			what = "make friends with " + str(wish["need"]) + (" shy animal" if int(wish["need"]) == 1 else " shy animals")
+		"dashrun":
+			what = "run a Coin Dash on any island"
 		"school":
 			what = "net " + str(wish["need"]) + (" school" if int(wish["need"]) == 1 else " schools") + " of fish"
 	var count: String = ""

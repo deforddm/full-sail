@@ -679,7 +679,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 	var rush: float = 1.0
-	if kind == "drake" and full_hp > 0 and hp < full_hp:
+	if kind == "drake" and full_hp > 0 and hp < full_hp and (hp > full_hp / 8 or wind >= 12.0):
 		# The Lava Drake rears back for a deep breath, then charges. The breath is Max's warning to get clear.
 		var before: float = wind
 		wind += delta
