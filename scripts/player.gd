@@ -32,6 +32,9 @@ var riding: bool = false
 var limbs: Array = []
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
+var lantern: OmniLight3D = null
+var lantern_glass: MeshInstance3D = null
+var lantern_told: bool = false
 var foot_mesh: CylinderMesh = null
 var foot_mat: StandardMaterial3D = null
 var foot_side: float = 1.0
@@ -207,6 +210,22 @@ func _build_model() -> void:
 	U.mesh(hard, U.sphere(1.0), yellow, Vector3(0, 0.14, 0)).scale = Vector3(0.38, 0.27, 0.38)
 	U.mesh(hard, U.cyl(0.47, 0.47, 0.04), yellow, Vector3(0, 0.1, -0.05))
 	U.mesh(hard, U.sphere(1.0), Color(1.0, 0.9, 0.35), Vector3(0, 0.33, 0)).scale = Vector3(0.07, 0.1, 0.3)
+	# A little lantern on Max's belt that glows warm when night falls
+	lantern = OmniLight3D.new()
+	lantern.light_color = Color(1.0, 0.82, 0.5)
+	lantern.omni_range = 10.0
+	lantern.omni_attenuation = 1.3
+	lantern.light_energy = 0.0
+	lantern.shadow_enabled = false
+	lantern.position = Vector3(0.35, 1.0, -0.2)
+	lantern.visible = false
+	model.add_child(lantern)
+	lantern_glass = U.mesh(model, U.sphere(0.07), Color(1.0, 0.85, 0.45), Vector3(0.33, 0.8, -0.12))
+	var lamp_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp_mat.albedo_color = Color(1.0, 0.88, 0.5)
+	lantern_glass.material_override = lamp_mat
+	lantern_glass.visible = false
 	set_hat(0)
 
 
@@ -405,6 +424,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			U.swing(limbs, 0.0, 0.0)
 
+	if lantern != null:
+		var dark: float = clampf((0.45 - main.daylight) * 4.0, 0.0, 1.0)
+		lantern.light_energy = dark * 1.4
+		lantern.visible = dark > 0.02
+		lantern_glass.visible = lantern.visible
+		if lantern.visible and not lantern_told:
+			lantern_told = true
+			print("LANTERN lit ", snappedf(lantern.light_energy, 0.01))
 	if invuln > 0.0:
 		invuln -= delta
 		model.visible = fmod(invuln, 0.2) < 0.1
