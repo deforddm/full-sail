@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "23.0"
+const VERSION = "23.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -157,7 +157,7 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5]}
+const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
@@ -1480,7 +1480,7 @@ func _update_critters(delta: float) -> void:
 				tip("shy", "shy animals run from Max. Stand still near one for a moment and it may come over to make friends.")
 		elif c[0].has_meta("squeaked") and away.length() > 9.0:
 			c[0].remove_meta("squeaked")
-		node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z), minf(1.0, 10.0 * delta))
+		node.rotation.y = lerp_angle(node.rotation.y, atan2(-to.x, -to.z) + (PI * 0.5 if str(c[5]) == "crab" else 0.0), minf(1.0, 10.0 * delta))
 		if str(c[5]) == "penguin":
 			# waddle from side to side; slide on the belly when in a hurry
 			node.rotation.z = sin(float(c[4])) * 0.16 * (0.0 if scared else 1.0)
@@ -1490,7 +1490,7 @@ func _update_critters(delta: float) -> void:
 			# lizards wriggle from side to side as they scuttle
 			node.rotation.y += sin(float(c[4]) * 2.2) * 0.25
 		elif str(c[5]) == "crab":
-			# crabs rock and bob as they scuttle
+			# crabs scuttle sideways, rocking and bobbing
 			node.rotation.z = sin(float(c[4]) * 2.6) * 0.12
 			node.position.y = absf(sin(float(c[4]) * 1.3)) * 0.04
 		elif str(c[5]) == "mouse":
