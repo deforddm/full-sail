@@ -2283,11 +2283,12 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 235
+const NEWS_ID: int = 244
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
-	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!"]
+	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
+	"NEW: some chests hide behind thorns, rocks, fire or water. Only the right deckhand can reach them!"]
 
 
 func _show_news() -> void:
