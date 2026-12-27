@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "21.3"
+const VERSION = "21.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1763,7 +1763,8 @@ func _place_snowman() -> void:
 		_build_thing(what)
 		return
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
-	pick.seed = hash("snowman")
+	pick.seed = hash("build " + island_id)
+	var taken: Array = []
 	var test: bool = OS.get_cmdline_user_args().has("--snowman")
 	var show: bool = OS.get_cmdline_user_args().has("--snowballs")
 	for k in range(3):
@@ -1771,13 +1772,21 @@ func _place_snowman() -> void:
 		if show:
 			spot = spawn_pos + side * (9.0 + float(k) * 2.2) + inland * 3.0
 		if not test and not show:
-			for i in range(60):
-				spot = spawn_pos + inland * pick.randf_range(9.0, 26.0) + side * pick.randf_range(-20.0, 20.0)
-				if island._is_free(spot, 1.6) and (sand or island._plain_ground(spot)) and Vector2(spot.x, spot.z).length() < island_radius - 3.0:
+			for i in range(120):
+				# anywhere on the island, well away from the landing and from each other, so finding all three is a little hunt
+				var ang: float = pick.randf_range(0.0, TAU)
+				var far: float = pick.randf_range(0.2, 0.7) * island_radius
+				spot = Vector3(cos(ang) * far, 0.0, sin(ang) * far)
+				var apart: bool = spot.distance_to(spawn_pos) > 13.0
+				for other in taken:
+					if spot.distance_to(other) < 12.0:
+						apart = false
+				if apart and island._is_free(spot, 1.6) and (sand or island._plain_ground(spot)):
 					island.reserved.append([spot, 1.5])
 					break
 				spot = spawn_pos + inland * (10.0 + float(k) * 4.0)  # if nowhere is free, a plain spot straight inland
 		spot.y = 0.0
+		taken.append(spot)
 		var size: float = [0.75, 0.58, 0.42][k]
 		var ball: Node3D = Node3D.new()
 		ball.position = spot
