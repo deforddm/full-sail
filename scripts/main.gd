@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "19.5"
+const VERSION = "19.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1400,7 +1400,7 @@ func _update_critters(delta: float) -> void:
 				deeds["friends"] = int(deeds.get("friends", 0)) + 1
 				gold += 5
 				U.sparkle(self, node.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.7))
-				sfx.play("squeak")
+				sfx.play("chime")
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
@@ -1438,7 +1438,7 @@ func _update_critters(delta: float) -> void:
 			critter_runs += 1
 			if not c[0].has_meta("squeaked"):
 				c[0].set_meta("squeaked", true)
-				sfx.play("squeak")
+				sfx.play("croak" if str(c[5]) == "frog" else "squeak")
 				tip("shy", "shy animals run from Max. Stand still near one for a moment and it may come over to make friends.")
 		elif c[0].has_meta("squeaked") and away.length() > 9.0:
 			c[0].remove_meta("squeaked")
@@ -1620,6 +1620,7 @@ func _update_shooting_star(delta: float) -> void:
 	star_life = 0.0
 	stars_seen += 1
 	gold += 1
+	sfx.play("chime")
 	tip("shootingstar", "a shooting star! Each one you are out at night for brings a lucky coin.")
 	print("SHOOTING star ", stars_seen)
 	test_shot("shooting_star_%d" % stars_seen, 0.45)

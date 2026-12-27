@@ -674,7 +674,7 @@ func _physics_process(delta: float) -> void:
 			wound_down = true
 			stun_timer = 3.5
 			main.hud.message_hold("The Tin Titan has wound down!  Send everyone in!", 3.5, 2.5)
-			main.sfx.play("tick")
+			main.sfx.play("clunk")
 			print("TINBOT wound down hp ", hp)
 			move_and_slide()
 			return
@@ -687,7 +687,7 @@ func _physics_process(delta: float) -> void:
 			wind = 9.0  # nobody is near enough to see it: save the breath for later
 		elif before < 12.0 and wind >= 12.0:
 			main.hud.message_hold("The Lava Drake takes a deep breath...  Get clear, it is about to charge!", 3.5, 2.5)
-			main.sfx.play("roar")
+			main.sfx.play("whoosh")
 			print("DRAKE breath hp ", hp)
 			main.test_shot("drake_breath", 0.9)
 		if wind >= 12.0 and wind < 13.8:

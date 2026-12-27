@@ -603,6 +603,45 @@ def extra():
     save("bell", one(tr.x[:int(1.4 * SR)], 0.8, 0.2))
 
 
+def critters():
+    """Sounds for the animals and the boss tricks."""
+    # Croak for a frog: two low rasping notes
+    parts = []
+    for f0, d in [(170.0, 0.16), (150.0, 0.22)]:
+        t = np.arange(int(d * SR)) / SR
+        buzz = np.sign(np.sin(2 * np.pi * 38 * t)) * 0.5 + 0.5
+        tone = np.sin(2 * np.pi * f0 * t) + 0.5 * np.sin(2 * np.pi * f0 * 2.02 * t) + 0.3 * np.sin(2 * np.pi * f0 * 3.1 * t)
+        parts.append(tone * buzz * np.sin(np.pi * t / d) ** 1.5)
+        parts.append(np.zeros(int(0.05 * SR)))
+    save("croak", one(lowpass(np.concatenate(parts), 1800), 0.7, 0.05))
+    # Chime for a new animal friend or a shooting star: three little bells going up
+    tr = Track(1.2)
+    for k, note in enumerate([84, 88, 91]):
+        tr.add(0.09 * k, bell(note, 0.7), 0.6)
+    save("chime", one(tr.x[:int(1.1 * SR)], 0.7, 0.2))
+    # Whoosh for the Lava Drake's deep breath: air rushing in, rising in pitch
+    d = 1.3
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    air = shape_noise(n, 300, 2600) * (0.25 + 0.75 * t / d) ** 2
+    hiss = shape_noise(n, 2600, 7000) * (t / d) ** 3 * 0.6
+    x = (air + hiss) * np.sin(np.pi * np.clip(t / d, 0, 1) ** 0.7)
+    save("whoosh", one(x, 0.75, 0.12))
+    # Clunk and unwinding spring for the Tin Titan running down
+    d = 0.9
+    t = np.arange(int(d * SR)) / SR
+    f = 620 * np.exp(-t * 2.4) + 70
+    spring = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t * 2.2) * 0.35
+    ticks = np.zeros_like(t)
+    for k in range(9):
+        at = int((0.05 + 0.085 * k * (1.0 + 0.09 * k)) * SR)
+        if at + 400 < len(ticks):
+            tt = np.arange(400) / SR
+            ticks[at:at + 400] += np.sin(2 * np.pi * (1500 - 90 * k) * tt) * np.exp(-tt * 180.0)
+    clunk = np.sin(2 * np.pi * 95 * t) * np.exp(-t * 16.0)
+    save("clunk", one(lowpass(spring, 2400) + ticks * 0.6 + clunk, 0.75, 0.08))
+
+
 def toybox():
     """Toybox Island and Lollipop Lagoon: a music box waltz in F, three beats to the bar."""
     t1 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
@@ -633,6 +672,8 @@ if __name__ == "__main__":
         effects()
     if "toys" in what:
         toys()
+    if "critters" in what:
+        critters()
     if "toybox" in what:
         toybox()
     if "lava" in what:
