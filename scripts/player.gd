@@ -32,6 +32,10 @@ var riding: bool = false
 var limbs: Array = []
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
+var foot_mesh: CylinderMesh = null
+var foot_mat: StandardMaterial3D = null
+var foot_side: float = 1.0
+var foot_count: int = 0
 
 
 func _ready() -> void:
@@ -384,6 +388,7 @@ func _physics_process(delta: float) -> void:
 			# A soft footstep each time a foot comes down
 			if floorf(anim_time * 10.0 / PI) != floorf(before * 10.0 / PI):
 				main.sfx.play("step", 0.12)
+				_footprint(dir)
 			# Little puffs of dust at Max's heels when he runs
 			if speed > WALK_SPEED * 1.2:
 				dust_timer -= delta
@@ -445,3 +450,36 @@ func respawn() -> void:
 	knock = Vector3.ZERO
 	velocity = Vector3.ZERO
 	global_position = main.spawn_pos
+
+
+func _footprint(dir: Vector3) -> void:
+	# a soft dark print where each foot comes down; it fades away after a few seconds
+	if foot_mesh == null:
+		foot_mesh = CylinderMesh.new()
+		foot_mesh.top_radius = 0.12
+		foot_mesh.bottom_radius = 0.12
+		foot_mesh.height = 0.01
+		foot_mesh.radial_segments = 10
+		foot_mesh.rings = 1
+		foot_mat = StandardMaterial3D.new()
+		foot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		foot_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		foot_mat.albedo_color = Color(0.12, 0.09, 0.06, 0.3)
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
+	var side: Vector3 = Vector3(-flat.z, 0.0, flat.x)
+	foot_side = -foot_side
+	var print_mesh: MeshInstance3D = MeshInstance3D.new()
+	print_mesh.mesh = foot_mesh
+	print_mesh.material_override = foot_mat
+	print_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(print_mesh)
+	print_mesh.global_position = global_position + side * 0.16 * foot_side + Vector3(0, 0.035, 0)
+	print_mesh.rotation.y = atan2(flat.x, flat.z)
+	print_mesh.scale = Vector3(0.8, 1.0, 1.5)
+	var fade: Tween = print_mesh.create_tween()
+	fade.tween_interval(3.0)
+	fade.tween_property(print_mesh, "transparency", 1.0, 4.0)
+	fade.tween_callback(print_mesh.queue_free)
+	foot_count += 1
+	if foot_count == 1 or foot_count == 40:
+		print("FOOTPRINT ", foot_count)
