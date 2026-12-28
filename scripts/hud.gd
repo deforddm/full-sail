@@ -666,7 +666,7 @@ func set_target_low(low: bool) -> void:
 # ---------------------------------------------------------------- messages
 
 # Messages that arrive on top of each other wait their turn, so none is missed.
-func message(text: String, seconds: float = 3.0) -> void:
+func message(text: String, seconds: float = 3.0, important: bool = false) -> void:
 	var shown: String = n(text)
 	if queue_messages and message_timer > 0.0:
 		if message_label.text == shown:
@@ -676,7 +676,8 @@ func message(text: String, seconds: float = 3.0) -> void:
 			for row in message_queue:
 				if row[0] == shown:
 					return
-			if message_queue.size() < 4:
+			# news that must not be lost, like a treasure coming aboard, may wait even in a full queue
+			if message_queue.size() < (8 if important else 4):
 				message_queue.append([shown, seconds])
 			# with the queue full an ordinary message is dropped: it must not wipe out the banner on screen
 			return
@@ -689,7 +690,7 @@ func message_now(text: String, seconds: float = 3.0) -> void:
 		# the banner it interrupts has not had its time yet: it comes back next, with what is left of its hold.
 		# With the queue full the last ordinary one makes room.
 		message_queue.push_front([message_label.text, maxf(2.5, message_timer), maxf(MESSAGE_MIN, message_min - message_age)])
-		if message_queue.size() > 4:
+		if message_queue.size() > 8:
 			message_queue.pop_back()
 	_show_message(n(text), seconds)
 

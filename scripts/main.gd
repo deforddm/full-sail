@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.8"
+const VERSION = "37.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4995,7 +4995,7 @@ func on_delivered(treasure) -> void:
 	save_game()
 	var new_rank: String = rank_name(total_found())
 	if new_rank != rank_name(total_found() - 1) and treasure.tname != "The First Captain's Crown":
-		hud.message("Treasure aboard: " + treasure.tname + "!  NEW RANK: " + new_rank.to_upper() + "!", 8.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  NEW RANK: " + new_rank.to_upper() + "!", 8.0, true)
 		return
 	if treasure.tname == "The First Captain's Crown":
 		fireworks_left = 25.0
@@ -5011,7 +5011,7 @@ func on_delivered(treasure) -> void:
 		save_game()
 		hud.message("ALL TREASURE FOUND on this island! Three cheers for Captain Max and Biscuit!  +50 gold bonus", 10.0)
 	else:
-		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold\n" + Data.lore(treasure.tname), 6.0)
+		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold\n" + Data.lore(treasure.tname), 6.0, true)
 
 
 # A gold number that floats up from where the gold was won and fades away.
