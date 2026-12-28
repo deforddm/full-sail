@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.3"
+const VERSION = "27.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -831,8 +831,17 @@ var last_save_at: float = -99.0
 var last_save_ms: int = 0
 
 
+var trick_test: float = 6.0
+
+
 func _process(delta: float) -> void:
 	water_time += delta
+	if mode == "island" and OS.get_cmdline_user_args().has("--tricks"):
+		# test hook: Max pets Biscuit every three seconds
+		trick_test -= delta
+		if trick_test <= 0.0:
+			trick_test = 3.0
+			pet_dog()
 	# test log: a frame that took far too long, and what the banner said at the time
 	hitch_clock += delta
 	if delta > 0.09 and hitch_clock > 3.0 and hitch_count < 30:
@@ -4331,8 +4340,13 @@ func pet_dog() -> bool:
 	pets += 1
 	U.sparkle(self, dog.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.5, 0.7))
 	sfx.play("bark")
-	var lines: Array = ["Biscuit wags his tail!", "Biscuit rolls over for a belly rub!", "Biscuit gives Max a big lick!", "Good boy, Biscuit!"]
+	var lines: Array = ["Biscuit jumps for joy!", "Biscuit spins round and round!", "Biscuit rolls over for a belly rub!", "Biscuit does a happy flip!"]
 	var text: String = lines[pets % lines.size()]
+	var show: String = ["jump", "spin", "roll", "jump"][pets % 4]
+	dog.do_trick(show)  # he really does it now
+	print("TRICK ", show, " pets ", pets)
+	if OS.get_cmdline_user_args().has("--tricks"):
+		test_shot("trick_" + show, 0.45)
 	if pet_cooldown <= 0.0 and dog.hp < dog.max_hp:
 		pet_cooldown = 20.0
 		dog.hp += 1

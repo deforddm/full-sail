@@ -41,6 +41,9 @@ var helper_index: int = 0
 const TALENTS: Array = ["Swift (teal coat): lands blows faster", "Tough (purple): takes five knocks before resting", "Strong (green): carries treasure faster",
 	"Lucky (yellow): shakes coins loose in a fight", "Brave (red): hits bosses twice as hard", "Swift (blue): lands blows faster"]
 var rest_timer: float = 0.0
+var trick: String = ""  # the trick Biscuit is showing off after a pat: spin, roll or jump
+var trick_time: float = 0.0
+const TRICK_SECS: float = 0.9
 var hero_dest: Vector3 = Vector3.INF  # set while this deckhand runs to a hazard chest
 
 
@@ -155,6 +158,33 @@ func _build_model() -> void:
 
 
 # Legs swing in diagonal pairs, like a real trot.
+func do_trick(which: String) -> void:
+	trick = which
+	trick_time = TRICK_SECS
+
+
+# Tricks are drawn on top of whatever else he is doing, after the usual walk has set his pose.
+func _process(delta: float) -> void:
+	if trick == "":
+		return
+	trick_time -= delta
+	var p: float = clampf(1.0 - trick_time / TRICK_SECS, 0.0, 1.0)
+	if trick_time <= 0.0:
+		trick = ""
+		model.rotation.y = 0.0
+		model.rotation.z = 0.0
+		return
+	if trick == "spin":
+		model.rotation.y = p * TAU * 2.0
+		model.position.y += sin(p * PI) * 0.25
+	elif trick == "roll":
+		model.rotation.z = p * TAU
+		model.position.y += sin(p * PI) * 0.45
+	else:
+		model.position.y += sin(p * PI) * 1.3
+		model.rotation.x = -sin(p * TAU) * 0.5
+
+
 func _trot(amount: float, rate: float) -> void:
 	if legs.size() < 4:
 		return
