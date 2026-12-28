@@ -439,7 +439,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.x = 0.0
 		_trot(0.0, 1.0)
 	# After three quiet seconds Biscuit sits down, like a real dog waiting for his captain.
-	if moving or state == "work" or state == "tired" or sniffing:
+	if moving or state != "follow":
 		still_time = 0.0
 	else:
 		still_time += get_physics_process_delta_time()
