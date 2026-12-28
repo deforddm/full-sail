@@ -564,7 +564,8 @@ void fragment() {
 	float rim = step(0.94, edge.x) + step(0.72, edge.y);
 	vec3 full = mix(vec3(0.9, 0.2, 0.15), vec3(0.3, 0.85, 0.3), smoothstep(0.25, 0.75, fill));
 	vec3 col = UV.x < fill ? full : vec3(0.16, 0.14, 0.2);
-	ALBEDO = rim > 0.0 ? vec3(0.05, 0.04, 0.08) : col;
+	// colours are written as they should look on screen
+	ALBEDO = pow(rim > 0.0 ? vec3(0.05, 0.04, 0.08) : col, vec3(2.2));
 }
 """
 
@@ -589,7 +590,8 @@ func _show_health() -> void:
 		health_bar.mesh = quad
 		health_bar.material_override = mat
 		health_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		health_bar.position = Vector3(0, zlabel.position.y - 0.45, 0)
+		# under the creature's "z z z" label: above the head of a small one, above the crown of a boss
+		health_bar.position = Vector3(0, 1.25 if big <= 1.6 else 1.7 * big - 0.6, 0)
 		add_child(health_bar)
 		if not main.has_meta("bar_said"):
 			main.set_meta("bar_said", true)
