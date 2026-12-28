@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.7"
+const VERSION = "33.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1684,15 +1684,44 @@ func _place_bouncers() -> void:
 		var cap_parts: Array = [[U.ball(1.0, 14), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(1.25, 0.5, 1.25))]]
 		if geyser:
 			# a puffy cloud of steam, not a spotted cap
-			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.75, 0.45, 0.75))]]
-			for k in range(5):
-				var pa: float = TAU * float(k) / 5.0
-				cap_parts.append([U.ball(0.42, 8), tone, U.xf(Vector3(cos(pa) * 0.6, 0.0, sin(pa) * 0.6), Vector3.ZERO, Vector3(1.0, 0.75, 1.0))])
+			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.62, 0.3, 0.62))]]
 		for k in range(6):
 			var sa: float = TAU * float(k) / 6.0
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
 		cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
 		U.baked(cap, U.merge(cap_parts))
+		if geyser:
+			# the low puff is see-through, and wisps of steam drift up out of it
+			for part in cap.get_children():
+				if part is GeometryInstance3D:
+					part.transparency = 0.5
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var steam: CPUParticles3D = CPUParticles3D.new()
+			var wisp: SphereMesh = SphereMesh.new()
+			wisp.radius = 0.22
+			wisp.height = 0.44
+			wisp.radial_segments = 8
+			wisp.rings = 4
+			steam.mesh = wisp
+			var steam_mat: StandardMaterial3D = StandardMaterial3D.new()
+			steam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			steam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			steam_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.3)
+			steam.material_override = steam_mat
+			steam.amount = 14
+			steam.lifetime = 1.8
+			steam.direction = Vector3(0, 1, 0)
+			steam.spread = 12.0
+			steam.gravity = Vector3(0, 0.6, 0)
+			steam.initial_velocity_min = 1.2
+			steam.initial_velocity_max = 2.0
+			steam.scale_amount_min = 0.5
+			steam.scale_amount_max = 1.3
+			steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			steam.emission_sphere_radius = 0.3
+			steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			steam.position = Vector3(0, 0.6, 0)
+			node.add_child(steam)
 		var coins: Array = []
 		for h in [3.0, 4.5, 6.0]:
 			var coin: Node3D = Node3D.new()
