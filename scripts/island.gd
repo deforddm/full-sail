@@ -334,7 +334,7 @@ func _process(_delta: float) -> void:
 	if fossil_node != null:
 		var dark: float = clampf((0.45 - main.daylight) / 0.3, 0.0, 1.0)
 		if dark > 0.0:
-			fossil_glow.albedo_color.a = dark * (0.42 + 0.1 * sin(now * 1.3))
+			fossil_glow.albedo_color.a = dark * (0.33 + 0.09 * sin(now * 1.3))
 			fossil_node.material_overlay = fossil_glow
 			if not fossil_told and dark >= 1.0:
 				fossil_told = true
@@ -559,7 +559,7 @@ func _scatter_scenery() -> void:
 		fossil_glow = StandardMaterial3D.new()
 		fossil_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		fossil_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		fossil_glow.albedo_color = Color(0.45, 1.0, 0.8, 0.0)
+		fossil_glow.albedo_color = Color(0.35, 1.0, 0.5, 0.0)
 		print("ISLAND fossils that glow at night, parts ", fossils.size())
 
 
