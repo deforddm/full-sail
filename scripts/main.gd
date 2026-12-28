@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "35.9"
+const VERSION = "36.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -130,14 +130,14 @@ var stars_seen: int = 0
 var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood", "eggshell cap"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
 # what each built thing gives once a day: [is it a snack, words]
 const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
 const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"]}
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex", 13: "eggs"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
@@ -1815,6 +1815,8 @@ func hat_owned(which: int) -> bool:
 	var boss: String = str(PRIZE_HATS[which])
 	if boss == "friends":
 		return int(deeds.get("friends", 0)) >= FRIENDS_FOR_HAT
+	if boss == "eggs":
+		return int(deeds.get("clutch", 0)) >= CLUTCHES_FOR_HAT
 	if boss == "builder":
 		return things_built() >= 14  # the hat was promised for 14 things, before Fossil Dunes came
 	if deeds.has("hat_" + boss):
@@ -1968,6 +1970,7 @@ func _update_bone() -> void:
 # Fossil Dunes: five speckled dinosaur eggs lie about the island each day, in new places every day.
 # Each one is worth a little; the whole clutch in one visit is worth a lot more.
 const EGG_TOTAL: int = 5
+const CLUTCHES_FOR_HAT: int = 3
 func _place_eggs() -> void:
 	eggs = []
 	eggs_got = 0
@@ -1993,7 +1996,8 @@ func _place_eggs() -> void:
 		if clear:
 			spots.append(spot)
 	if _arg("--eggs"):
-		# test hook: the eggs lie at Max's feet
+		# test hook: the eggs lie at Max's feet, and this clutch is the one that wins the hat
+		deeds["clutch"] = CLUTCHES_FOR_HAT - 1
 		spots = []
 		for i in range(EGG_TOTAL):
 			spots.append(spawn_pos + Vector3(cos(float(i) * 1.26), 0, sin(float(i) * 1.26)) * 1.2)
@@ -2015,7 +2019,7 @@ func _place_eggs() -> void:
 			[U.ball(1.0, 12), shell, U.xf(Vector3(0, 0.42, 0), Vector3(0, 0, 10), Vector3(0.3, 0.42, 0.3))]]
 		for d in range(7):
 			var a: float = float(d) * 0.9 + float(i)
-			var up: float = 0.24 + 0.34 * fmod(float(d) * 0.37, 1.0)
+			var up: float = 0.14 + 0.6 * fmod(float(d) * 0.37, 1.0)
 			var wide: float = 0.3 * sqrt(maxf(0.05, 1.0 - pow((up - 0.42) / 0.42, 2.0)))
 			parts.append([U.ball(0.06, 6), speck[i % speck.size()], U.xf(Vector3(cos(a) * wide, up, sin(a) * wide))])
 		U.baked(egg, U.merge(parts))
@@ -2046,7 +2050,14 @@ func _update_eggs() -> void:
 			deeds["eggs_day"] = day_number
 			deeds["clutch"] = int(deeds.get("clutch", 0)) + 1
 			sfx.play("fanfare")
-			hud.message_hold("All " + str(EGG_TOTAL) + " dinosaur eggs found!  +40 gold  Max tucks them back in their nests, safe and sound.", 7.0, 4.0)
+			var won: int = int(deeds["clutch"])
+			var more: String = "Max tucks them back in their nests, safe and sound."
+			if won == CLUTCHES_FOR_HAT:
+				more = "That is " + str(won) + " days of eggs: Max wins the EGGSHELL CAP!  ([J] in the ship menu)"
+				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
+			elif won < CLUTCHES_FOR_HAT:
+				more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days to win the eggshell cap (" + str(won) + " so far)."
+			hud.message_hold("All " + str(EGG_TOTAL) + " dinosaur eggs found!  +40 gold  " + more, 8.0, 5.0)
 			save_game()
 		elif eggs_got == 1:
 			hud.message_hold("A dinosaur egg!  +5 gold  " + str(EGG_TOTAL) + " lie about Fossil Dunes today. Find them all!", 5.0, 3.0)
@@ -3796,6 +3807,8 @@ func _update_log() -> void:
 		tally += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
 	if things_built() > 0:
 		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (14 win the builder's hard hat)" if things_built() < 14 else "") + "\n"
+	if int(deeds.get("clutch", 0)) > 0:
+		tally += "Days with every dinosaur egg found:  " + str(int(deeds["clutch"])) + ("   (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT else "") + "\n"
 	if tally != "":
 		text += "\n" + tally
 	text += "\nFame:  " + str(fame()) + " stars   (see the fame board on Pup's Cove)\n"
