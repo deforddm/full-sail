@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.6"
+const VERSION = "25.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1399,20 +1399,22 @@ func _place_critters() -> void:
 				parts.append([U.ball(1.0, 6), fur, U.xf(Vector3(0.07 * side, 0.72, -0.16), Vector3(-12, 0, 8.0 * side), Vector3(0.05, 0.2, 0.07))])
 				parts.append([U.ball(1.0, 6), Color(1.0, 0.7, 0.75), U.xf(Vector3(0.07 * side, 0.72, -0.19), Vector3(-12, 0, 8.0 * side), Vector3(0.025, 0.15, 0.04))])
 				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.1 * side, 0.5, -0.33))])
-		U.baked(node, U.merge(parts))
+		var body: MeshInstance3D = U.baked(node, U.merge(parts))
 		if critters.is_empty() and int(deeds.get("golden_day", 0)) != day_number:
 			# one animal a day wears a golden star: a lucky friend
 			var star: Node3D = Node3D.new()
 			star.name = "golden"
-			star.position = Vector3(0, 1.3, 0)
-			star.scale = Vector3.ONE * 0.65
+			star.position = Vector3(0, body.mesh.get_aabb().end.y + 0.32, 0)  # just above this kind of animal
+			star.scale = Vector3.ONE * 0.7
 			node.add_child(star)
 			U.baked(star, U.merge([
 				[U.ball(0.1, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 1.0],
 				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 1.0],
 				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 1.0],
 				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 1.0]]))
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 1.0],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, 0.2), Vector3(90, 0, 0)), 1.0],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, -0.2), Vector3(-90, 0, 0)), 1.0]]))
 			node.set_meta("golden", true)
 			print("CRITTER golden ", kind)
 		critters.append([node, node.position, node.position, pick.randf_range(0.5, 4.0), pick.randf_range(0.0, 6.0), kind])
@@ -1503,6 +1505,8 @@ func _update_critters(delta: float) -> void:
 		var to: Vector3 = c[2] - pos
 		to.y = 0.0
 		c[4] = float(c[4]) + delta * (14.0 if scared else 7.0)
+		if node.has_node("golden"):
+			node.get_node("golden").rotate_y(delta * 2.5)  # the star turns slowly
 		if to.length() < 0.3:
 			c[3] = float(c[3]) - delta
 			node.position.y = 0.0
