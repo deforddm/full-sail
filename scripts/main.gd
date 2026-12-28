@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.3"
+const VERSION = "37.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3587,7 +3587,10 @@ func _update_time(delta: float) -> void:
 	is_night = daylight < 0.35
 	if was_night != is_night and mode == "island":
 		sfx.play("night")
-		hud.message(_daybreak_text(), 5.0 if is_night else 7.0)
+		if is_night or total_found() < 10:
+			hud.message(_daybreak_text(), 5.0)
+		else:
+			hud.message_hold(_daybreak_text(), 8.0, 4.5)  # the morning news is long: give it time to be read
 		print("DAYBREAK day ", day_number, ": ", _daybreak_text())
 
 
