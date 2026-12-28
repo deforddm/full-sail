@@ -37,6 +37,11 @@ var turtle_centre: Vector3 = Vector3.ZERO
 var turtle_time: float = 0.0
 var turtle_dive: float = 0.0
 var turtle_chase: bool = false
+var longneck: Node3D = null  # Longneck, a gentle sea dinosaur of the Far Sea near the Fossil Dunes
+var longneck_centre: Vector3 = Vector3(507, 0, 441)
+var longneck_time: float = 0.0
+var longneck_dive: float = 0.0
+var longneck_chase: bool = false
 var lighthouse_beam: Node3D = null
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
@@ -128,6 +133,11 @@ func _ready() -> void:
 		boat.position = ghost_centre + Vector3(-10, 0, 75)
 		heading = 0.0
 		boat.rotation.y = heading
+	if OS.get_cmdline_user_args().has("--longneck") and longneck != null:
+		# test hook: start close to Longneck and sail along with him
+		longneck_chase = true
+		boat.position = longneck_centre + Vector3(-10, 0, 80)
+		print("LONGNECK test start at ", boat.position)
 	if OS.get_cmdline_user_args().has("--turtle") and turtle != null:
 		# test hook: start close to the turtle and sail along with him
 		turtle_chase = true
@@ -412,6 +422,30 @@ func _add_sea_life() -> void:
 		tparts.append([U.ball(0.3, 8), Color(1.0, 0.45, 0.6), U.xf(Vector3(-1.5, 2.0, -0.6))])
 		tparts.append([U.ball(0.3, 8), Color(1.0, 0.85, 0.3), U.xf(Vector3(1.4, 1.9, -1.6))])
 		U.baked(turtle, U.merge(tparts))
+	# Longneck: a gentle long-necked sea dinosaur who swims near the Fossil Dunes, out in the Far Sea
+	longneck = Node3D.new()
+	add_child(longneck)
+	var lhide: Color = Color(0.25, 0.62, 0.6)
+	var lbelly: Color = Color(0.85, 0.92, 0.75)
+	var lparts: Array = []
+	lparts.append([U.ball(1.0, 16), lhide, U.xf(Vector3(0, 0, 0), Vector3.ZERO, Vector3(3.2, 2.0, 5.2))])
+	lparts.append([U.ball(1.0, 12), lbelly, U.xf(Vector3(0, -0.6, -0.4), Vector3.ZERO, Vector3(2.7, 1.6, 4.4))])
+	for k in range(8):
+		# the neck rises in a curve out of the water, leaning forward
+		var nt: float = float(k) / 7.0
+		lparts.append([U.ball(1.0, 10), lhide, U.xf(Vector3(0, 1.0 + nt * 6.4, -4.2 - sin(nt * PI * 0.5) * 3.2), Vector3.ZERO, Vector3.ONE * (1.15 - nt * 0.5))])
+	lparts.append([U.ball(1.0, 12), lhide, U.xf(Vector3(0, 7.7, -8.3), Vector3.ZERO, Vector3(0.95, 0.75, 1.5))])
+	lparts.append([U.ball(1.0, 8), lbelly, U.xf(Vector3(0, 7.45, -8.6), Vector3.ZERO, Vector3(0.75, 0.45, 1.2))])
+	for side in [-1.0, 1.0]:
+		lparts.append([U.ball(0.24, 8), Color(1, 1, 1), U.xf(Vector3(0.7 * side, 8.0, -8.5))])
+		lparts.append([U.ball(0.13, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.84 * side, 8.02, -8.62))])
+		lparts.append([U.ball(0.07, 5), Color(0.1, 0.3, 0.3), U.xf(Vector3(0.25 * side, 7.85, -9.7))])
+		lparts.append([U.ball(1.0, 10), lhide.darkened(0.15), U.xf(Vector3(3.4 * side, -0.5, -2.6), Vector3(0, 30.0 * side, 0), Vector3(2.2, 0.3, 1.0))])
+		lparts.append([U.ball(1.0, 10), lhide.darkened(0.15), U.xf(Vector3(3.1 * side, -0.5, 2.8), Vector3(0, -35.0 * side, 0), Vector3(1.7, 0.28, 0.85))])
+	lparts.append([U.cyl_low(0.0, 1.3, 5.0, 8), lhide, U.xf(Vector3(0, 0.1, 6.6), Vector3(90, 0, 0))])
+	for spot in [Vector3(0.8, 1.8, -1.2), Vector3(-0.9, 1.75, 0.4), Vector3(0.5, 1.8, 1.8), Vector3(-0.3, 1.9, -2.6)]:
+		lparts.append([U.ball(1.0, 8), lhide.lightened(0.3), U.xf(spot, Vector3.ZERO, Vector3(0.6, 0.25, 0.6))])
+	U.baked(longneck, U.merge(lparts))
 	# The Ghost Ship: see-through and glowing, it sails a slow circle only at night
 	var gtries: int = 0
 	while ghost == null and gtries < 200:
@@ -549,6 +583,34 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 					main.wish_event("turtle")
 			else:
 				turtle_time = maxf(0.0, turtle_time - delta * 0.5)
+	# Longneck swims a slow circle near the Fossil Dunes; sail beside him and he fetches something from the deep
+	if longneck != null:
+		var lang: float = bob * 0.05
+		longneck.position = longneck_centre + Vector3(cos(lang), 0, sin(lang)) * 40.0
+		longneck.position.y = -0.7 + sin(bob * 0.7) * 0.15
+		longneck.rotation.y = -lang + PI
+		longneck.rotation.x = sin(bob * 0.5) * 0.03
+		var lgap: float = Vector2(longneck.position.x - ship_pos.x, longneck.position.z - ship_pos.z).length()
+		longneck_dive = move_toward(longneck_dive, 1.0 if lgap < 11.0 else 0.0, delta * 1.6)
+		longneck.position.y -= longneck_dive * 11.0
+		if int(main.deeds.get("longneck_day", 0)) != main.day_number:
+			if lgap < 30.0 and longneck_dive < 0.3:
+				if longneck_time == 0.0:
+					main.hud.message("A long neck rises from the waves! It is Longneck, a gentle sea dinosaur. Sail beside him for a little while!", 6.0)
+					print("LONGNECK noticed the ship, gap ", snappedf(lgap, 0.1))
+				longneck_time += delta
+				if longneck_time >= 8.0:
+					longneck_time = 0.0
+					main.deeds["longneck_day"] = main.day_number
+					main.deeds["longneck"] = int(main.deeds.get("longneck", 0)) + 1
+					main.gold += 60
+					main.sfx.play("whale")
+					main.sfx.play("coin")
+					U.sparkle(self, longneck.position + Vector3(0, 9.0, 0), Color(0.5, 1.0, 0.9))
+					main.hud.message("Longneck dips his head and comes up with a pearl from the deep!  +60 gold. He will bring another tomorrow.", 8.0)
+					print("LONGNECK gift gold ", main.gold, " visits ", main.deeds["longneck"])
+			else:
+				longneck_time = maxf(0.0, longneck_time - delta * 0.5)
 	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift
 	if whale != null:
 		var wang: float = bob * 0.12
@@ -736,6 +798,13 @@ func _physics_process(delta: float) -> void:
 			thrust = -0.35
 	speed_now = move_toward(speed_now, thrust * max_speed, 14.0 * delta)
 	heading += turn * 0.7 * delta
+	if longneck_chase and longneck != null:
+		var lout: Vector3 = longneck.position - longneck_centre
+		lout.y = 0.0
+		var ldiff: Vector3 = longneck_centre + lout.normalized() * 58.0 - boat.position
+		heading = atan2(-ldiff.x, -ldiff.z)
+		if ldiff.length() < 8.0:
+			speed_now = minf(speed_now, 2.5)
 	if turtle_chase and turtle != null:
 		# aim for a spot beside him, on the outside of his circle
 		var tout: Vector3 = turtle.position - turtle_centre
@@ -959,6 +1028,8 @@ func chart_text() -> String:
 		text += "\nOld Blue the whale: " + _where(Vector2(whale.position.x - boat.position.x, whale.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("whale_day", 0)) != main.day_number else "  (visited today)")
 	if turtle != null and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nMossback the turtle: " + _where(Vector2(turtle.position.x - boat.position.x, turtle.position.z - boat.position.z), fwd) + ("" if int(main.tips.get("turtle_day", 0)) != main.day_number else "  (visited today)")
+	if longneck != null and Vector2(boat.position.x, boat.position.z).length() >= WALL:
+		text += "\nLongneck the sea dinosaur: " + _where(Vector2(longneck.position.x - boat.position.x, longneck.position.z - boat.position.z), fwd) + ("" if int(main.deeds.get("longneck_day", 0)) != main.day_number else "  (visited today)")
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
 	if Vector2(boat.position.x, boat.position.z).length() < WALL:

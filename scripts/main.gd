@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.9"
+const VERSION = "34.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5080,7 +5080,7 @@ func _autoplay() -> void:
 		# At sea: just sail ahead for a little while, taking pictures, then stop
 		if shots and _arg("--uishots"):
 			await _ui_shots()
-		for step in range(18 if _arg("--turtle") else 8):
+		for step in range(18 if (_arg("--turtle") or _arg("--longneck")) else 8):
 			var w: InputEventKey = InputEventKey.new()
 			w.physical_keycode = KEY_W
 			w.keycode = KEY_W
