@@ -45,6 +45,7 @@ var wound_down: bool = false
 var flights: int = 0
 var aloft: bool = false  # the Bumble Queen buzzes up out of reach now and then
 var zlabel: Label3D
+static var mark_logged: bool = false
 var parts: Array = []  # model pieces, baked into one mesh so a creature is one draw
 
 
@@ -775,6 +776,16 @@ func _pick_victim():
 
 
 func _physics_process(delta: float) -> void:
+	if zlabel != null and zlabel.visible:
+		# the sleepy and dizzy marks shrink when the camera is close, so they never fill the screen
+		var eye: Camera3D = get_viewport().get_camera_3d()
+		if eye != null:
+			var near_by: float = eye.global_position.distance_to(zlabel.global_position)
+			var fit: float = clampf(near_by / 9.0, 0.3, 1.0)
+			zlabel.scale = Vector3.ONE * fit
+			if fit < 0.7 and not mark_logged:
+				mark_logged = true
+				print("MARK shrinks to ", snappedf(fit, 0.01), " at ", snappedf(near_by, 0.1), " m over ", kind)
 	if flash_left > 0.0:
 		flash_left -= delta
 		if flash_left <= 0.0:
