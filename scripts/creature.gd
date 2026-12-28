@@ -26,6 +26,7 @@ var spark_at: float = -9.0
 static var spark_mesh: SphereMesh
 static var spark_mat: StandardMaterial3D
 static var spark_logged: bool = false
+static var spark_count: int = 0
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
@@ -619,8 +620,8 @@ func _hit_spark() -> void:
 	spark_at = now
 	if spark_mesh == null:
 		spark_mesh = SphereMesh.new()
-		spark_mesh.radius = 0.07
-		spark_mesh.height = 0.14
+		spark_mesh.radius = 0.1
+		spark_mesh.height = 0.2
 		spark_mesh.radial_segments = 5
 		spark_mesh.rings = 2
 		spark_mat = StandardMaterial3D.new()
@@ -630,7 +631,7 @@ func _hit_spark() -> void:
 	p.mesh = spark_mesh
 	p.material_override = spark_mat
 	p.amount = 7
-	p.lifetime = 0.4
+	p.lifetime = 0.5
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.direction = Vector3(0, 1, 0)
@@ -644,9 +645,14 @@ func _hit_spark() -> void:
 	get_parent().add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
-	if not spark_logged:
+	spark_count += 1
+	if spark_count == 1 or spark_count % 25 == 0:
+		print("HIT spark ", spark_count, " over ", kind)
+	if big > 1.6 and not spark_logged and spark_count >= 10:
 		spark_logged = true
-		print("HIT spark over ", kind)
+		var to_max: Vector3 = main.player.global_position - global_position
+		to_max.y = 0.0
+		main.test_view("hit_spark", global_position + to_max.normalized() * (4.0 + 2.0 * big) + Vector3(0, 2.5, 0), global_position + Vector3(0, 0.6 * big, 0), 0.0)
 
 
 func take_hit(amount: int, attacker = null) -> void:
