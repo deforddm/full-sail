@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "29.2"
+const VERSION = "29.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1523,6 +1523,7 @@ func _update_critters(delta: float) -> void:
 				deeds["friends"] = int(deeds.get("friends", 0)) + 1
 				gold += 5
 				U.sparkle(self, node.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.7))
+				float_text(node.global_position + Vector3(0, 0.9, 0), "+5")
 				sfx.play("chime")
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
@@ -1536,6 +1537,7 @@ func _update_critters(delta: float) -> void:
 					U.sparkle(self, node.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.2))
 					hud.message_hold("The GOLDEN STAR " + str(c[5]) + " is Max's friend!  Lucky: +30 gold", 6.0, 4.0)
 					print("CRITTER golden friend ", c[5], " gold ", gold)
+					float_text(node.global_position + Vector3(0, 1.2, 0), "+30")
 					wish_event("goldstar")
 				# a first friend of each kind of animal counts toward the animal album
 				if not deeds.has("friend_" + str(c[5])):
@@ -2420,6 +2422,7 @@ var hazard_hero = null
 var hazard_run: float = 0.0
 var hazard_there: float = 0.0
 var hazard_age: float = 0.0
+var floats_shown: int = 0
 var arg_list: PackedStringArray = PackedStringArray()
 var arg_read: bool = false
 
@@ -2605,6 +2608,7 @@ func _open_hazard() -> void:
 	gold += 80
 	sfx.play("fanfare")
 	U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
+	float_text(hazard.global_position + Vector3(0, 1.6, 0), "+80")
 	hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
 	print("HAZARD opened ", row[0], " gold ", gold, " after ", snappedf(hazard_run, 0.1), " s")
 	for h in helpers:
@@ -4619,8 +4623,28 @@ func on_delivered(treasure) -> void:
 		hud.message("Treasure aboard: " + treasure.tname + "!  +" + str(worth) + " gold\n" + Data.lore(treasure.tname), 6.0)
 
 
+# A gold number that floats up from where the gold was won and fades away.
+func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)) -> void:
+	if mode != "island" or island == null:
+		return
+	var tag: Label3D = U.label3d(island, text, at, 72, color)
+	tag.no_depth_test = true
+	tag.outline_modulate = Color(0.25, 0.14, 0.02)
+	var rise: Tween = tag.create_tween()
+	rise.set_parallel(true)
+	rise.tween_property(tag, "position:y", at.y + 1.9, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rise.tween_property(tag, "modulate:a", 0.0, 0.5).set_delay(0.8)
+	rise.tween_property(tag, "outline_modulate:a", 0.0, 0.5).set_delay(0.8)
+	rise.chain().tween_callback(tag.queue_free)
+	floats_shown += 1
+	if floats_shown <= 3:
+		print("FLOAT ", text, " at ", at.snapped(Vector3(0.1, 0.1, 0.1)))
+
+
 func on_creature_defeated(creature) -> void:
 	dog.hit_recent = 0.0
+	var won_at: Vector3 = creature.global_position + Vector3(0, 1.4 * maxf(1.0, creature.big * 0.7), 0)
+	float_text(won_at, "+30" if creature.kind == "goldbug" else ("+100" if creature.big > 1.6 else "+3"))
 	defeated += 1
 	gold += 3
 	defeated_total += 1
