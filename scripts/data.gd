@@ -377,9 +377,9 @@ static func islands() -> Array:
 			"creatures": [
 				["thorn", Vector3(-10, 0, 33)], ["storm", Vector3(28, 0, 22)], ["thorn", Vector3(35, 0, 4)],
 				["ember", Vector3(7, 0, -4)], ["thorn", Vector3(-24, 0, -20)], ["storm", Vector3(28, 0, -26)],
-				["thorn", Vector3(-8, 0, -42)], ["thorn", Vector3(8, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
+				["thorn", Vector3(-8, 0, -42)], ["rex", Vector3(2, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
 			],
-			"signs": [[Vector3(7, 0, 43), "FOSSIL DUNES\nGiants walked here\nlong, long ago.\nBring 5 deckhands for\nthe great skull."]],
+			"signs": [[Vector3(7, 0, 43), "FOSSIL DUNES\nOld Thunderjaw guards\nthe great skull.\nJump when he stomps!\nBring 5 deckhands."]],
 			"stone_rings": [Vector3(-34, 0, 9)],
 			"recruits": [],
 		},

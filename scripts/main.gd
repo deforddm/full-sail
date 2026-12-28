@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.7"
+const VERSION = "32.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2397,7 +2397,7 @@ const NEWS: Array = [
 	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
 	"NEW: six HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks and mud. Each needs the right deckhand!",
 	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
-	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and a skull only 5 deckhands can lift!"]
+	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!"]
 
 
 func _show_news() -> void:
@@ -4341,6 +4341,8 @@ func guardian_of(target):
 		want = "gummy"
 	elif target.tname == "The Toymaker's Master Key":
 		want = "tinbot"
+	elif target.tname == "The Great Thunder Lizard Skull":
+		want = "rex"
 	if want == "":
 		return null
 	for n in get_tree().get_nodes_in_group("targetable"):
@@ -4759,7 +4761,7 @@ func on_creature_defeated(creature) -> void:
 # ---------------------------------------------------------------- autoplay test
 
 # Test hook --zoo (with --start=<island>, windowed): lines every creature up in the air in front of
-# a camera, saves zoo_1.png and zoo_2.png to user://shots, and quits.
+# a camera, saves zoo_1.png to zoo_4.png to user://shots, and quits.
 func _zoo() -> void:
 	await get_tree().create_timer(1.0).timeout
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
@@ -4768,7 +4770,7 @@ func _zoo() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"], ["queen", "drake", "gummy", "tinbot"]]
+	var rows: Array = [["crab", "gloom", "thorn", "ember", "frost", "wisp", "goldbug", "storm"], ["boss", "alpha", "stormking", "starboss"], ["queen", "drake", "gummy", "tinbot"], ["rex"]]
 	for r in range(rows.size()):
 		var made: Array = []
 		var gap: float = 2.7 if r == 0 else 7.5
@@ -4783,8 +4785,8 @@ func _zoo() -> void:
 			c.set_physics_process(false)
 			made.append(c)
 		var back: float = 16.0 if r == 0 else 24.0
-		cam.global_position = Vector3(0, 41.2 + float(r) * 2.0, -back)
-		cam.look_at(Vector3(0, 40.8 + float(r) * 1.5, 0))
+		cam.global_position = Vector3(0, 41.2 + float(mini(r, 2)) * 2.0, -back if r < 3 else -11.0)
+		cam.look_at(Vector3(0, 40.8 + float(mini(r, 2)) * 1.5, 0))
 		cam.current = true
 		await get_tree().create_timer(0.8).timeout
 		get_viewport().get_texture().get_image().save_png("user://shots/zoo_" + str(r + 1) + ".png")

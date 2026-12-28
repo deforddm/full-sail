@@ -43,6 +43,7 @@ var big: float = 1.0  # resting model scale
 var wind: float = 0.0  # the Tin Titan runs down every so often and has to stop
 var wound_down: bool = false
 var flights: int = 0
+var stomps: int = 0  # Old Thunderjaw stomps now and then
 var aloft: bool = false  # the Bumble Queen buzzes up out of reach now and then
 var zlabel: Label3D
 static var mark_logged: bool = false
@@ -178,6 +179,16 @@ func _ready() -> void:
 		_build_tinbot()
 		big = 2.5
 		model.scale = Vector3(2.5, 2.5, 2.5)
+	elif kind == "rex":
+		# Old Thunderjaw of the Fossil Dunes: the last great thunder lizard, guarding the giant skull
+		hp = 125
+		speed = 6.4
+		damage = 2
+		hit_range = 3.2
+		stop_range = 2.5
+		_build_rex()
+		big = 2.4
+		model.scale = Vector3(2.4, 2.4, 2.4)
 	elif kind == "starboss":
 		# The Star Guardian of Starfall Atoll: a giant golden wisp
 		hp = 90
@@ -361,6 +372,65 @@ func _build_tinbot() -> void:
 	_p(U.cyl_low(0.2, 0.2, 0.05, 12), gold, Vector3(0.17, 0.95, 0.58), Vector3(90, 0, 0), Vector3.ONE, 0.4)
 
 
+# A ring of dust races out over the ground from Old Thunderjaw's foot.
+func _stomp_ring() -> void:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = 0.82
+	torus.outer_radius = 1.0
+	torus.rings = 28
+	torus.ring_segments = 6
+	ring.mesh = torus
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.88, 0.66, 0.8)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	ring.global_position = global_position + Vector3(0, 0.25, 0)
+	ring.scale = Vector3(1.0, 0.5, 1.0)
+	var tw: Tween = ring.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(12.0, 0.5, 12.0), 0.55)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.55)
+	tw.chain().tween_callback(ring.queue_free)
+
+
+func _build_rex() -> void:
+	var hide: Color = Color(0.36, 0.56, 0.24)
+	var belly: Color = Color(0.86, 0.8, 0.5)
+	var dark: Color = Color(0.2, 0.34, 0.16)
+	var tooth: Color = Color(1.0, 0.98, 0.9)
+	# Upright body on two big legs, heavy tail behind (toward +z), big head in front (toward -z)
+	_p(U.sphere(0.5), hide, Vector3(0, 0.95, 0.05), Vector3(-25, 0, 0), Vector3(0.9, 1.15, 1.25))
+	_p(U.sphere(0.4), belly, Vector3(0, 0.88, -0.2), Vector3(-25, 0, 0), Vector3(0.75, 1.05, 0.9))
+	_p(U.cyl_low(0.07, 0.32, 1.1, 8), hide, Vector3(0, 0.78, 0.95), Vector3(-80, 0, 0))
+	# Neck and head with a long jaw
+	_p(U.sphere(0.3), hide, Vector3(0, 1.45, -0.35), Vector3.ZERO, Vector3(0.85, 1.1, 0.9))
+	_p(U.sphere(0.34), hide, Vector3(0, 1.75, -0.62), Vector3.ZERO, Vector3(0.85, 0.75, 1.25))
+	_p(U.sphere(0.24), hide, Vector3(0, 1.72, -1.0), Vector3.ZERO, Vector3(0.85, 0.6, 1.1))
+	_p(U.sphere(0.24), belly, Vector3(0, 1.52, -0.88), Vector3(12, 0, 0), Vector3(0.78, 0.4, 1.3))
+	_eyes(Vector3(0, 1.9, -0.72), 0.2, 0.085, Color(1.0, 0.75, 0.1), 0.0, 1.0)
+	for side in [-1.0, 1.0]:
+		# angry brow ridges, nostrils, teeth
+		_p(U.sphere(0.1), dark, Vector3(0.2 * side, 1.99, -0.7), Vector3(0, 0, 25.0 * side), Vector3(1.2, 0.45, 1.0))
+		_p(U.sphere(0.03), dark, Vector3(0.08 * side, 1.8, -1.24))
+		for k in range(4):
+			_p(U.cyl_low(0.0, 0.035, 0.11, 5), tooth, Vector3(0.15 * side, 1.6, -0.74 - 0.13 * float(k)), Vector3(180, 0, 0))
+		# tiny arms, big legs with clawed feet
+		_p(U.cyl_low(0.04, 0.06, 0.3, 6), hide, Vector3(0.3 * side, 1.12, -0.45), Vector3(60, 0, 0))
+		_p(U.sphere(0.24), hide, Vector3(0.36 * side, 0.62, 0.1), Vector3.ZERO, Vector3(0.75, 1.3, 1.0))
+		_p(U.cyl_low(0.1, 0.13, 0.45, 7), hide, Vector3(0.36 * side, 0.26, 0.02))
+		_p(U.sphere(0.17), hide, Vector3(0.36 * side, 0.08, -0.12), Vector3.ZERO, Vector3(1.0, 0.5, 1.5))
+		for k in range(3):
+			_p(U.cyl_low(0.0, 0.035, 0.12, 5), tooth, Vector3(0.36 * side + 0.09 * float(k - 1), 0.05, -0.38), Vector3(-90, 0, 0))
+	# A row of dark plates down the back and tail
+	for k in range(6):
+		var t: float = float(k) / 5.0
+		_p(U.cyl_low(0.0, 0.09 - 0.04 * t, 0.2 - 0.08 * t, 4), dark, Vector3(0, 1.5 - 0.62 * t, 0.12 + 1.25 * t), Vector3(-25.0 - 40.0 * t, 0, 0), Vector3(0.5, 1.0, 1.0))
+
+
 func _build_gummy() -> void:
 	var jelly: Color = Color(0.95, 0.2, 0.3)
 	var shine: Color = Color(1.0, 0.55, 0.6)
@@ -511,6 +581,8 @@ func display_name() -> String:
 		return "Gummy Cub"
 	if kind == "tinbot":
 		return "the Tin Titan"
+	if kind == "rex":
+		return "Old Thunderjaw"
 	if kind == "drake":
 		return "the Lava Drake"
 	if kind == "wisp":
@@ -521,7 +593,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "gumcub" or kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot":
+	if kind == "gumcub" or kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot" or kind == "rex":
 		return true
 	return main.is_night
 
@@ -913,6 +985,54 @@ func _physics_process(delta: float) -> void:
 			rush = 1.9
 		if wind >= 15.0:
 			wind = 0.0
+	if kind == "rex" and full_hp > 0 and hp < full_hp:
+		# Old Thunderjaw lifts a foot and stomps: a ring of dust knocks Max over unless he is in the air.
+		var pre: float = wind
+		wind += delta
+		if pre < 12.0 and wind >= 12.0 and global_position.distance_to(main.player.global_position) > 28.0:
+			wind = 9.0  # nobody is near enough to see it: save the stomp for later
+		elif pre < 12.0 and wind >= 12.0:
+			main.hud.message_hold("Old Thunderjaw lifts a giant foot...  JUMP (Space) when he stomps!", 3.5, 2.5)
+			main.sfx.play("roar")
+			print("REX lifts a foot hp ", hp)
+			main.test_shot("rex_stomp", 0.9)
+		if wind >= 12.0 and wind < 14.0:
+			model.rotation.x = lerpf(model.rotation.x, 0.3, minf(1.0, 5.0 * delta))
+			model.position.y = lerpf(model.position.y, 0.5, minf(1.0, 3.0 * delta))
+			zlabel.text = "STOMP in 2..." if wind < 13.0 else "STOMP in 1..."
+			zlabel.modulate = Color(1.0, 0.6, 0.15)
+			zlabel.outline_modulate = Color(0.1, 0.1, 0.15)
+			zlabel.outline_size = 28
+			zlabel.position.y = 1.7 * big
+			zlabel.no_depth_test = true
+			zlabel.visible = true
+			if pre < 13.6 and wind >= 13.6 and main._arg("--autoplay") and stomps % 2 == 1:
+				main.player.velocity.y = 9.0  # the test captain jumps every other stomp
+			move_and_slide()
+			return
+		if pre < 14.0 and wind >= 14.0:
+			wind = 0.0
+			stomps += 1
+			model.rotation.x = 0.0
+			model.position.y = 0.0
+			_calm_label()
+			main.sfx.play("thump")
+			_stomp_ring()
+			var gap: float = global_position.distance_to(main.player.global_position)
+			if gap > 12.0:
+				print("REX stomp ", stomps, " missed, Max ", snappedf(gap, 0.1), " m away")
+			elif main.player.is_on_floor():
+				main.player.take_hit(1, global_position, display_name())
+				print("REX stomp ", stomps, " caught Max on the ground")
+			else:
+				main.gold += 5
+				main.float_text(main.player.global_position + Vector3(0, 2.3, 0), "Nice jump!  +5", Color(0.5, 1.0, 0.5))
+				main.sfx.play("chime")
+				print("REX stomp ", stomps, " jumped over, gold ", main.gold)
+			stun_timer = 2.2
+			main.hud.message_swap("He is off balance!  Send everyone in!", 2.5, 2.0)
+			move_and_slide()
+			return
 	var awake: bool = is_awake()
 	zlabel.visible = not awake
 	if rest_timer > 0.0 and awake:
