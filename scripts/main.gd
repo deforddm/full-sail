@@ -338,6 +338,8 @@ func _ready() -> void:
 			time_of_day = NIGHT_START + 0.06
 		if args.has("--dawn"):
 			time_of_day = 0.985  # test hook: the last of the night, so morning comes within half a minute
+		if args.has("--dusk"):
+			time_of_day = NIGHT_START - 0.06  # test hook: late afternoon, so night falls after about half a minute of play
 		if args.has("--autoplay"):
 			_autoplay()
 	elif start_at == "new":
@@ -359,6 +361,8 @@ func _ready() -> void:
 			time_of_day = NIGHT_START + 0.06
 		if args.has("--dawn"):
 			time_of_day = 0.985  # test hook: the last of the night, so morning comes within half a minute
+		if args.has("--dusk"):
+			time_of_day = NIGHT_START - 0.06  # test hook: late afternoon, so night falls after about half a minute of play
 		if args.has("--rainbow"):
 			_start_rainbow()
 		if args.has("--zoo"):
