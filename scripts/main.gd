@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "35.2"
+const VERSION = "35.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -564,7 +564,7 @@ func _update_look(delta: float) -> void:
 	gull_time += delta
 	for i in range(gulls.size()):
 		var bird: Node3D = gulls[i]
-		bird.visible = daylight > 0.35 and rain_amount < 0.5
+		bird.visible = daylight > 0.35 and rain_amount < 0.5 and not (mode == "island" and island_id == "dino")
 		if not bird.visible:
 			continue
 		var f: float = float(i)
@@ -5276,7 +5276,7 @@ func _selftest() -> void:
 	hud.message_now("ouch", 2.0)
 	var back: Array = hud.message_queue[0] if hud.message_queue.size() > 0 else ["", 0.0, 0.0]
 	hud.message_queue.clear()
-	hud.message_hold("done", 6.0, 5.0)
+	hud.message_swap("done", 6.0, 5.0)
 	hud.message_age = 5.5
 	hud.message_now("ouch again", 2.0)
 	print("SELFTEST banner cut short returns ", back[0] == "big", " hold left ", back[2], " finished one stays away ", hud.message_queue.size() == 0)
