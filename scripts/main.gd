@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.1"
+const VERSION = "32.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4642,14 +4642,9 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 	var tag: Label3D = U.label3d(island, text, at, 72, color)
 	tag.no_depth_test = true
 	tag.outline_modulate = Color(0.25, 0.14, 0.02)
-	# Words that pop up right in front of the camera would fill the screen, so they shrink with nearness
-	var eye: Camera3D = get_viewport().get_camera_3d()
-	if eye != null:
-		var near_by: float = eye.global_position.distance_to(at)
-		if near_by < 7.0:
-			tag.scale = Vector3.ONE * clampf(near_by / 7.0, 0.2, 1.0)
-			if floats_shown < 40:
-				print("FLOAT near the camera, ", snappedf(near_by, 0.1), " m, scale ", snappedf(tag.scale.x, 0.01), " text ", text)
+	# The words keep one size on screen however near or far they pop up (close ones used to fill the screen)
+	tag.fixed_size = true
+	tag.pixel_size = 0.0012
 	var rise: Tween = tag.create_tween()
 	rise.set_parallel(true)
 	rise.tween_property(tag, "position:y", at.y + 1.9, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -4732,6 +4727,13 @@ func on_creature_defeated(creature) -> void:
 		fireworks_left = maxf(fireworks_left, 10.0)
 		sfx.play("fanfare")
 		_victory_party()
+		# fight banners still waiting in line are out of date once the boss is beaten
+		var still_good: Array = []
+		for row in hud.message_queue:
+			var words: String = str(row[0])
+			if not words.contains("Send everyone in") and not words.contains("Half way there") and not words.contains("out of reach") and not words.contains("deep breath") and not words.begins_with("Ouch!"):
+				still_good.append(row)
+		hud.message_queue = still_good
 		for k in PRIZE_HATS:
 			if str(PRIZE_HATS[k]) == creature.kind and not hat_owned(int(k)):
 				deeds["hat_" + creature.kind] = 1
