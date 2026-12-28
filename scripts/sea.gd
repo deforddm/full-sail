@@ -609,7 +609,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 					U.sparkle(self, longneck.position + Vector3(0, 9.0, 0), Color(0.5, 1.0, 0.9))
 					main.hud.message("Longneck dips his head and comes up with a pearl from the deep!  +60 gold. He will bring another tomorrow.", 8.0)
 					main.wish_event("longneck")
-					main.test_view("longneck_gift", ship_pos + Vector3(0, 9, 0) + (ship_pos - longneck.position).normalized() * 10.0, longneck.position + Vector3(0, 6, 0), 0.3)
+					main.test_view("longneck_gift", longneck.position + Vector3(0, 8, 0) + (longneck.position - ship_pos).normalized().rotated(Vector3.UP, 1.2) * 22.0, longneck.position + Vector3(0, 6, 0), 0.3)
 					print("LONGNECK gift gold ", main.gold, " visits ", main.deeds["longneck"])
 			else:
 				longneck_time = maxf(0.0, longneck_time - delta * 0.5)
@@ -1034,7 +1034,7 @@ func chart_text() -> String:
 		text += "\nLongneck the sea dinosaur: " + _where(Vector2(longneck.position.x - boat.position.x, longneck.position.z - boat.position.z), fwd) + ("" if int(main.deeds.get("longneck_day", 0)) != main.day_number else "  (visited today)")
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
-	if Vector2(boat.position.x, boat.position.z).length() < WALL:
+	if Vector2(boat.position.x, boat.position.z).length() < WALL or str(main.wish.get("kind", "")) == "longneck":
 		text += "\n" + main.wish_text()
 	var near_school: Node3D = null
 	for s in schools:
