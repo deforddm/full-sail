@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.4"
+const VERSION = "32.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -162,11 +162,11 @@ var critter_walk: float = 0.0  # how far the little animals have walked, for the
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
 const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab"]
-const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
+const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["lizard", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
-const BONE_TOTAL: int = 14
+const BONE_TOTAL: int = 15
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
 var autosave_timer: float = 0.0
@@ -2380,19 +2380,21 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 267
+const NEWS_ID: int = 325
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
 	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
 	"NEW: six HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks and mud. Each needs the right deckhand!",
-	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!"]
+	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
+	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and a skull only 5 deckhands can lift!"]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
-	var first: int = NEWS.size() - 1 if int(deeds.get("news", 0)) >= 248 else (NEWS.size() - 2 if int(deeds.get("news", 0)) >= 244 else 0)  # seen the older lines already
+	var seen: int = int(deeds.get("news", 0))
+	var first: int = NEWS.size() - 1 if seen >= 267 else (NEWS.size() - 2 if seen >= 248 else (NEWS.size() - 3 if seen >= 244 else 0))  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
@@ -3541,7 +3543,7 @@ func _update_log() -> void:
 			if int(deeds[dk]) >= DASH_COINS:
 				dash_medals += 1
 	if dash_tried:
-		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 14" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
+		text += "\nCoin Dash gold medals:  " + str(dash_medals) + " of 15" + ("    best on this island: " + str(_dash_best()) + " of " + str(DASH_COINS) if mode == "island" else "") + "\n"
 	if deckhands > 0:
 		var gifts: Array = ["teal Swift", "purple Tough", "green Strong", "yellow Lucky", "red Brave", "blue Swift"]
 		text += "\nDeckhand talents:  " + ", ".join(PackedStringArray(gifts.slice(0, mini(deckhands, 6)))) + "\n"

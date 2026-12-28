@@ -684,6 +684,13 @@ func _scatter_decor() -> void:
 				_mushroom(pos, size * 4.0, Color(0.9, 0.25, 0.2) if pick < 0.15 else Color(0.95, 0.6, 0.15), 0.0)
 			else:
 				_flower(pos, size * 4.5, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
+		elif id == "dino":
+			if pick < 0.35:
+				_rib_cage(pos, size * 1.5, pick)
+			elif pick < 0.7:
+				_big_bone(pos, size * 1.3, pick)
+			else:
+				_cactus(pos, size * 1.4)
 		elif id == "toy":
 			if pick < 0.5:
 				_toy_blocks(pos, size, pick)
@@ -704,6 +711,48 @@ func _scatter_decor() -> void:
 
 
 # Toybox Island: stacks of building blocks, striped balls and spinning tops.
+# Fossil Dunes: the ribs of some giant beast stand out of the sand.
+func _rib_cage(pos: Vector3, size: float, pick: float) -> void:
+	var bone: Color = Color(0.96, 0.93, 0.82)
+	var turn: float = pick * 500.0
+	var along: Vector3 = Vector3(sin(deg_to_rad(turn)), 0, cos(deg_to_rad(turn)))
+	var across: Vector3 = Vector3(along.z, 0, -along.x)
+	for k in range(4):
+		var tall: float = size * (1.5 - 0.22 * absf(float(k) - 1.5))
+		var mid: Vector3 = pos + along * (float(k) - 1.5) * 0.55 * size
+		for side in [-1.0, 1.0]:
+			# each rib leans in over the middle, thick at the sand and thin at the tip
+			decor.append([U.cyl_low(0.035 * size, 0.08 * size, tall, 6), bone, U.xf(mid + across * side * 0.42 * size + Vector3(0, tall * 0.46, 0), Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, side * 24.0))])
+	# the backbone lies half buried along the middle
+	for k in range(5):
+		decor.append([U.ball(0.13 * size, 7), bone.darkened(0.06), U.xf(pos + along * (float(k) - 2.0) * 0.48 * size + Vector3(0, 0.05 * size, 0))])
+
+
+func _big_bone(pos: Vector3, size: float, pick: float) -> void:
+	var bone: Color = Color(0.97, 0.94, 0.84)
+	var turn: float = pick * 700.0
+	var along: Vector3 = Vector3(sin(deg_to_rad(turn)), 0, cos(deg_to_rad(turn)))
+	var across: Vector3 = Vector3(along.z, 0, -along.x)
+	var half: float = 0.6 * size
+	decor.append([U.cyl_low(0.09 * size, 0.09 * size, half * 2.0, 8), bone, U.xf(pos + Vector3(0, 0.12 * size, 0), Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
+	for end in [-1.0, 1.0]:
+		for side in [-1.0, 1.0]:
+			decor.append([U.ball(0.14 * size, 8), bone, U.xf(pos + along * end * half + across * side * 0.1 * size + Vector3(0, 0.13 * size, 0))])
+
+
+func _cactus(pos: Vector3, size: float) -> void:
+	var green: Color = Color(0.3, 0.58, 0.3)
+	decor.append([U.cyl_low(0.14 * size, 0.16 * size, 1.1 * size, 8), green, U.xf(pos + Vector3(0, 0.55 * size, 0))])
+	decor.append([U.ball(0.14 * size, 8), green, U.xf(pos + Vector3(0, 1.1 * size, 0))])
+	for side in [-1.0, 1.0]:
+		var reach: float = 0.34 * size
+		var up: float = (0.5 if side < 0.0 else 0.68) * size
+		decor.append([U.cyl_low(0.08 * size, 0.08 * size, reach, 6), green, U.xf(pos + Vector3(side * reach * 0.5, up, 0), Vector3(0, 0, 90))])
+		decor.append([U.cyl_low(0.075 * size, 0.08 * size, 0.36 * size, 6), green, U.xf(pos + Vector3(side * reach, up + 0.16 * size, 0))])
+		decor.append([U.ball(0.075 * size, 6), green, U.xf(pos + Vector3(side * reach, up + 0.34 * size, 0))])
+	decor.append([U.ball(0.07 * size, 6), Color(1.0, 0.45, 0.6), U.xf(pos + Vector3(0, 1.24 * size, 0))])
+
+
 func _toy_blocks(pos: Vector3, size: float, pick: float) -> void:
 	var tones: Array = [Color(0.95, 0.25, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15), Color(0.25, 0.75, 0.35)]
 	var edge: float = 0.5 * size

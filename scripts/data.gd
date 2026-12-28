@@ -358,6 +358,31 @@ static func islands() -> Array:
 			"stone_rings": [Vector3(-35, 0, 8)],
 			"recruits": [],
 		},
+		{
+			# Fossil Dunes: a sandy island of giant bones in the fourth corner of the Far Sea
+			"id": "dino", "name": "Fossil Dunes", "sea_pos": Vector2(620, 540), "radius": 64.0,
+			"locked": false, "ship": 3, "far": true, "seed": 6565, "trees": 9, "rocks": 34, "bushes": 30, "shells": 40,
+			"sand": Color(0.93, 0.78, 0.5), "grass": Color(0.72, 0.68, 0.36), "leaf": Color(0.45, 0.6, 0.25),
+			"treasures": [
+				["Thunder Lizard Tooth", Vector3(-12, 0, 36), "none", false, Color(0.98, 0.95, 0.85)],
+				["Amber Dragonfly", Vector3(26, 0, 25), "mound", false, Color(1.0, 0.65, 0.1)],
+				["Fossil Fern Fan", Vector3(-34, 0, 9), "none", true, Color(0.5, 0.8, 0.4)],
+				["Giant Egg of Stone", Vector3(37, 0, 1), "boulder", false, Color(0.85, 0.8, 0.7)],
+				["Tar Pit Pearl", Vector3(5, 0, -7), "none", false, Color(0.25, 0.22, 0.3)],
+				["Raptor Claw Whistle", Vector3(-26, 0, -23), "mound", false, Color(0.9, 0.85, 0.6)],
+				["Sabre Cat's Golden Fang", Vector3(30, 0, -29), "none", false, Color(1.0, 0.82, 0.2)],
+				["The Great Thunder Lizard Skull", Vector3(0, 0, -50), "none", false, Color(0.97, 0.94, 0.82), 5],
+				["Tiny Dino Footprint", Vector3(-42, 0, -11), "mound", false, Color(0.7, 0.5, 0.3), 0, "bottle"],
+			],
+			"creatures": [
+				["thorn", Vector3(-10, 0, 33)], ["storm", Vector3(28, 0, 22)], ["thorn", Vector3(35, 0, 4)],
+				["ember", Vector3(7, 0, -4)], ["thorn", Vector3(-24, 0, -20)], ["storm", Vector3(28, 0, -26)],
+				["thorn", Vector3(-8, 0, -42)], ["thorn", Vector3(8, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
+			],
+			"signs": [[Vector3(7, 0, 43), "FOSSIL DUNES\nGiants walked here\nlong, long ago.\nBring 5 deckhands for\nthe great skull."]],
+			"stone_rings": [Vector3(-34, 0, 9)],
+			"recruits": [],
+		},
 	]
 
 
@@ -452,6 +477,15 @@ static func lore(treasure_name: String) -> String:
 		"Kite of the Four Winds": "It flies even when there is no wind at all.",
 		"The Toymaker's Master Key": "It winds up every toy in the world.",
 		"Teddy Bear's Pocket Watch": "Always stopped at a quarter past cuddle.",
+		"Thunder Lizard Tooth": "As long as Max's arm, and still sharp.",
+		"Amber Dragonfly": "It has been waiting in honey-gold for a very long time.",
+		"Fossil Fern Fan": "A leaf turned to stone, but it still makes a breeze.",
+		"Giant Egg of Stone": "Nobody dares to sit on it, just in case.",
+		"Tar Pit Pearl": "Black as night, and it took ages to clean.",
+		"Raptor Claw Whistle": "Blow it and every lizard on the island looks up.",
+		"Sabre Cat's Golden Fang": "The cat was huge. So was its toothache.",
+		"The Great Thunder Lizard Skull": "Biscuit thinks it is the best bone in the whole world.",
+		"Tiny Dino Footprint": "The smallest step of a very big family.",
 		"Chocolate Coin Chest": "Real gold outside, real chocolate inside.",
 		"Peppermint Compass": "The needle always points to dessert.",
 		"Sugarplum Night Lamp": "It glows brightest at bedtime.",
