@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.7"
+const VERSION = "24.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2283,23 +2283,24 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 244
+const NEWS_ID: int = 248
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
 	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
-	"NEW: some chests hide behind thorns, rocks, fire or water. Only the right deckhand can reach them!"]
+	"NEW: six HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks and mud. Each needs the right deckhand!"]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
+	var first: int = NEWS.size() - 1 if int(deeds.get("news", 0)) >= 244 else 0  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not OS.get_cmdline_user_args().has("--news"):
 		return  # a brand new captain is still learning the ropes
 	print("NEWS shown ", NEWS.size())
-	for i in range(NEWS.size()):
-		await get_tree().create_timer(3.0 if i == 0 else 7.5).timeout
+	for i in range(first, NEWS.size()):
+		await get_tree().create_timer(3.0 if i == first else 7.5).timeout
 		# wait for a quiet moment, so no other message pushes the news away unread
 		var waited: float = 0.0
 		while waited < 40.0 and (hud.message_timer > 0.0 or boss_near > 0.0):
@@ -2318,7 +2319,9 @@ const HAZARDS: Dictionary = {
 	"jungle": ["thorn hedge", 1, "TOUGH deckhand (purple coat)", "pushes straight through the thorns"],
 	"frost": ["rock pile", 2, "STRONG deckhand (green coat)", "heaves the rocks aside"],
 	"ember": ["ring of fire", 4, "BRAVE deckhand (red coat)", "stamps the flames out"],
-	"shoals": ["deep rock pool", 5, "SWIMMER (blue coat)", "dives in and hauls the chest up"]}
+	"shoals": ["deep rock pool", 5, "SWIMMER (blue coat)", "dives in and hauls the chest up"],
+	"thunder": ["crackling spark fence", 0, "SWIFT deckhand (teal coat)", "darts between the sparks"],
+	"marsh": ["sticky mud bog", 3, "LUCKY deckhand (yellow coat)", "finds the one dry path across the mud"]}
 var hazard: Node3D = null
 var hazard_hint: float = 0.0
 var hazard_age: float = 0.0
@@ -2397,6 +2400,34 @@ func _place_hazard() -> void:
 		glow.light_energy = 2.0
 		glow.position = Vector3(0, 1.4, 0)
 		hazard.add_child(glow)
+	elif what == "crackling spark fence":
+		for k in range(8):
+			var za: float = float(k) * TAU / 8.0
+			var zat: Vector3 = Vector3(cos(za), 0, sin(za)) * 1.9
+			parts.append([U.cyl_low(0.09, 0.13, 1.7, 6), Color(0.45, 0.47, 0.52), U.xf(zat + Vector3(0, 0.85, 0))])
+			parts.append([U.ball(0.2, 8), Color(1.0, 0.95, 0.4), U.xf(zat + Vector3(0, 1.8, 0)), 2.5])
+			# a zigzag of sparks to the next post
+			for z in range(3):
+				var zt: float = (float(z) + 0.5) / 3.0
+				var mid: Vector3 = Vector3(cos(za + TAU / 8.0 * zt), 0, sin(za + TAU / 8.0 * zt)) * 1.9
+				parts.append([U.ball(0.11, 6), Color(0.7, 0.9, 1.0), U.xf(mid + Vector3(0, 1.35 + (0.3 if z % 2 == 0 else -0.25), 0)), 3.0])
+		var zap: OmniLight3D = OmniLight3D.new()
+		zap.light_color = Color(0.75, 0.9, 1.0)
+		zap.omni_range = 8.0
+		zap.light_energy = 1.6
+		zap.position = Vector3(0, 1.6, 0)
+		hazard.add_child(zap)
+	elif what == "sticky mud bog":
+		parts.append([U.cyl_low(2.5, 3.5, 0.62, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
+		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.31, 0))])
+		for k in range(9):
+			var ma: float = float(k) * 2.4
+			var md: float = 0.9 + 0.45 * float(k % 3)
+			parts.append([U.ball(1.0, 8), Color(0.4, 0.27, 0.15), U.xf(Vector3(cos(ma) * md, 0.3, sin(ma) * md), Vector3.ZERO, Vector3(0.22, 0.14, 0.22) * (1.0 + 0.3 * float(k % 2)))])
+		for row in range(4):
+			var stuck: Transform3D = parts[row][2]
+			stuck.origin.y += 0.2
+			parts[row][2] = stuck
 	else:
 		parts.append([U.cyl_low(2.3, 2.5, 1.3, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
 		parts.append([U.cyl_low(1.5, 1.5, 0.07, 16), Color(0.08, 0.25, 0.5), U.xf(Vector3(0, 0.63, 0))])
