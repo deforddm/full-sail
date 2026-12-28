@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.3"
+const VERSION = "25.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1400,6 +1400,20 @@ func _place_critters() -> void:
 				parts.append([U.ball(1.0, 6), Color(1.0, 0.7, 0.75), U.xf(Vector3(0.07 * side, 0.72, -0.19), Vector3(-12, 0, 8.0 * side), Vector3(0.025, 0.15, 0.04))])
 				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.1 * side, 0.5, -0.33))])
 		U.baked(node, U.merge(parts))
+		if critters.is_empty() and int(deeds.get("golden_day", 0)) != day_number:
+			# one animal a day wears a golden star: a lucky friend
+			var star: Node3D = Node3D.new()
+			star.name = "golden"
+			star.position = Vector3(0, 1.15, 0)
+			node.add_child(star)
+			U.baked(star, U.merge([
+				[U.ball(0.16, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 2.5],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 2.5],
+				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 2.5],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 2.5],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 2.5]]))
+			node.set_meta("golden", true)
+			print("CRITTER golden ", kind)
 		critters.append([node, node.position, node.position, pick.randf_range(0.5, 4.0), pick.randf_range(0.0, 6.0), kind])
 	print("CRITTERS ", critters.size(), " ", kind, " near ", centre.snapped(Vector3(0.1, 0.1, 0.1)))
 
@@ -1453,6 +1467,15 @@ func _update_critters(delta: float) -> void:
 				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
+				if node.has_meta("golden"):
+					node.remove_meta("golden")
+					deeds["golden_day"] = day_number
+					deeds["golden"] = int(deeds.get("golden", 0)) + 1
+					gold += 30
+					sfx.play("sparkle")
+					U.sparkle(self, node.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.2))
+					hud.message_hold("The GOLDEN STAR " + str(c[5]) + " is Max's friend!  Lucky: +30 gold", 6.0, 4.0)
+					print("CRITTER golden friend ", c[5], " gold ", gold)
 				# a first friend of each kind of animal counts toward the animal album
 				if not deeds.has("friend_" + str(c[5])):
 					deeds["friend_" + str(c[5])] = 1
