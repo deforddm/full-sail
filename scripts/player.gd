@@ -487,6 +487,8 @@ func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 	invuln = 7.0 if main.gentle else 3.5
 	riding = false
 	main.sfx.play("hit")
+	main.float_text(global_position + Vector3(0, 2.1, 0), "Ouch!", Color(1.0, 0.4, 0.35))
+	squash = 1.0
 	var away: Vector3 = global_position - from_pos
 	away.y = 0.0
 	if away.length() > 0.01:

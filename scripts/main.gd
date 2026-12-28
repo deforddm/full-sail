@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "29.8"
+const VERSION = "29.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2852,6 +2852,7 @@ func _update_snowman() -> void:
 				player.hearts += 1
 				sfx.play("chime")
 				hud.message("The campfire warms Max up.  +1 heart", 3.0)
+				float_text(player.global_position + Vector3(0, 2.1, 0), "+1 heart", Color(1.0, 0.5, 0.6))
 				print("CAMPFIRE heart ", player.hearts)
 		else:
 			fire_rest = 0.0

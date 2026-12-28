@@ -580,7 +580,8 @@ func _show_health() -> void:
 		return
 	if big > 1.6:
 		# a boss's health goes on the screen itself, where no banner or antenna can cover it
-		main.hud.boss_bar(display_name(), float(hp) / float(full_hp))
+		var title: String = display_name()
+		main.hud.boss_bar(title.substr(0, 1).to_upper() + title.substr(1), float(hp) / float(full_hp))
 		if not main.has_meta("boss_bar_said"):
 			main.set_meta("boss_bar_said", true)
 			print("HEALTH boss bar ", display_name(), " hp ", hp, " of ", full_hp)
