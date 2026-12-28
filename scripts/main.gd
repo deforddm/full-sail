@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.9"
+const VERSION = "26.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3386,8 +3386,8 @@ func _update_log() -> void:
 		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
 	if bones_found() > 0:
 		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
-		if hazards_done() > 0:
-			text += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "\n"
+		if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
+			text += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
 		if things_built() > 0:
 			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
 	text += "\nTab closes the log"
@@ -4691,6 +4691,14 @@ func _autoplay() -> void:
 	deckhands = crew_slots()
 	for i in range(helpers.size(), deckhands):
 		_spawn_helper(i)
+	if OS.get_cmdline_user_args().has("--fulllog"):
+		# test hook: a well-travelled captain, so every line of the treasure log shows
+		for key in ["hazard_jungle", "hazard_frost", "friend_bunny", "friend_crab", "sandcastle", "snowman", "hat_tinbot"]:
+			deeds[key] = 1
+		deeds["golden"] = 2
+		deeds["friends"] = 4
+		deeds["dash_cove"] = 12
+		print("FULLLOG hazards ", hazards_done(), " built ", things_built(), " golden ", deeds["golden"])
 	if shots and OS.get_cmdline_user_args().has("--uishots"):
 		await _ui_shots()
 	var t: float = 0.0
