@@ -3,6 +3,7 @@ extends CharacterBody3D
 # smashes boulders, carries treasure to the ship, and fights creatures.
 
 const U = preload("res://scripts/util.gd")
+const Look = preload("res://scripts/look.gd")
 const RUN_SPEED = 10.0
 
 var go_prev: Vector3 = Vector3.ZERO  # for noticing when something blocks the way
@@ -393,7 +394,15 @@ func _physics_process(delta: float) -> void:
 	elif state == "fight":
 		_do_fight(delta)
 
+	var falling: float = velocity.y
+	var was_up: bool = not is_on_floor()
 	move_and_slide()
+	if was_up and is_on_floor() and falling < -4.0:
+		# back down from a hop: a small puff of dust at the feet
+		Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), main.player._dust_color(), 4)
+		if not main.has_meta("crew_puff"):
+			main.set_meta("crew_puff", true)
+			print("LANDING crew puff, helper ", is_helper)
 	main.clamp_to_island(self)
 	if global_position.y < -3.0:
 		global_position = main.player.global_position + Vector3(1.0, 0.5, 1.0)

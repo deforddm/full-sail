@@ -420,6 +420,8 @@ func _physics_process(delta: float) -> void:
 		landings += 1
 		if landings == 1:
 			print("LANDING puff, fall speed ", snappedf(-falling, 0.1))
+			if main._arg("--bounce"):
+				main.test_shot("landing", 0.06)
 	if squash > 0.0:
 		squash = maxf(0.0, squash - delta * 5.0)
 		model.scale = Vector3(1.0 + 0.12 * squash, 1.0 - 0.2 * squash, 1.0 + 0.12 * squash)
