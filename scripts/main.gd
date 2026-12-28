@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.5"
+const VERSION = "28.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -615,7 +615,7 @@ func _enter_island(new_id: String) -> void:
 	_place_dash()
 	_place_snowman()
 	_place_hazard()
-	if island_id == "cove" and OS.get_cmdline_user_args().has("--fame"):
+	if island_id == "cove" and _arg("--fame"):
 		test_view("fame", island.fame_at + Vector3(0, 2.6, 8.0), island.fame_at + Vector3(0, 1.7, 0), 6.5)  # test hook: a look at the fame board
 	_show_news()
 	aurora = null
@@ -836,7 +836,7 @@ var trick_test: float = 6.0
 
 func _process(delta: float) -> void:
 	water_time += delta
-	if mode == "island" and OS.get_cmdline_user_args().has("--tricks"):
+	if mode == "island" and _arg("--tricks"):
 		# test hook: Max pets Biscuit every three seconds
 		trick_test -= delta
 		if trick_test <= 0.0:
@@ -1339,7 +1339,7 @@ func _place_critters() -> void:
 		centre = Vector3(cos(ca), 0, sin(ca)) * pick.randf_range(0.3, 0.6) * island_radius
 		if island._plain_ground(centre) and centre.distance_to(spawn_pos) > 14.0:
 			break
-	if OS.get_cmdline_user_args().has("--critters"):
+	if _arg("--critters"):
 		centre = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 9.0  # test hook: near the landing
 		centre.y = 0.0
 	for i in range(want):
@@ -1479,8 +1479,8 @@ func _update_critters(delta: float) -> void:
 	else:
 		critter_still = 0.0
 	if critter_test < 0:
-		critter_test = 1 if OS.get_cmdline_user_args().has("--befriend") else 0
-		if OS.get_cmdline_user_args().has("--stand"):
+		critter_test = 1 if _arg("--befriend") else 0
+		if _arg("--stand"):
 			critter_test = 2
 	if critter_test == 2:
 		player.auto_to = null  # test hook: Max stays where he landed, so the real standing-still rule is tested
@@ -1610,7 +1610,7 @@ func _place_bouncers() -> void:
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
 	pick.seed = hash("bounce " + island_id)
 	var want: int = int(BOUNCE_ISLANDS[island_id])
-	var test_spot: bool = OS.get_cmdline_user_args().has("--bounce")
+	var test_spot: bool = _arg("--bounce")
 	for i in range(200):
 		if bouncers.size() >= want:
 			break
@@ -1690,7 +1690,7 @@ func _update_bouncers(delta: float) -> void:
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
 # Test help: a windowed autoplay run saves a named picture of a moment that the timed pictures can miss.
 func test_shot(shot_name: String, wait: float = 0.5) -> void:
-	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay") or OS.get_cmdline_user_args().has("--noshots"):
+	if DisplayServer.get_name() == "headless" or not _arg("--autoplay") or _arg("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
@@ -1698,7 +1698,7 @@ func test_shot(shot_name: String, wait: float = 0.5) -> void:
 
 # Test help: a picture from a camera of its own, for things the autoplay camera does not happen to face.
 func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1.0) -> void:
-	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay") or OS.get_cmdline_user_args().has("--noshots"):
+	if DisplayServer.get_name() == "headless" or not _arg("--autoplay") or _arg("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
 	var cam: Camera3D = Camera3D.new()
@@ -1823,7 +1823,7 @@ func _place_bone() -> void:
 		[U.ball(1.0, 10), dirt, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.75, 0.28, 0.75))],
 		[U.ball(1.0, 8), dirt.darkened(0.2), U.xf(Vector3(0.5, 0.0, 0.3), Vector3.ZERO, Vector3(0.3, 0.14, 0.3))],
 		[U.ball(1.0, 8), dirt.darkened(0.2), U.xf(Vector3(-0.45, 0.0, -0.35), Vector3.ZERO, Vector3(0.26, 0.12, 0.26))]]))
-	if OS.get_cmdline_user_args().has("--bone"):
+	if _arg("--bone"):
 		# test hook: the mound sits a few steps inland from the landing
 		bone.position = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 5.0
 		bone.position.y = 0.0
@@ -1910,13 +1910,13 @@ func _place_snowman() -> void:
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
 	pick.seed = hash("build " + island_id)
 	var taken: Array = []
-	var test: bool = OS.get_cmdline_user_args().has("--snowman")
-	if OS.get_cmdline_user_args().has("--master") and OS.get_cmdline_user_args().has("--start=" + island_id):
+	var test: bool = _arg("--snowman")
+	if _arg("--master") and _arg("--start=" + island_id):
 		# test hook: every other thing is already built, so this one is the last
 		for other in BUILDS.keys():
 			if other != island_id:
 				deeds[BUILDS[other][0]] = 1
-	var show: bool = OS.get_cmdline_user_args().has("--snowballs")
+	var show: bool = _arg("--snowballs")
 	for k in range(3):
 		var spot: Vector3 = spawn_pos + inland * (0.8 + float(k) * 0.4)
 		if show:
@@ -2382,7 +2382,7 @@ func _show_news() -> void:
 		return
 	var first: int = NEWS.size() - 1 if int(deeds.get("news", 0)) >= 248 else (NEWS.size() - 2 if int(deeds.get("news", 0)) >= 244 else 0)  # seen the older lines already
 	deeds["news"] = NEWS_ID
-	if total_found() < 3 and not OS.get_cmdline_user_args().has("--news"):
+	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
 	print("NEWS shown ", NEWS.size())
 	for i in range(first, NEWS.size()):
@@ -2414,6 +2414,16 @@ var hazard_hero = null
 var hazard_run: float = 0.0
 var hazard_there: float = 0.0
 var hazard_age: float = 0.0
+var arg_list: PackedStringArray = PackedStringArray()
+var arg_read: bool = false
+
+
+# Is this test switch on the command line? Read once: some of these checks run every frame.
+func _arg(flag: String) -> bool:
+	if not arg_read:
+		arg_read = true
+		arg_list = OS.get_cmdline_user_args()
+	return arg_list.has(flag)
 
 
 func hazards_done() -> int:
@@ -2444,7 +2454,7 @@ func _place_hazard() -> void:
 		if island._is_free(spot, 3.2) and island._plain_ground(spot) and spot.distance_to(spawn_pos) > 16.0:
 			good = true
 			break
-	if OS.get_cmdline_user_args().has("--hazard"):
+	if _arg("--hazard"):
 		# test hook: the chest sits a few steps inland from the landing
 		spot = spawn_pos - Vector3(spawn_pos.x, 0, spawn_pos.z).normalized() * 8.0
 		spot.y = 0.0
@@ -2539,7 +2549,7 @@ func _place_hazard() -> void:
 			parts[row][2] = sunk
 	U.baked(hazard, U.merge(parts))
 	print("HAZARD ", what, " at ", Vector2(snappedf(spot.x, 0.1), snappedf(spot.z, 0.1)), " needs deckhand ", int(HAZARDS[island_id][1]) + 1)
-	if OS.get_cmdline_user_args().has("--hazard"):
+	if _arg("--hazard"):
 		test_view("hazard", hazard.global_position + (spawn_pos - spot).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 6.5)
 
 
@@ -2555,7 +2565,7 @@ func _update_hazard() -> void:
 			# there: a moment at the chest, so Max sees who did it
 			hazard_there = 0.001
 			U.sparkle(self, hazard.global_position + Vector3(0, 1.2, 0), Color(1.0, 1.0, 0.8))
-			if OS.get_cmdline_user_args().has("--hazard"):
+			if _arg("--hazard"):
 				test_view("hazard_run", hazard.global_position + (spawn_pos - hazard.global_position).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 0.1)
 		if hazard_there > 0.0:
 			hazard_there += get_process_delta_time()
@@ -2565,10 +2575,10 @@ func _update_hazard() -> void:
 			hazard_hero = null
 			_open_hazard()
 		return
-	if hazard.global_position.distance_to(player.global_position) > (60.0 if OS.get_cmdline_user_args().has("--hazard") else 4.2):
+	if hazard.global_position.distance_to(player.global_position) > (60.0 if _arg("--hazard") else 4.2):
 		return
 	var row: Array = HAZARDS[island_id]
-	var open_wait: bool = OS.get_cmdline_user_args().has("--hazard") and hazard_age < 9.0
+	var open_wait: bool = _arg("--hazard") and hazard_age < 9.0
 	if helpers.size() > int(row[1]) and not open_wait:
 		hazard_hero = helpers[int(row[1])]
 		hazard_run = 0.0
@@ -2702,7 +2712,7 @@ func _update_snowman() -> void:
 		# the toy rocket lifts off when Max walks up to it, and comes back down a little later
 		if fly_time < 0.0:
 			var forced: bool = false
-			if OS.get_cmdline_user_args().has("--rocket"):
+			if _arg("--rocket"):
 				fly_test += step
 				forced = fly_test > 3.0 and fly_test < 3.5
 			if (build_fly.global_position.distance_to(player.global_position) < 2.6 or forced) and fly_rest <= 0.0:
@@ -2732,7 +2742,7 @@ func _update_snowman() -> void:
 				test_view("rocket_back", snow_home + (spawn_pos - snow_home).normalized() * 8.0 + Vector3(0, 3.0, 0), snow_home + Vector3(0, 1.5, 0), 0.5)
 	if build_scope != null and is_instance_valid(build_scope) and is_night:
 		# at night the telescope finds shooting stars much faster
-		if build_scope.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 4.0):
+		if build_scope.global_position.distance_to(player.global_position) < (40.0 if _arg("--snowman") else 4.0):
 			star_wait = minf(star_wait, 2.5)
 			if not scope_told:
 				scope_told = true
@@ -2740,8 +2750,8 @@ func _update_snowman() -> void:
 				print("TELESCOPE stars")
 	if build_dragon != null and is_instance_valid(build_dragon):
 		# the dragon statue rumbles and puffs sparks when Max comes close, once per visit
-		var near_statue: bool = build_dragon.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 3.5)
-		if OS.get_cmdline_user_args().has("--snowman"):
+		var near_statue: bool = build_dragon.global_position.distance_to(player.global_position) < (40.0 if _arg("--snowman") else 3.5)
+		if _arg("--snowman"):
 			# in the test the puff waits, so its picture does not clash with the earlier ones
 			dragon_test += step
 			near_statue = dragon_test > 10.0
@@ -2796,7 +2806,7 @@ func _update_snowman() -> void:
 				if not gift_twinkled:
 					gift_twinkled = true
 					print("GIFT twinkle ", made)
-		if int(deeds.get("gift_" + made, 0)) != day_number and snow_home.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--gift") else 2.6):
+		if int(deeds.get("gift_" + made, 0)) != day_number and snow_home.distance_to(player.global_position) < (40.0 if _arg("--gift") else 2.6):
 			deeds["gift_" + made] = day_number
 			var gift: Array = BUILD_GIFTS[made]
 			if bool(gift[0]) and snacks < max_snacks:
@@ -2810,20 +2820,20 @@ func _update_snowman() -> void:
 			print("GIFT ", made, " snacks ", snacks, " gold ", gold)
 	if build_arch != null and is_instance_valid(build_arch) and int(deeds.get("arch_day", 0)) != day_number:
 		# walking under the seashell arch brings a little luck, once a day
-		if build_arch.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 1.6):
+		if build_arch.global_position.distance_to(player.global_position) < (40.0 if _arg("--snowman") else 1.6):
 			deeds["arch_day"] = day_number
 			gold += 15
 			sfx.play("chime")
 			U.sparkle(self, build_arch.global_position + Vector3(0, 2.2, 0), Color(0.7, 0.95, 1.0))
 			hud.message("Max walks under the seashell arch.  Lucky!  +15 gold", 4.0)
 			print("ARCH luck gold ", gold)
-	if build_fire != null and is_instance_valid(build_fire) and not has_meta("hurt_done") and OS.get_cmdline_user_args().has("--hurt"):
+	if build_fire != null and is_instance_valid(build_fire) and not has_meta("hurt_done") and _arg("--hurt"):
 		set_meta("hurt_done", true)
 		player.hearts = 1  # test hook: Max arrives at the campfire hurt
 		print("HURT hearts 1")
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
 		# sitting by the campfire mends a heart every few seconds
-		if build_fire.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 4.5):
+		if build_fire.global_position.distance_to(player.global_position) < (40.0 if _arg("--snowman") else 4.5):
 			fire_rest += step
 			if fire_rest > 4.0:
 				fire_rest = 0.0
@@ -2833,7 +2843,7 @@ func _update_snowman() -> void:
 				print("CAMPFIRE heart ", player.hearts)
 		else:
 			fire_rest = 0.0
-	if snow_balls.is_empty() or (island_id == "cove" and tutorial_step < 8 and not OS.get_cmdline_user_args().has("--snowman")):
+	if snow_balls.is_empty() or (island_id == "cove" and tutorial_step < 8 and not _arg("--snowman")):
 		return
 	var what: String = str(BUILDS[island_id][0])
 	var piece: String = str(BUILDS[island_id][1])
@@ -3677,7 +3687,7 @@ func file_bug(note: String) -> String:
 		bug_image = null
 	# Real games also send the report online, so it arrives whichever PC it was written on.
 	# Tests never send (they use a test save), except with the test hook --sendreport.
-	if save_path == "user://save.json" or OS.get_cmdline_user_args().has("--sendreport"):
+	if save_path == "user://save.json" or _arg("--sendreport"):
 		var updater = get_parent().get_node_or_null("Updater") if get_parent() != null else null
 		if updater != null:
 			updater.send_report(text)
@@ -4422,7 +4432,7 @@ func pet_dog() -> bool:
 	dog.do_trick(show)  # he really does it now
 	print("TRICK ", show, " pets ", pets)
 	wish_event("trick")
-	if OS.get_cmdline_user_args().has("--tricks"):
+	if _arg("--tricks"):
 		test_shot("trick_" + show, 0.45)
 	if pet_cooldown <= 0.0 and dog.hp < dog.max_hp:
 		pet_cooldown = 20.0
@@ -4714,7 +4724,7 @@ func _ui_shots() -> void:
 # seconds to user://shots. It needs no keyboard, mouse or window focus.
 func _autoplay() -> void:
 	await get_tree().create_timer(1.0).timeout
-	var shots: bool = (DisplayServer.get_name() != "headless") and not OS.get_cmdline_user_args().has("--noshots")
+	var shots: bool = (DisplayServer.get_name() != "headless") and not _arg("--noshots")
 	if shots:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	print("AUTOPLAY start mode=", mode, " shots=", shots)
@@ -4753,7 +4763,7 @@ func _autoplay() -> void:
 				get_viewport().get_texture().get_image().save_png("user://shots/hat_%d.png" % hat_style)
 				player.camera.current = true
 				mpeek.queue_free()
-	if OS.get_cmdline_user_args().has("--bounce") and not bouncers.is_empty():
+	if _arg("--bounce") and not bouncers.is_empty():
 		# test hook: stand Max on the first bouncy mushroom and take pictures of the flight
 		var bat: Vector3 = bouncers[0][0].global_position
 		if shots:
@@ -4765,7 +4775,7 @@ func _autoplay() -> void:
 			if shots:
 				get_viewport().get_texture().get_image().save_png("user://shots/bounce_%d.png" % (bi + 1))
 		await get_tree().create_timer(1.5).timeout
-	if OS.get_cmdline_user_args().has("--dash") and dash_flag != null:
+	if _arg("--dash") and dash_flag != null:
 		# test hook: a picture of the flag, then start a dash
 		if shots:
 			var dpeek: Camera3D = Camera3D.new()
@@ -4831,13 +4841,13 @@ func _autoplay() -> void:
 		get_viewport().get_texture().get_image().save_png("user://shots/bone_mound.png")
 		player.camera.current = true
 		bpeek.queue_free()
-	if OS.get_cmdline_user_args().has("--photo"):
+	if _arg("--photo"):
 		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
 	if mode == "sea":
 		# At sea: just sail ahead for a little while, taking pictures, then stop
-		if shots and OS.get_cmdline_user_args().has("--uishots"):
+		if shots and _arg("--uishots"):
 			await _ui_shots()
-		for step in range(18 if OS.get_cmdline_user_args().has("--turtle") else 8):
+		for step in range(18 if _arg("--turtle") else 8):
 			var w: InputEventKey = InputEventKey.new()
 			w.physical_keycode = KEY_W
 			w.keycode = KEY_W
@@ -4864,7 +4874,7 @@ func _autoplay() -> void:
 	deckhands = crew_slots()
 	for i in range(helpers.size(), deckhands):
 		_spawn_helper(i)
-	if OS.get_cmdline_user_args().has("--fulllog"):
+	if _arg("--fulllog"):
 		# test hook: a well-travelled captain, so every line of the treasure log shows
 		for key in ["hazard_jungle", "hazard_frost", "friend_bunny", "friend_crab", "sandcastle", "snowman", "hat_tinbot"]:
 			deeds[key] = 1
@@ -4872,7 +4882,7 @@ func _autoplay() -> void:
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
 		print("FULLLOG hazards ", hazards_done(), " built ", things_built(), " golden ", deeds["golden"])
-	if OS.get_cmdline_user_args().has("--rich"):
+	if _arg("--rich"):
 		# test hook: a save like a real, long-played one (most treasure of the first islands found)
 		for d in Data.islands().slice(0, 7):
 			var names: Array = []
@@ -4880,7 +4890,7 @@ func _autoplay() -> void:
 				names.append(row[0])
 			found[d["id"]] = names.slice(0, maxi(1, names.size() - 2))
 		print("RICH found ", total_found(), " fame ", fame(), " rank ", rank_name(total_found()))
-	if shots and OS.get_cmdline_user_args().has("--uishots"):
+	if shots and _arg("--uishots"):
 		await _ui_shots()
 	var t: float = 0.0
 	var shot: int = 0
