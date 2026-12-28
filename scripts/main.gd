@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.0"
+const VERSION = "33.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -136,7 +136,7 @@ const FRIENDS_FOR_HAT: int = 10
 # One thing to build per island: [what, the piece Max collects three of]
 # what each built thing gives once a day: [is it a snack, words]
 const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
-const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"]}
+const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"]}
 const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
@@ -1740,7 +1740,7 @@ func hat_owned(which: int) -> bool:
 	if boss == "friends":
 		return int(deeds.get("friends", 0)) >= FRIENDS_FOR_HAT
 	if boss == "builder":
-		return things_built() >= BUILDS.size()
+		return things_built() >= 14  # the hat was promised for 14 things, before Fossil Dunes came
 	if deeds.has("hat_" + boss):
 		return true
 	var proof: Array = PRIZE_PROOF[boss]
@@ -2041,6 +2041,12 @@ func _place_snowman() -> void:
 				[U.cyl_low(0.6, 0.6, 0.8, 4), rock, U.xf(Vector3(0, 0.4, 0), Vector3(0, 45 + 15 * k, 0))],
 				[U.ball(0.16, 8), Color(1.0, 0.25, 0.15), U.xf(Vector3(0, 0.82, 0)), 1.5],
 				[U.cyl_low(0.0, 0.12, 0.3, 6), rock.darkened(0.2), U.xf(Vector3(0.25, 0.95, 0.1))]]))
+		elif what == "dinosaur skeleton":
+			var old: Color = Color(0.95, 0.92, 0.82)
+			U.baked(ball, U.merge([
+				[U.cyl_low(0.14, 0.14, 1.3, 8), old, U.xf(Vector3(0, 0.3, 0), Vector3(0, 30 * k, 78))],
+				[U.ball(0.24, 8), old, U.xf(Vector3(0.62, 0.42, 0.12 * k))],
+				[U.ball(0.24, 8), old, U.xf(Vector3(-0.62, 0.2, -0.12 * k))]]))
 		elif what == "toy rocket":
 			# a big coloured toy block
 			var block: Color = [Color(0.9, 0.2, 0.2), Color(0.2, 0.5, 0.95), Color(1.0, 0.8, 0.15)][k]
@@ -2340,6 +2346,34 @@ func _build_thing(what: String) -> void:
 				parts.append([U.cyl_low(1.0, 1.0, 0.1, 4), rock.lightened(0.1), U.xf(Vector3(side_x * 1.35, 2.7, 0.4), Vector3(0, 0, side_x * -35.0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.75, 1.3, 1.0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
 			for i in range(4):
 				parts.append([U.cyl_low(0.0, 0.14, 0.35, 4), rock.lightened(0.2), U.xf(Vector3(0, 2.45 - float(i) * 0.1, 0.1 + float(i) * 0.38))])
+		elif what == "dinosaur skeleton":
+			# a museum skeleton on a stone slab: skull to the front (-z), tail behind
+			var old: Color = Color(0.95, 0.92, 0.82)
+			var slab: Color = Color(0.5, 0.45, 0.4)
+			parts = [
+				[U.cyl_low(1.9, 2.1, 0.4, 10), slab, _xs(Vector3(0, 0.2, 0.3), Vector3(0.8, 1.0, 1.5))],
+				[U.cyl_low(0.12, 0.16, 3.4, 8), old, U.xf(Vector3(0, 2.75, 0.3), Vector3(78, 0, 0))],
+				[U.cyl_low(0.1, 0.13, 1.3, 8), old, U.xf(Vector3(0, 3.55, -1.65), Vector3(-40, 0, 0))],
+				[U.ball(0.5, 10), old, _xs(Vector3(0, 4.15, -2.35), Vector3(0.8, 0.75, 1.25))],
+				[U.ball(0.36, 8), old, _xs(Vector3(0, 4.05, -2.95), Vector3(0.75, 0.6, 1.1))],
+				[U.ball(0.3, 8), old, _xs(Vector3(0, 3.75, -2.75), Vector3(0.7, 0.3, 1.5), Vector3(14, 0, 0))],
+				[U.ball(0.1, 6), Color(0.15, 0.13, 0.12), U.xf(Vector3(-0.3, 4.3, -2.5))],
+				[U.ball(0.1, 6), Color(0.15, 0.13, 0.12), U.xf(Vector3(0.3, 4.3, -2.5))],
+				[U.cyl_low(0.03, 0.1, 2.3, 8), old, U.xf(Vector3(0, 2.0, 2.9), Vector3(118, 0, 0))]]
+			for side_x in [-1.0, 1.0]:
+				parts.append([U.cyl_low(0.11, 0.14, 1.5, 8), old, U.xf(Vector3(side_x * 0.55, 1.85, 0.75), Vector3(20, 0, 0))])
+				parts.append([U.cyl_low(0.09, 0.11, 1.2, 8), old, U.xf(Vector3(side_x * 0.55, 0.85, 0.7), Vector3(-25, 0, 0))])
+				parts.append([U.ball(0.2, 8), old, _xs(Vector3(side_x * 0.55, 0.48, 0.25), Vector3(1.0, 0.5, 1.7))])
+				parts.append([U.ball(0.17, 8), old, U.xf(Vector3(side_x * 0.55, 1.3, 1.0))])
+				parts.append([U.cyl_low(0.04, 0.06, 0.6, 6), old, U.xf(Vector3(side_x * 0.4, 2.7, -0.95), Vector3(55, 0, 0))])
+				for i in range(4):
+					# ribs: two pieces each, out and then down and in
+					var rz: float = -0.6 + float(i) * 0.42
+					var ry: float = 2.92 - float(i) * 0.09
+					parts.append([U.cyl_low(0.045, 0.055, 0.6, 6), old, U.xf(Vector3(side_x * 0.27, ry - 0.1, rz), Vector3(0, 0, side_x * 62.0))])
+					parts.append([U.cyl_low(0.03, 0.045, 0.75, 6), old, U.xf(Vector3(side_x * 0.47, ry - 0.58, rz), Vector3(0, 0, side_x * -14.0))])
+			for i in range(5):
+				parts.append([U.cyl_low(0.0, 0.07, 0.14, 5), old, U.xf(Vector3(0.14 * (float(i % 2) * 2.0 - 1.0), 3.88, -2.75 - float(i) * 0.09), Vector3(180, 0, 0))])
 		else:
 			# the toy rocket, standing on its three blocks
 			var red: Color = Color(0.9, 0.2, 0.2)
@@ -3568,7 +3602,7 @@ func _update_log() -> void:
 	if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
 		tally += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
 	if things_built() > 0:
-		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
+		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (14 win the builder's hard hat)" if things_built() < 14 else "") + "\n"
 	if tally != "":
 		text += "\n" + tally
 	text += "\nFame:  " + str(fame()) + " stars   (see the fame board on Pup's Cove)\n"

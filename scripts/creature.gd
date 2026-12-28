@@ -710,7 +710,7 @@ func _hit_flash() -> void:
 				todo.append(c)
 	if flash_left <= 0.0:
 		# a boss is hit many times a second: a softer blink, so he does not vanish in white
-		flash_mat.albedo_color.a = 0.18 if big > 1.6 else 0.55
+		flash_mat.albedo_color.a = 0.1 if big > 1.6 else 0.55
 		for part in flash_parts:
 			if is_instance_valid(part):
 				part.material_overlay = flash_mat
