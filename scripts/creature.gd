@@ -591,7 +591,7 @@ func _show_health() -> void:
 		health_bar.material_override = mat
 		health_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# under the creature's "z z z" label: above the head of a small one, above the crown of a boss
-		health_bar.position = Vector3(0, 1.25 if big <= 1.6 else 1.7 * big - 0.6, 0)
+		health_bar.position = Vector3(0, 1.25 if big <= 1.6 else 2.05 * big + 0.4, 0)
 		add_child(health_bar)
 		if not main.has_meta("bar_said"):
 			main.set_meta("bar_said", true)
