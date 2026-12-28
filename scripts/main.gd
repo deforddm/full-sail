@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.4"
+const VERSION = "28.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4430,6 +4430,22 @@ func pet_dog() -> bool:
 		if dog.state == "tired" and dog.hp >= 2:
 			dog.state = "follow"
 		text += "  +1 energy"
+	# five tricks in a day and Biscuit is so happy he digs up a present, once a day
+	if int(deeds.get("show_day", 0)) != day_number:
+		if int(deeds.get("show_count_day", 0)) != day_number:
+			deeds["show_count_day"] = day_number
+			deeds["show_count"] = 0
+		deeds["show_count"] = int(deeds["show_count"]) + 1
+		if int(deeds["show_count"]) >= 5:
+			deeds["show_day"] = day_number
+			gold += 25
+			sfx.play("dig")
+			sfx.play("coin")
+			text = "What a show!  Biscuit is so happy he digs up a present:  +25 gold"
+			print("TRICK show present, gold ", gold)
+			hud.message(text, 5.0)
+			save_game()
+			return true
 	hud.message(text, 2.5)
 	return true
 
