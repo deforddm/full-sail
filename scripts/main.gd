@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.8"
+const VERSION = "26.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2577,6 +2577,11 @@ func _update_fame(delta: float) -> void:
 	if fame_check > 0.0:
 		return
 	fame_check = 2.0
+	if island != null and island_id == "cove":
+		for board in island.fame_labels:
+			if is_instance_valid(board) and board.text != island.fame_text():
+				board.text = island.fame_text()  # the board keeps up while Max is on the island
+				print("FAME board now ", fame())
 	var tier: int = int(deeds.get("fame_tier", 0))
 	if tier >= FAME_TIERS.size() or fame() < int(FAME_TIERS[tier]) or hud.message_timer > 0.0 or boss_near > 0.0:
 		return
