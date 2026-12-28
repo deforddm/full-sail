@@ -58,10 +58,10 @@ class Icon extends Control:
 			for i in range(total):
 				var hc: Vector2 = Vector2(14.0 + float(i) * 31.0, size.y * 0.5 + 1.0)
 				var hr: float = 11.5
+				if i < count and count == 1:
+					hr += 2.6 * beat  # the last heart beats, so a low Max is easy to spot
 				_heart(hc + Vector2(0, 1.5), hr + 1.5, Color(0.0, 0.0, 0.0, 0.45))
 				if i < count:
-					if count == 1:
-						hr += 2.6 * beat  # the last heart beats, so a low Max is easy to spot
 					_heart(hc, hr, Color(0.97, 0.26, 0.32))
 					draw_circle(hc + Vector2(-hr * 0.45, -hr * 0.4), hr * 0.17, Color(1.0, 0.75, 0.78))
 				else:
@@ -141,6 +141,9 @@ var hearts: Icon
 var heart_clock: float = 0.0
 var heart_logged: bool = false
 var gold_label: Label
+var gold_seen: int = -1
+var gold_flash: float = 0.0
+var gold_logged: bool = false
 var found_label: Label
 var found_icon: Icon
 var snack_icons: Icon
@@ -533,6 +536,11 @@ func _process(delta: float) -> void:
 	elif hearts != null and hearts.beat != 0.0:
 		hearts.beat = 0.0
 		hearts.queue_redraw()
+	if gold_flash > 0.0:
+		gold_flash = maxf(0.0, gold_flash - delta * 1.6)
+		gold_label.pivot_offset = gold_label.size * 0.5
+		gold_label.scale = Vector2.ONE * (1.0 + 0.35 * gold_flash)
+		gold_label.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.9, 0.3), gold_flash)
 	if boss_bar_time > 0.0:
 		boss_bar_time -= delta
 		if boss_bar_time <= 0.0:
@@ -563,7 +571,14 @@ func set_status(d: Dictionary) -> void:
 	last_status = stamp
 	var island: bool = str(d.get("mode", "island")) == "island"
 	card_title.text = n(str(d.get("title", "")))
-	gold_label.text = str(d.get("gold", 0))
+	var gold_now: int = int(d.get("gold", 0))
+	if gold_seen >= 0 and gold_now > gold_seen:
+		gold_flash = 1.0
+		if not gold_logged:
+			gold_logged = true
+			print("GOLD counter flashes, ", gold_seen, " to ", gold_now)
+	gold_seen = gold_now
+	gold_label.text = str(gold_now)
 	hearts.visible = island
 	found_icon.visible = island
 	found_label.visible = island
