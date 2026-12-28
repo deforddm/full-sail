@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.8"
+const VERSION = "33.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1685,16 +1685,17 @@ func _place_bouncers() -> void:
 		if geyser:
 			# a puffy cloud of steam, not a spotted cap
 			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.62, 0.3, 0.62))]]
-		for k in range(6):
+		for k in range(0 if geyser else 6):
 			var sa: float = TAU * float(k) / 6.0
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
-		cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
+		if not geyser:
+			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
 		U.baked(cap, U.merge(cap_parts))
 		if geyser:
 			# the low puff is see-through, and wisps of steam drift up out of it
 			for part in cap.get_children():
 				if part is GeometryInstance3D:
-					part.transparency = 0.5
+					part.transparency = 0.68
 					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var steam: CPUParticles3D = CPUParticles3D.new()
 			var wisp: SphereMesh = SphereMesh.new()
