@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.8"
+const VERSION = "24.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2407,10 +2407,11 @@ func _place_hazard() -> void:
 			parts.append([U.cyl_low(0.09, 0.13, 1.7, 6), Color(0.45, 0.47, 0.52), U.xf(zat + Vector3(0, 0.85, 0))])
 			parts.append([U.ball(0.2, 8), Color(1.0, 0.95, 0.4), U.xf(zat + Vector3(0, 1.8, 0)), 2.5])
 			# a zigzag of sparks to the next post
-			for z in range(3):
-				var zt: float = (float(z) + 0.5) / 3.0
+			for z in range(1, 16):
+				var zt: float = float(z) / 16.0
 				var mid: Vector3 = Vector3(cos(za + TAU / 8.0 * zt), 0, sin(za + TAU / 8.0 * zt)) * 1.9
-				parts.append([U.ball(0.11, 6), Color(0.7, 0.9, 1.0), U.xf(mid + Vector3(0, 1.35 + (0.3 if z % 2 == 0 else -0.25), 0)), 3.0])
+				var wave: float = absf(fmod(zt * 4.0, 2.0) - 1.0) * 0.7 - 0.35  # sharp zigzag
+				parts.append([U.ball(0.075, 5), Color(0.7, 0.9, 1.0), U.xf(mid + Vector3(0, 1.4 + wave, 0)), 3.0])
 		var zap: OmniLight3D = OmniLight3D.new()
 		zap.light_color = Color(0.75, 0.9, 1.0)
 		zap.omni_range = 8.0
@@ -2418,15 +2419,15 @@ func _place_hazard() -> void:
 		zap.position = Vector3(0, 1.6, 0)
 		hazard.add_child(zap)
 	elif what == "sticky mud bog":
-		parts.append([U.cyl_low(2.5, 3.5, 0.62, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
-		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.31, 0))])
+		parts.append([U.cyl_low(2.5, 3.6, 1.0, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
+		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.5, 0))])
 		for k in range(9):
 			var ma: float = float(k) * 2.4
 			var md: float = 0.9 + 0.45 * float(k % 3)
-			parts.append([U.ball(1.0, 8), Color(0.4, 0.27, 0.15), U.xf(Vector3(cos(ma) * md, 0.3, sin(ma) * md), Vector3.ZERO, Vector3(0.22, 0.14, 0.22) * (1.0 + 0.3 * float(k % 2)))])
+			parts.append([U.ball(1.0, 8), Color(0.4, 0.27, 0.15), U.xf(Vector3(cos(ma) * md, 0.5, sin(ma) * md), Vector3.ZERO, Vector3(0.22, 0.14, 0.22) * (1.0 + 0.3 * float(k % 2)))])
 		for row in range(4):
 			var stuck: Transform3D = parts[row][2]
-			stuck.origin.y += 0.2
+			stuck.origin.y += 0.3
 			parts[row][2] = stuck
 	else:
 		parts.append([U.cyl_low(2.3, 2.5, 1.3, 20), Color(0.15, 0.45, 0.75), U.xf(Vector3(0, 0.0, 0))])  # tall enough to cover the grass
