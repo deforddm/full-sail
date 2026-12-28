@@ -335,11 +335,13 @@ func _process(_delta: float) -> void:
 			sky_birds.append(bird)
 		print("ISLAND gulls ", sky_birds.size(), " pterosaurs ", main.island_id == "dino")
 	# now and then one of them calls
-	if main.daylight > 0.5 and main.mode == "island" and main.island_id != "dino":
+	if main.daylight > 0.5 and main.mode == "island":
 		gull_cry -= _delta
 		if gull_cry <= 0.0:
 			gull_cry = randf_range(18.0, 40.0)
-			main.sfx.play("gull", 0.05)
+			main.sfx.play("screech" if main.island_id == "dino" else "gull", 0.05)
+			if main.island_id == "dino" and gull_cries == 0:
+				print("ISLAND pterosaur screech")
 			gull_cries += 1
 			if gull_cries == 1:
 				print("ISLAND gull cry")

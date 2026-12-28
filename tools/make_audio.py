@@ -776,6 +776,20 @@ def dunes():
     save("music_dino", finish(reverb(x, 0.25, 1.2), n + 1.5, 0.3, 1.5, 0.8), "64k")
 
 
+def flier():
+    """A pterosaur's call over Fossil Dunes: a raspy cry that rises and falls, then a short echo of it."""
+    def screech(dur, top):
+        tt = tline(dur)
+        u = tt / dur
+        ff = 800 + (top - 800) * np.sin(np.pi * u) ** 0.7 - 250 * u
+        pp = 2 * np.pi * np.cumsum(ff) / SR
+        rasp = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 52 * tt))
+        tone = np.sin(pp) + 0.5 * np.sin(2 * pp) + 0.3 * np.sin(3 * pp)
+        hiss = shape_noise(len(tt), 1500, 5000) * 0.25
+        return (tone * rasp + hiss) * np.sin(np.pi * u) ** 0.5
+    save("screech", one(seq([screech(0.45, 1700), np.zeros(int(0.12 * SR)), screech(0.28, 1500) * 0.6]), 0.5, 0.25))
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["music", "ambience", "effects"]
     if "music" in what:
@@ -800,6 +814,8 @@ if __name__ == "__main__":
         toybox()
     if "dunes" in what:
         dunes()
+    if "flier" in what:
+        flier()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:
