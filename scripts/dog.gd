@@ -450,7 +450,10 @@ func _physics_process(delta: float) -> void:
 		if not sat_logged and sit >= 1.0:
 			sat_logged = true
 			print("BISCUIT sits after ", snappedf(still_time, 0.1), " s")
-			main.test_view("biscuit_sit", global_position + Vector3(2.6, 1.3, 2.6), global_position + Vector3(0, 0.6, 0), 0.1)
+			var to_max: Vector3 = main.player.global_position - global_position
+			to_max.y = 0.0
+			var side_on: Vector3 = Vector3(-to_max.z, 0.0, to_max.x).normalized() * 3.2 - to_max.normalized() * 0.8
+			main.test_view("biscuit_sit", global_position + side_on + Vector3(0, 1.0, 0), global_position + Vector3(0, 0.6, 0), 0.1)
 	var wag: float = 12.0
 	if state == "tired":
 		wag = 2.0
