@@ -444,6 +444,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		still_time += get_physics_process_delta_time()
 	var sit: float = clampf((still_time - 3.0) * 3.0, 0.0, 1.0)
+	if main._arg("--sit") and anim_time > 4.0:
+		sit = 1.0  # test hook: hold the sitting pose so a picture can show it
+		still_time = 10.0
+		_trot(0.0, 1.0)
 	if sit > 0.0:
 		model.rotation.x = 0.42 * sit
 		model.position.y = -0.16 * sit
