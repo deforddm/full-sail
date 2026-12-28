@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.8"
+const VERSION = "25.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1419,9 +1419,15 @@ func _place_critters() -> void:
 			var shine: OmniLight3D = OmniLight3D.new()
 			shine.light_color = Color(1.0, 0.8, 0.25)
 			shine.omni_range = 2.2
-			shine.light_energy = 2.2
+			shine.light_energy = 0.7
 			shine.position = Vector3(0, body.mesh.get_aabb().end.y * 0.6, 0)
 			node.add_child(shine)
+			var gilt: StandardMaterial3D = StandardMaterial3D.new()
+			gilt.albedo_color = Color(1.0, 0.78, 0.15, 0.6)
+			gilt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gilt.metallic = 0.4
+			gilt.roughness = 0.35
+			body.material_overlay = gilt  # a wash of gold over the animal's own colours
 			node.set_meta("golden", true)
 			print("CRITTER golden ", kind)
 		critters.append([node, node.position, node.position, pick.randf_range(0.5, 4.0), pick.randf_range(0.0, 6.0), kind])
