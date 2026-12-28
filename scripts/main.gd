@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "31.9"
+const VERSION = "32.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4660,12 +4660,16 @@ func _victory_party() -> void:
 	sfx.play("cheer")
 	if dog != null and is_instance_valid(dog):
 		dog.do_trick("spin")
+	for ch in helpers:
+		if is_instance_valid(ch):
+			ch.cheer_time = 3.0
 	print("VICTORY party, crew ", helpers.size())
-	test_shot("victory_party", 0.35)
+	test_shot("victory_party", 0.3)
+	test_shot("victory_party_2", 1.1)
 	for hop in range(3):
 		for h in helpers:
 			if is_instance_valid(h) and h.is_on_floor():
-				h.velocity.y = 6.0
+				h.velocity.y = 7.5
 		await get_tree().create_timer(0.75).timeout
 		if mode != "island":
 			return

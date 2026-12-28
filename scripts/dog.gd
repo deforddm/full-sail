@@ -34,6 +34,7 @@ var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
 var still_time: float = 0.0
+var cheer_time: float = 0.0
 var sat_logged: bool = false
 var legs: Array = []
 var extras: Node3D = null
@@ -440,6 +441,17 @@ func _physics_process(delta: float) -> void:
 		if moving or state == "work" or state == "tired":
 			still_time = 0.0
 			model.get_meta("limbs")[2].rotation.z = 0.0
+		if cheer_time > 0.0:
+			# both arms straight up, waving, while the crew celebrates
+			cheer_time -= get_physics_process_delta_time()
+			var arms: Array = model.get_meta("limbs")
+			arms[2].rotation.x = 2.9
+			arms[3].rotation.x = 2.9
+			arms[2].rotation.z = sin(anim_time * 16.0) * 0.3
+			arms[3].rotation.z = -sin(anim_time * 16.0) * 0.3
+			if cheer_time <= 0.0:
+				arms[2].rotation.z = 0.0
+				arms[3].rotation.z = 0.0
 		return
 	if state == "work":
 		model.position.y = absf(sin(anim_time * 18.0)) * 0.12
