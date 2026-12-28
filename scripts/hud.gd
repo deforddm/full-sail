@@ -677,7 +677,13 @@ func message(text: String, seconds: float = 3.0, important: bool = false) -> voi
 				if row[0] == shown:
 					return
 			# news that must not be lost, like a treasure coming aboard, may wait even in a full queue
-			if message_queue.size() < (8 if important else 4):
+			if important and message_queue.size() < 8:
+				# it goes ahead of the routine lines that are waiting, behind any earlier treasure news
+				var ahead: int = 0
+				while ahead < message_queue.size() and (str(message_queue[ahead][0]).begins_with("Treasure aboard") or message_queue[ahead].size() > 2):
+					ahead += 1
+				message_queue.insert(ahead, [shown, seconds])
+			elif message_queue.size() < 4:
 				message_queue.append([shown, seconds])
 			# with the queue full an ordinary message is dropped: it must not wipe out the banner on screen
 			return
