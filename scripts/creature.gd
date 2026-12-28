@@ -919,6 +919,7 @@ func _physics_process(delta: float) -> void:
 			main.hud.message_hold("The Tin Titan has wound down!  Send everyone in!", 3.5, 2.5)
 			main.sfx.play("clunk")
 			print("TINBOT wound down hp ", hp)
+			main.player.jolt(0.4)
 			move_and_slide()
 			return
 	if kind == "queen" and full_hp > 0 and hp < full_hp:
@@ -956,6 +957,7 @@ func _physics_process(delta: float) -> void:
 			stun_timer = 2.2
 			main.hud.message_swap("She lands out of puff!  Send everyone in!", 2.5, 2.0)
 			print("QUEEN landed hp ", hp)
+			main.player.jolt(0.45)
 			move_and_slide()
 			return
 	var rush: float = 1.0
@@ -982,6 +984,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 		if before < 13.8 and wind >= 13.8:
+			main.player.jolt(0.4)
 			_calm_label()
 		model.rotation.x = lerpf(model.rotation.x, 0.0, minf(1.0, 8.0 * delta))
 		if wind >= 13.8:
@@ -1102,6 +1105,7 @@ func _physics_process(delta: float) -> void:
 				if kind == "starboss":
 					# Starburst: every deckhand crowding the Guardian feels it, so the crew tires and must be rested or re-sent
 					main.sfx.play("thunder")
+					main.player.jolt(0.5)
 					if not burst_told:
 						burst_told = true
 						main.hud.message("STARBURST! It tires the deckhands close to the Guardian. Press G again to send the fresh ones in.", 5.0)

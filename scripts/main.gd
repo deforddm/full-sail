@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.6"
+const VERSION = "36.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -975,6 +975,7 @@ func _update_rain(delta: float) -> void:
 func lightning() -> void:
 	flash = 1.0
 	sfx.play("thunder")
+	player.jolt(0.15)
 
 
 # Save when the window is closed, so shells and gold are never lost.
@@ -4741,6 +4742,7 @@ func big_bark() -> int:
 				count += 1
 	if count > 0:
 		hud.message("WOOF! " + str(count) + " dizzy! Send the crew in!", 2.5)
+		player.jolt(0.2)
 	else:
 		hud.message("WOOF! Nothing close enough to scare.", 2.0)
 	return count
