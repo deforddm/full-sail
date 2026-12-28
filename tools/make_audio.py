@@ -226,6 +226,21 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
                     tr.add(at + k * beat + j * 0.01, pluck(n, 0.45, 0.6), 0.13)
             for k in range(beats):
                 tr.add(at + k * beat, block(1500 if k == 0 else 1250), 0.06)
+        elif style == "dino":
+            # stomping drums, a walking bass and a hollow marimba, like big feet on old ground
+            for k in range(beats):
+                tr.add(at + k * beat, bass(low if k % 2 == 0 else low + 7, beat * 0.8), 0.5)
+                tr.add(at + k * beat, shaker(0.5), 0.14)
+                tr.add(at + (k + 0.5) * beat, shaker(0.9), 0.18)
+            tr.add(at, kick(), 0.65)
+            tr.add(at + 1.5 * beat, kick(), 0.4)
+            tr.add(at + 2 * beat, kick(), 0.55)
+            tr.add(at + 3 * beat, block(420), 0.2)
+            tr.add(at + 3.5 * beat, block(330), 0.22)
+            if not last:
+                for k in range(beats * 2):
+                    n = triad[[0, 2, 1, 2][k % 4]]
+                    tr.add(at + k * beat * 0.5, pluck(n, 0.3, 0.35), 0.13)
         elif style == "boss":
             # galloping bass, drums, stabs
             for k in range(beats * 2):
@@ -249,6 +264,10 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
                 tr.add(when, flute(n + 12, length * beat * 0.97, 1.3), 0.5)
             elif style == "night":
                 tr.add(when, bell(n + 12, length * beat + 1.2), 0.33)
+            elif style == "dino":
+                tr.add(when, pluck(n + 12, length * beat + 0.25, 0.45), 0.42)
+                tr.add(when, block(440.0 * 2.0 ** ((n + 12 - 69) / 12.0)), 0.16)
+                tr.add(when, flute(n, length * beat * 0.9), 0.22)
             elif style == "toy":
                 tr.add(when, bell(n + 24, length * beat + 0.9), 0.3)
                 tr.add(when, pluck(n + 12, length * beat + 0.2, 1.0), 0.12)
@@ -737,6 +756,26 @@ def toybox():
     save("music_toy", finish(reverb(x, 0.3, 1.5), n + 1.5, 0.3, 1.5, 0.8), "64k")
 
 
+def dunes():
+    """Fossil Dunes: a stomping tune in D minor, four beats to the bar."""
+    d1 = [(0, 1, 0), (1, 0.5, 2), (1.5, 0.5, 3), (2, 1, 4), (3, 1, 2)]
+    d2 = [(0, 1, 3), (1, 1, 2), (2, 2, 0)]
+    d3 = [(0, 1, 4), (1, 0.5, 5), (1.5, 0.5, 4), (2, 1, 2), (3, 1, 4)]
+    d4 = [(0, 1.5, 7), (1.5, 0.5, 6), (2, 2, 4)]
+    d5 = [(0, 0.5, 4), (0.5, 0.5, 4), (1, 1, 7), (2, 0.5, 6), (2.5, 0.5, 4), (3, 1, 3)]
+    d6 = [(0, 1, 2), (1, 1, 3), (2, 1, 4), (3, 1, 6)]
+    d7 = [(0, 1, 7), (1, 0.5, 6), (1.5, 0.5, 4), (2, 1, 3), (3, 1, 1)]
+    d8 = [(0, 3, 0)]
+    e1 = [(0, 2, 7), (2, 1, 9), (3, 1, 7)]
+    e2 = [(0, 1, 6), (1, 1, 4), (2, 2, 6)]
+    e3 = [(0, 1, 5), (1, 0.5, 4), (1.5, 0.5, 5), (2, 1, 7), (3, 1, 4)]
+    e4 = [(0, 2, 4), (2, 0.5, 2), (2.5, 0.5, 3), (3, 1, 4)]
+    chords = [0, 0, 5, 6, 0, 3, 4, 0, 5, 6, 3, 4, 0, 0, 5, 6, 0, 3, 4, 0]
+    tune = [d1, d2, d3, d4, d5, d6, d7, d8, e1, e2, e3, e4, d1, d2, d3, d4, d5, d6, d7, d8]
+    x, n = song(104, 20, 4, chords, tune, 50, MINOR, "dino")
+    save("music_dino", finish(reverb(x, 0.25, 1.2), n + 1.5, 0.3, 1.5, 0.8), "64k")
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["music", "ambience", "effects"]
     if "music" in what:
@@ -759,6 +798,8 @@ if __name__ == "__main__":
         blows()
     if "toybox" in what:
         toybox()
+    if "dunes" in what:
+        dunes()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:

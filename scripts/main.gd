@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.4"
+const VERSION = "34.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -812,6 +812,8 @@ func _update_sound(delta: float) -> void:
 		background = "night"
 	elif island != null and str(island.def["id"]) in ["toy", "candy"] and sfx.tunes.has("toy"):
 		want = "toy"  # a music box waltz for the two playful islands
+	elif island != null and str(island.def["id"]) == "dino" and sfx.tunes.has("dino"):
+		want = "dino"  # stomping drums for the Fossil Dunes
 	elif island != null and bool(island.def.get("far", false)):
 		want = "far"
 	# By day, leafy islands are full of birdsong and the cold or stormy ones have a high wind
