@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 		model.position.y += sin(p * PI) * 0.25
 	elif trick == "roll":
 		model.rotation.z = p * TAU
-		model.position.y += (1.0 - cos(p * TAU)) * 0.55  # he turns about his middle, not his paws
+		model.position.y += (1.0 - cos(p * TAU)) * 0.85  # he turns about his middle, not his paws
 	else:
 		model.position.y += sin(p * PI) * 1.3
 		model.rotation.x = -sin(p * TAU) * 0.5
