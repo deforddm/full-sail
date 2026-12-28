@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.3"
+const VERSION = "34.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2501,21 +2501,22 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 325
+const NEWS_ID: int = 343
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
 	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
 	"NEW: six HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks and mud. Each needs the right deckhand!",
 	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
-	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!"]
+	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!",
+	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!"]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
 	var seen: int = int(deeds.get("news", 0))
-	var first: int = NEWS.size() - 1 if seen >= 267 else (NEWS.size() - 2 if seen >= 248 else (NEWS.size() - 3 if seen >= 244 else 0))  # seen the older lines already
+	var first: int = NEWS.size() - 1 if seen >= 325 else (NEWS.size() - 2 if seen >= 267 else (NEWS.size() - 3 if seen >= 248 else (NEWS.size() - 4 if seen >= 244 else 0)))  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
