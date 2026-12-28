@@ -435,9 +435,6 @@ func _physics_process(delta: float) -> void:
 				if not sat_logged:
 					sat_logged = true
 					print("DECKHAND waves, helper ", helper_index)
-					var to_max: Vector3 = main.player.global_position - global_position
-					to_max.y = 0.0
-					main.test_view("deckhand_wave", global_position + to_max.normalized() * 3.0 + Vector3(0, 1.4, 0), global_position + Vector3(0, 1.0, 0), 0.0)
 			else:
 				model.get_meta("limbs")[2].rotation.z = 0.0
 		if moving or state == "work" or state == "tired":

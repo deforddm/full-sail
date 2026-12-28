@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "31.6"
+const VERSION = "31.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3196,6 +3196,7 @@ func _update_crew(delta: float) -> void:
 			heart_timer = 0.0
 			player.hearts += 1
 			hud.message("Doc Juniper patched Max up. One heart back!", 2.5)
+			float_text(player.global_position + Vector3(0, 2.1, 0), "+1 heart", Color(1.0, 0.5, 0.6))
 	# Wren the Fisher keeps the snack pouch topped up
 	if crew.has("fisher") and snacks < max_snacks:
 		fish_timer += delta
@@ -4686,6 +4687,12 @@ func on_creature_defeated(creature) -> void:
 	if snacks < max_snacks and rng.randf() < 0.35:
 		snacks += 1
 		extra = "  It dropped a snack!"
+	# A hurt captain sometimes finds a heart where a creature fell (always on his last heart)
+	if player.hearts > 0 and player.hearts < player.MAX_HEARTS and (player.hearts == 1 or rng.randf() < 0.3):
+		player.hearts += 1
+		extra += "  Max found a heart!"
+		float_text(player.global_position + Vector3(0, 2.1, 0), "+1 heart", Color(1.0, 0.5, 0.6))
+		print("HEART found after a win, hearts ", player.hearts)
 	if creature.kind == "goldbug":
 		gold += 27
 		beetles += 1
