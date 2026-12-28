@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.7"
+const VERSION = "26.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -857,6 +857,7 @@ func _process(delta: float) -> void:
 		_update_bone()
 		_update_snowman()
 		_update_hazard()
+		_update_fame(delta)
 		_update_bouncers(delta)
 		_update_critters(delta)
 		_update_dash(delta)
@@ -2564,6 +2565,28 @@ func animal_kinds() -> int:
 		if deeds.has("friend_" + str(k)):
 			n += 1
 	return n
+
+
+const FAME_TIERS: Array = [100, 250, 500, 1000, 1500, 2000]
+var fame_check: float = 3.0
+
+
+# Crossing a fame mark is a little party: fireworks and a purse of gold.
+func _update_fame(delta: float) -> void:
+	fame_check -= delta
+	if fame_check > 0.0:
+		return
+	fame_check = 2.0
+	var tier: int = int(deeds.get("fame_tier", 0))
+	if tier >= FAME_TIERS.size() or fame() < int(FAME_TIERS[tier]) or hud.message_timer > 0.0 or boss_near > 0.0:
+		return
+	deeds["fame_tier"] = tier + 1
+	gold += 50
+	fireworks_left = maxf(fireworks_left, 5.0)
+	sfx.play("fanfare")
+	hud.message_hold("FAMOUS!  Max has " + str(FAME_TIERS[tier]) + " fame stars. The islands cheer:  +50 gold", 7.0, 5.0)
+	print("FAME tier ", tier + 1, " at ", fame(), " stars, gold ", gold)
+	save_game()
 
 
 # How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
