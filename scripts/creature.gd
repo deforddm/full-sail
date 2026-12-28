@@ -550,6 +550,53 @@ func stun(seconds: float) -> void:
 	stun_timer = maxf(stun_timer, seconds)
 
 
+const BAR_CODE = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled;
+uniform float fill = 1.0;
+void vertex() {
+	// always face the camera
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
+void fragment() {
+	vec2 edge = abs(UV - vec2(0.5)) * 2.0;
+	float rim = step(0.94, edge.x) + step(0.72, edge.y);
+	vec3 full = mix(vec3(0.9, 0.2, 0.15), vec3(0.3, 0.85, 0.3), smoothstep(0.25, 0.75, fill));
+	vec3 col = UV.x < fill ? full : vec3(0.16, 0.14, 0.2);
+	ALBEDO = rim > 0.0 ? vec3(0.05, 0.04, 0.08) : col;
+}
+"""
+
+static var bar_shader: Shader = null
+var health_bar: MeshInstance3D = null
+var health_shown: bool = false
+
+
+# A small health bar over a creature once it has been hurt, so Max can see the fight going his way.
+func _show_health() -> void:
+	if full_hp <= 0:
+		return
+	if health_bar == null:
+		var quad: QuadMesh = QuadMesh.new()
+		quad.size = Vector2(1.5, 0.2) * clampf(big * 0.55, 0.8, 1.9)
+		if bar_shader == null:
+			bar_shader = Shader.new()
+			bar_shader.code = BAR_CODE
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = bar_shader
+		health_bar = MeshInstance3D.new()
+		health_bar.mesh = quad
+		health_bar.material_override = mat
+		health_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		health_bar.position = Vector3(0, zlabel.position.y - 0.45, 0)
+		add_child(health_bar)
+		if not main.has_meta("bar_said"):
+			main.set_meta("bar_said", true)
+			print("HEALTH bar shown over ", kind, " hp ", hp, " of ", full_hp)
+	health_bar.material_override.set_shader_parameter("fill", clampf(float(hp) / float(full_hp), 0.0, 1.0))
+
+
 func take_hit(amount: int, attacker = null) -> void:
 	if not alive:
 		return
@@ -582,6 +629,7 @@ func take_hit(amount: int, attacker = null) -> void:
 				print("GUMMY cubs out 2")
 	hp -= amount
 	model.scale = model.scale * 1.15
+	_show_health()
 	if hp <= 0:
 		alive = false
 		remove_from_group("targetable")

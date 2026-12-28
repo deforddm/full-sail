@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "29.4"
+const VERSION = "29.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4644,7 +4644,7 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 	floats_shown += 1
 	if floats_shown == 1 and _arg("--floatshot"):
 		test_view("float", at + Vector3(0.0, 1.0, 5.5), at + Vector3(0.0, 0.8, 0.0), 0.05)
-	if floats_shown <= 3:
+	if floats_shown <= 8:
 		print("FLOAT ", text, " at ", at.snapped(Vector3(0.1, 0.1, 0.1)))
 
 
