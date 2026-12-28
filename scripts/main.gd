@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.5"
+const VERSION = "25.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1404,15 +1404,15 @@ func _place_critters() -> void:
 			# one animal a day wears a golden star: a lucky friend
 			var star: Node3D = Node3D.new()
 			star.name = "golden"
-			star.position = Vector3(0, 1.45, 0)
+			star.position = Vector3(0, 1.3, 0)
 			star.scale = Vector3.ONE * 0.65
 			node.add_child(star)
 			U.baked(star, U.merge([
-				[U.ball(0.1, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 2.5],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 2.5],
-				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 2.5],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 2.5],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 2.5]]))
+				[U.ball(0.1, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 1.0],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 1.0],
+				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 1.0],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 1.0],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 1.0]]))
 			node.set_meta("golden", true)
 			print("CRITTER golden ", kind)
 		critters.append([node, node.position, node.position, pick.randf_range(0.5, 4.0), pick.randf_range(0.0, 6.0), kind])
@@ -4604,6 +4604,10 @@ func _autoplay() -> void:
 		cpeek.look_at(cat + Vector3(0, 0.4, 0))
 		for _f in range(60):
 			cpeek.current = true
+			# keep the first animal in view while it walks
+			cat = critters[0][0].global_position
+			cpeek.global_position = cat + Vector3(2.5, 1.6, 4.5)
+			cpeek.look_at(cat + Vector3(0, 0.4, 0))
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("user://shots/critters.png")
 		player.camera.current = true
