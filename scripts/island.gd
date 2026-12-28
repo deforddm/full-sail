@@ -365,10 +365,12 @@ func _process(_delta: float) -> void:
 			# the pterosaurs wheel lower and right over the island, and once a day one drops Max a present
 			wide = radius * (0.4 + float(g) * 0.15)
 			var over: Vector3 = gull.global_position - main.player.global_position
-			if main.mode == "island" and ptero_wait > 20.0 and main.deeds.get("ptero_day", -1) != main.day_number and Vector2(over.x, over.z).length() < 8.0:
+			if main.mode == "island" and ptero_wait > 20.0 and main.hud.message_timer <= 0.0 and main.deeds.get("ptero_day", -1) != main.day_number and Vector2(over.x, over.z).length() < 8.0:
 				main.deeds["ptero_day"] = main.day_number
 				main.sfx.play("sparkle", 0.05)
-				main.add_gold(15, "A pterosaur dropped a shiny stone for Max!  +15 gold")
+				main.gold += 15
+				main.sfx.play("coin")
+				main.hud.message_hold("A pterosaur dropped a shiny stone for Max!  +15 gold", 4.0, 3.0)
 				main.float_text(main.player.global_position + Vector3(0, 2.2, 0), "+15")
 				print("PTERO gift gold ", main.gold, " from flier ", g)
 		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
