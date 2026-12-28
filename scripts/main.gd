@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.9"
+const VERSION = "29.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -508,7 +508,11 @@ func _update_look(delta: float) -> void:
 	star_root.position = at
 	var night_out: bool = mode == "island" and daylight < 0.3 and rain_amount < 0.3
 	if mode == "island" and player != null and dog != null:
-		Look.grass_walkers(player.global_position, dog.global_position)
+		var feet: PackedVector3Array = PackedVector3Array([player.global_position, dog.global_position])
+		for hand in helpers:
+			if is_instance_valid(hand):
+				feet.append(hand.global_position)
+		Look.grass_walkers(feet)
 	if fireflies.emitting != night_out:
 		fireflies.emitting = night_out
 	if night_out and player != null:
@@ -2871,7 +2875,7 @@ func _update_snowman() -> void:
 				# snowball banners still waiting in line are out of date now
 				var fresh: Array = []
 				for row in hud.message_queue:
-					if not str(row[0]).contains(" of 3 for the "):
+					if not str(row[0]).contains(" of 3 for the ") and not str(row[0]).contains("Three of them make"):
 						fresh.append(row)
 				hud.message_queue = fresh
 				if things_built() >= BUILDS.size():

@@ -35,23 +35,30 @@ const GRASS_CODE = """
 shader_type spatial;
 render_mode cull_back;
 """ + NOISE_CODE + """
-uniform vec3 walker = vec3(0.0, -99.0, 0.0);
-uniform vec3 walker2 = vec3(0.0, -99.0, 0.0);
+uniform vec3 walkers[8];
+uniform int walker_count = 0;
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float lift = VERTEX.y;
 	float w = sin(TIME * 1.6 + wp.x * 0.31 + wp.z * 0.23) + 0.45 * sin(TIME * 3.3 + wp.x * 0.83 - wp.z * 0.61);
 	VERTEX.x += w * lift * 0.3;
 	VERTEX.z += w * lift * 0.12;
-	// Grass leans away from Max and Biscuit as they push through it
+	// Grass leans away from Max, Biscuit and the deckhands as they push through it
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	vec2 off1 = root.xz - walker.xz + vec2(0.0001, 0.0);
-	float n1 = (1.0 - smoothstep(0.25, 1.3, length(off1))) * step(abs(root.y - walker.y), 2.0);
-	vec2 off2 = root.xz - walker2.xz + vec2(0.0001, 0.0);
-	float n2 = (1.0 - smoothstep(0.25, 1.1, length(off2))) * step(abs(root.y - walker2.y), 2.0);
-	vec2 push = normalize(off1) * n1 + normalize(off2) * n2;
+	vec2 push = vec2(0.0);
+	float pressed = 0.0;
+	for (int k = 0; k < walker_count; k++) {
+		vec2 off = root.xz - walkers[k].xz + vec2(0.0001, 0.0);
+		float nearby = (1.0 - smoothstep(0.25, 1.25, length(off))) * step(abs(root.y - walkers[k].y), 2.0);
+		push += normalize(off) * nearby;
+		pressed += nearby;
+	}
+	pressed = clamp(pressed, 0.0, 1.0);
+	if (length(push) > 1.0) {
+		push = normalize(push);
+	}
 	vec3 lean = vec3(push.x, 0.0, push.y) * lift * 1.6;
-	lean.y = -lift * 0.55 * clamp(n1 + n2, 0.0, 1.0);
+	lean.y = -lift * 0.55 * pressed;
 	// back into the tuft's own space: undo its turn and its size
 	float sx = dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	float sy = dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
@@ -72,11 +79,15 @@ void fragment() {
 static var _grass_mat: ShaderMaterial = null
 
 
-# Tell the grass where Max and Biscuit are, so it leans out of their way.
-static func grass_walkers(first: Vector3, second: Vector3) -> void:
+# Tell the grass who is walking through it (up to 8), so it leans out of their way.
+static func grass_walkers(spots: PackedVector3Array) -> void:
 	if _grass_mat != null:
-		_grass_mat.set_shader_parameter("walker", first)
-		_grass_mat.set_shader_parameter("walker2", second)
+		var count: int = mini(spots.size(), 8)
+		var padded: PackedVector3Array = spots.slice(0, count)
+		while padded.size() < 8:
+			padded.append(Vector3(0, -99, 0))
+		_grass_mat.set_shader_parameter("walkers", padded)
+		_grass_mat.set_shader_parameter("walker_count", count)
 
 # Darker corners pull the eye to the middle of the picture.
 const VIGNETTE_CODE = """
