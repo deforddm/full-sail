@@ -248,15 +248,24 @@ func _build_model() -> void:
 	# The eggshell cap: half a speckled dinosaur egg with a jagged rim, for a captain who found every egg on three days
 	var eggcap: Node3D = _new_hat()
 	var eggshell: Color = Color(0.97, 0.94, 0.84)
-	U.mesh(eggcap, U.sphere(1.0), eggshell, Vector3(0, 0.17, 0)).scale = Vector3(0.38, 0.3, 0.38)
-	for k in range(10):
-		var around: float = float(k) * TAU / 10.0
-		U.mesh(eggcap, U.cyl(0.0, 0.085, 0.16), eggshell, Vector3(cos(around) * 0.33, 0.1, sin(around) * 0.33), Vector3(180, 0, 0))
-	for k in range(6):
-		var spot_a: float = float(k) * 1.05 + 0.4
-		var spot_up: float = 0.24 + 0.07 * float(k % 3)
-		var spot_out: float = 0.38 * sqrt(maxf(0.05, 1.0 - pow((spot_up - 0.17) / 0.3, 2.0)))
-		U.mesh(eggcap, U.sphere(0.05), [Color(0.45, 0.7, 0.4), Color(0.85, 0.5, 0.3), Color(0.5, 0.6, 0.85)][k % 3], Vector3(cos(spot_a) * spot_out, spot_up, sin(spot_a) * spot_out))
+	var half: SphereMesh = SphereMesh.new()
+	half.radius = 0.39
+	half.height = 0.34
+	half.is_hemisphere = true
+	half.radial_segments = 20
+	half.rings = 8
+	U.mesh(eggcap, half, eggshell, Vector3(0, 0.12, 0))
+	# the broken rim: big shell points hanging down all round, but not over his eyes
+	for k in range(11):
+		var around: float = float(k) * TAU / 11.0 + 0.1
+		if sin(around) < -0.75:
+			continue
+		U.mesh(eggcap, U.cyl(0.0, 0.1, 0.17), eggshell.darkened(0.06), Vector3(cos(around) * 0.3, 0.045, sin(around) * 0.3), Vector3(180, 0, 0))
+	for k in range(7):
+		var spot_a: float = float(k) * 0.9 + 0.4
+		var spot_up: float = 0.08 + 0.07 * float(k % 3)
+		var spot_out: float = 0.385 * sqrt(maxf(0.05, 1.0 - pow(spot_up / 0.34, 2.0)))
+		U.mesh(eggcap, U.sphere(1.0), [Color(0.45, 0.7, 0.4), Color(0.85, 0.5, 0.3), Color(0.5, 0.6, 0.85)][k % 3], Vector3(cos(spot_a) * spot_out, 0.12 + spot_up, sin(spot_a) * spot_out)).scale = Vector3(0.04, 0.04, 0.04)
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)
