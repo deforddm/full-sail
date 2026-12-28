@@ -676,6 +676,23 @@ def party():
     save("yip", one(lowpass(np.concatenate(parts), 5000), 0.65, 0.06))
 
 
+def ground():
+    """Footsteps for special ground: a snow crunch and a soft wet squelch."""
+    # Crunch: a short burst of gritty noise, two quick crackles as the snow packs down
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    grit = shape_noise(n, 1400, 6000) * (np.exp(-t * 34.0) + 0.6 * np.exp(-np.abs(t - 0.05) * 60.0))
+    thud = np.sin(2 * np.pi * 110 * t) * np.exp(-t * 45.0) * 0.5
+    save("crunch", one(grit + thud, 0.6, 0.04))
+    # Squelch: a low wet plop with a little rising slurp
+    n = int(0.2 * SR)
+    t = np.arange(n) / SR
+    f = 160.0 + 260.0 * (t / 0.2) ** 2
+    plop = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / 0.2) ** 1.5
+    wet = shape_noise(n, 500, 2200) * np.exp(-t * 22.0) * 0.5
+    save("squelch", one(lowpass(plop * 0.8 + wet, 2400), 0.6, 0.04))
+
+
 def toybox():
     """Toybox Island and Lollipop Lagoon: a music box waltz in F, three beats to the bar."""
     t1 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
@@ -710,6 +727,8 @@ if __name__ == "__main__":
         critters()
     if "party" in what:
         party()
+    if "ground" in what:
+        ground()
     if "toybox" in what:
         toybox()
     if "lava" in what:

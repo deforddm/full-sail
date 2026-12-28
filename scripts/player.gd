@@ -30,6 +30,7 @@ var knock: Vector3 = Vector3.ZERO
 var walked: float = 0.0
 var riding: bool = false
 var limbs: Array = []
+var said_tread: bool = false
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
 var lantern: OmniLight3D = null
@@ -412,7 +413,12 @@ func _physics_process(delta: float) -> void:
 			U.swing(limbs, anim_time, 0.7)
 			# A soft footstep each time a foot comes down
 			if floorf(anim_time * 10.0 / PI) != floorf(before * 10.0 / PI):
-				main.sfx.play("step", 0.12)
+				# snow crunches on Frostfang Peak and the marsh squelches
+				var tread: String = "crunch" if main.island_id == "frost" else ("squelch" if main.island_id == "marsh" else "step")
+				main.sfx.play(tread, 0.12)
+				if not said_tread:
+					said_tread = true
+					print("TREAD ", tread, " on ", main.island_id)
 			if floorf(anim_time * 20.0 / PI) != floorf(before * 20.0 / PI):
 				_footprint(dir)
 			# Little puffs of dust at Max's heels when he runs
