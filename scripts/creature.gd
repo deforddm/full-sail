@@ -956,6 +956,7 @@ func _physics_process(delta: float) -> void:
 			_calm_label()
 			stun_timer = 2.2
 			main.hud.message_swap("She lands out of puff!  Send everyone in!", 2.5, 2.0)
+			main.hud.forget(["out of reach"])
 			print("QUEEN landed hp ", hp)
 			main.player.jolt(0.45)
 			move_and_slide()

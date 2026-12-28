@@ -712,6 +712,19 @@ func message_hold(text: String, seconds: float, hold: float) -> void:
 	message_min = hold
 
 
+# Drops waiting banners that are out of date (any that contain one of the words).
+func forget(words: Array) -> void:
+	var rows: Array = []
+	for row in message_queue:
+		var stale: bool = false
+		for w in words:
+			if str(row[0]).contains(str(w)):
+				stale = true
+		if not stale:
+			rows.append(row)
+	message_queue = rows
+
+
 # Takes the place of the message on screen, which is now out of date and must not come back.
 func message_swap(text: String, seconds: float, hold: float) -> void:
 	if message_timer > 0.0 and message_age < 3.5 and keep.has(message_label.text) and message_label.text != n(text):
@@ -721,7 +734,8 @@ func message_swap(text: String, seconds: float, hold: float) -> void:
 
 
 func _show_message(shown: String, seconds: float) -> void:
-	message_min = MESSAGE_MIN
+	# treasure, badge and wish news stays long enough to be read before an ordinary line may take its place
+	message_min = 3.5 if keep.has(shown) else MESSAGE_MIN
 	message_label.text = shown
 	message_timer = seconds
 	message_age = 0.0
