@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "29.3"
+const VERSION = "29.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1690,6 +1690,7 @@ func _update_bouncers(delta: float) -> void:
 			if flat < 1.5 and absf(pp.y + 0.9 - cp.y) < 1.3:
 				coin.visible = false
 				gold += 3
+				float_text(cp + Vector3(0, 0.5, 0), "+3")
 				sfx.play("coin")
 				U.sparkle(self, cp, Color(1.0, 0.9, 0.4))
 				print("BOUNCE coin gold ", gold)
@@ -1860,6 +1861,7 @@ func _update_bone() -> void:
 		deeds["bone_" + island_id] = 1
 		var n: int = bones_found()
 		gold += 30
+		float_text(here + Vector3(0, 1.4, 0), "+30")
 		U.sparkle(self, here + Vector3(0, 0.8, 0), Color(1.0, 0.9, 0.4))
 		sfx.play("sparkle")
 		sfx.play("coin")
@@ -2873,6 +2875,7 @@ func _update_snowman() -> void:
 			if snow_balls.is_empty():
 				deeds[what] = 1
 				gold += 40
+				float_text(snow_home + Vector3(0, 3.2, 0), "+190" if things_built() >= BUILDS.size() else "+40")
 				_build_thing(what)
 				U.sparkle(self, snow_home + Vector3(0, 2.0, 0), Color(1.0, 0.95, 0.7))
 				sfx.play("fanfare")
@@ -4469,6 +4472,7 @@ func pet_dog() -> bool:
 		if int(deeds["show_count"]) >= 5:
 			deeds["show_day"] = day_number
 			gold += 25
+			float_text(dog.global_position + Vector3(0, 1.8, 0), "+25")
 			sfx.play("dig")
 			sfx.play("coin")
 			text = "What a show!  Biscuit is so happy he digs up a present:  +25 gold"
@@ -4598,6 +4602,7 @@ func on_delivered(treasure) -> void:
 		worth *= 2
 	gold += worth
 	sfx.play("fanfare")
+	float_text(cargo_pos + Vector3(0, 2.2, 0), "+" + str(worth))
 	U.sparkle(self, cargo_pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.2))
 	U.sparkle(self, cargo_pos + Vector3(0, 1.6, 0), treasure.color)
 	_update_log()
