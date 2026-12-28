@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.4"
+const VERSION = "36.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2643,6 +2643,44 @@ func _show_news() -> void:
 		print("NEWS line ", i + 1)
 
 
+# What to say when night falls or morning comes: it names the creatures of this island that
+# sleep by night or by day, so Fossil Dunes does not talk about crabs it does not have.
+func _daybreak_text() -> String:
+	var day_kinds: PackedStringArray = PackedStringArray()
+	var night_kinds: PackedStringArray = PackedStringArray()
+	var now_night: bool = is_night
+	for node in get_tree().get_nodes_in_group("targetable"):
+		if not is_instance_valid(node) or not node.has_method("is_awake") or not node.has_method("display_name") or not node.alive:
+			continue
+		is_night = false
+		var by_day: bool = node.is_awake()
+		is_night = true
+		var by_night: bool = node.is_awake()
+		var plural: String = str(node.display_name()) + "s"
+		if by_day and not by_night and not day_kinds.has(plural):
+			day_kinds.append(plural)
+		if by_night and not by_day and not night_kinds.has(plural):
+			night_kinds.append(plural)
+	is_night = now_night
+	var sleepy: String = " and ".join(day_kinds)
+	var nightly: String = " and ".join(night_kinds)
+	if is_night:
+		if sleepy != "" and nightly != "":
+			return "Night falls. " + sleepy + " doze off and " + nightly + " wake up."
+		if nightly != "":
+			return "Night falls. " + nightly + " wake up!"
+		if sleepy != "":
+			return "Night falls. " + sleepy + " doze off."
+		return "Night falls. The stars come out."
+	if sleepy != "" and nightly != "":
+		return "Morning! " + nightly + " go to sleep and " + sleepy + " are awake again."
+	if nightly != "":
+		return "Morning! " + nightly + " go to sleep."
+	if sleepy != "":
+		return "Morning! " + sleepy + " are awake again."
+	return "Morning! A new day begins."
+
+
 # ---------------------------------------------------------------- hazard chests
 # A bonus chest behind something only one kind of deckhand can deal with:
 # island: [what blocks it, which deckhand (place in the crew, from 0), who that is, what they do]
@@ -3522,10 +3560,8 @@ func _update_time(delta: float) -> void:
 	is_night = daylight < 0.35
 	if was_night != is_night and mode == "island":
 		sfx.play("night")
-		if is_night:
-			hud.message("Night falls. Crabs doze off and Gloomspikes wake up.", 5.0)
-		else:
-			hud.message("Morning! The crabs are awake again.", 5.0)
+		hud.message(_daybreak_text(), 5.0)
+		print("DAYBREAK ", _daybreak_text())
 
 
 func _update_shells(delta: float) -> void:
