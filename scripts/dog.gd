@@ -156,7 +156,7 @@ func _build_model() -> void:
 	# Red bandana
 	U.mesh(model, U.box(Vector3(0.54, 0.12, 0.2)), Color(0.88, 0.1, 0.1), Vector3(0, 0.78, -0.42))
 	U.mesh(model, U.box(Vector3(0.2, 0.2, 0.06)), Color(0.88, 0.1, 0.1), Vector3(0, 0.66, -0.54), Vector3(20, 0, 45))
-	tail = U.mesh(model, U.box(Vector3(0.1, 0.1, 0.45)), dark, Vector3(0, 0.85, 0.65), Vector3(40, 0, 0))
+	tail = U.mesh(model, U.box(Vector3(0.1, 0.1, 0.45)), dark, Vector3(0, 0.86, 0.62), Vector3(-40, 0, 0))  # root inside the rump, tip up and back
 	U.mesh(tail, U.sphere(0.085), cream, Vector3(0, 0, 0.22))
 
 
