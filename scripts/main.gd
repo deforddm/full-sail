@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.1"
+const VERSION = "28.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1530,6 +1530,7 @@ func _update_critters(delta: float) -> void:
 					U.sparkle(self, node.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.2))
 					hud.message_hold("The GOLDEN STAR " + str(c[5]) + " is Max's friend!  Lucky: +30 gold", 6.0, 4.0)
 					print("CRITTER golden friend ", c[5], " gold ", gold)
+					wish_event("goldstar")
 				# a first friend of each kind of animal counts toward the animal album
 				if not deeds.has("friend_" + str(c[5])):
 					deeds["friend_" + str(c[5])] = 1
@@ -4142,6 +4143,9 @@ func wish_text() -> String:
 			# seasoned captains also get wishes about the islands' animals and Coin Dash flags
 			kinds.append(["pal", 2])
 			kinds.append(["dashrun", 1])
+			kinds.append(["trick", 3])
+			if int(deeds.get("golden_day", 0)) != day_number:
+				kinds.append(["goldstar", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -4170,6 +4174,10 @@ func wish_text() -> String:
 			what = "make friends with " + str(wish["need"]) + (" shy animal" if int(wish["need"]) == 1 else " shy animals")
 		"dashrun":
 			what = "run a Coin Dash on any island"
+		"trick":
+			what = "pet Biscuit [T] for " + str(wish["need"]) + " tricks"
+		"goldstar":
+			what = "make friends with today's golden star animal"
 		"school":
 			what = "net " + str(wish["need"]) + (" school" if int(wish["need"]) == 1 else " schools") + " of fish"
 	var count: String = ""
@@ -4374,6 +4382,7 @@ func pet_dog() -> bool:
 	var show: String = ["jump", "spin", "roll", "jump"][pets % 4]
 	dog.do_trick(show)  # he really does it now
 	print("TRICK ", show, " pets ", pets)
+	wish_event("trick")
 	if OS.get_cmdline_user_args().has("--tricks"):
 		test_shot("trick_" + show, 0.45)
 	if pet_cooldown <= 0.0 and dog.hp < dog.max_hp:
