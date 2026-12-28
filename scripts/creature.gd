@@ -23,6 +23,10 @@ var chasing_max: bool = false
 var alert_timer: float = 0.0
 var boss_guard: float = 0.0
 var spark_at: float = -9.0
+var flash_left: float = 0.0
+var flash_parts: Array = []
+static var flash_mat: StandardMaterial3D
+static var flash_logged: bool = false
 static var spark_mesh: SphereMesh
 static var spark_mat: StandardMaterial3D
 static var spark_logged: bool = false
@@ -612,6 +616,33 @@ func _show_health() -> void:
 	health_bar.material_override.set_shader_parameter("fill", clampf(float(hp) / float(full_hp), 0.0, 1.0))
 
 
+# The whole creature blinks white for a moment when a blow lands.
+func _hit_flash() -> void:
+	if hp <= 0:
+		return  # the last blow has its own show
+	if flash_mat == null:
+		flash_mat = StandardMaterial3D.new()
+		flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flash_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.55)
+	if flash_parts.is_empty():
+		var todo: Array = [model]
+		while not todo.is_empty():
+			var n: Node = todo.pop_back()
+			if n is MeshInstance3D and n != health_bar:
+				flash_parts.append(n)
+			for c in n.get_children():
+				todo.append(c)
+	if flash_left <= 0.0:
+		for part in flash_parts:
+			if is_instance_valid(part):
+				part.material_overlay = flash_mat
+		if not flash_logged:
+			flash_logged = true
+			print("HIT flash over ", kind, " parts ", flash_parts.size())
+	flash_left = 0.09
+
+
 # A quick burst of white stars where a blow lands, so every hit can be seen.
 func _hit_spark() -> void:
 	var now: float = Time.get_ticks_msec() * 0.001
@@ -688,6 +719,7 @@ func take_hit(amount: int, attacker = null) -> void:
 	hp -= amount
 	model.scale = model.scale * 1.15
 	_hit_spark()
+	_hit_flash()
 	_show_health()
 	if hp <= 0:
 		alive = false
@@ -739,6 +771,12 @@ func _pick_victim():
 
 
 func _physics_process(delta: float) -> void:
+	if flash_left > 0.0:
+		flash_left -= delta
+		if flash_left <= 0.0:
+			for part in flash_parts:
+				if is_instance_valid(part):
+					part.material_overlay = null
 	if not alive:
 		return
 	anim_time += delta
