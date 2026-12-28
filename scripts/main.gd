@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.5"
+const VERSION = "34.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2508,7 +2508,7 @@ const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
 	"NEW: stand still near crabs and other animals to make friends. Befriend every kind!",
-	"NEW: six HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks and mud. Each needs the right deckhand!",
+	"NEW: HAZARD CHESTS hide behind thorns, rocks, fire, water, sparks, mud and bones. Each needs the right deckhand!",
 	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
 	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!",
 	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!"]
@@ -2545,7 +2545,8 @@ const HAZARDS: Dictionary = {
 	"ember": ["ring of fire", 4, "BRAVE deckhand (red coat)", "stamps the flames out"],
 	"shoals": ["deep rock pool", 5, "SWIMMER (blue coat)", "dives in and hauls the chest up"],
 	"thunder": ["crackling spark fence", 0, "SWIFT deckhand (teal coat)", "darts between the sparks"],
-	"marsh": ["sticky mud bog", 3, "LUCKY deckhand (yellow coat)", "finds the one dry path across the mud"]}
+	"marsh": ["sticky mud bog", 3, "LUCKY deckhand (yellow coat)", "finds the one dry path across the mud"],
+	"dino": ["cage of giant ribs", 2, "STRONG deckhand (green coat)", "bends the giant ribs apart"]}
 var hazard: Node3D = null
 var hazard_hint: float = 0.0
 var hazard_hero = null
@@ -2659,6 +2660,16 @@ func _place_hazard() -> void:
 		zap.light_energy = 1.6
 		zap.position = Vector3(0, 1.6, 0)
 		hazard.add_child(zap)
+	elif what == "cage of giant ribs":
+		# ten old ribs stand round the chest and lean in over it
+		var rib: Color = Color(0.95, 0.92, 0.82)
+		for k in range(10):
+			var ga: float = float(k) * TAU / 10.0
+			var out: Vector3 = Vector3(cos(ga), 0, sin(ga))
+			parts.append([U.cyl_low(0.1, 0.14, 1.3, 6), rib, U.xf(out * 1.9 + Vector3(0, 0.6, 0))])
+			parts.append([U.ball(0.13, 6), rib, U.xf(out * 1.9 + Vector3(0, 1.25, 0))])
+			parts.append([U.cyl_low(0.03, 0.1, 1.3, 6), rib, U.xf(out * 1.44 + Vector3(0, 1.7, 0), Vector3(0, -rad_to_deg(ga), 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, 45))])
+			parts.append([U.ball(0.2, 6), rib.darkened(0.12), U.xf(out * 1.9 + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))])
 	elif what == "sticky mud bog":
 		parts.append([U.cyl_low(2.5, 3.6, 1.0, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
 		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.5, 0))])
