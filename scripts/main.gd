@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "35.8"
+const VERSION = "35.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -152,6 +152,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
+var eggs_got: int = 0
 var dash_flag: Node3D = null  # Coin Dash: touch the blue flag, then grab as many coins as you can in a minute
 var dash_coins: Array = []
 var dash_time: float = 0.0
@@ -619,6 +621,7 @@ func _enter_island(new_id: String) -> void:
 	dog.set_active(true)
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
+	_place_eggs()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -886,6 +889,7 @@ func _process(delta: float) -> void:
 		_update_crew(delta)
 		_update_stars(delta)
 		_update_bone()
+		_update_eggs()
 		_update_snowman()
 		_update_hazard()
 		_update_fame(delta)
@@ -1961,6 +1965,97 @@ func _update_bone() -> void:
 		save_game()
 
 
+# Fossil Dunes: five speckled dinosaur eggs lie about the island each day, in new places every day.
+# Each one is worth a little; the whole clutch in one visit is worth a lot more.
+const EGG_TOTAL: int = 5
+func _place_eggs() -> void:
+	eggs = []
+	eggs_got = 0
+	if island == null or island_id != "dino" or int(deeds.get("eggs_day", -1)) == day_number:
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("eggs " + str(day_number))
+	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
+	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
+	var spots: Array = []
+	for i in range(400):
+		if spots.size() >= EGG_TOTAL:
+			break
+		var angle: float = pick.randf_range(0.0, TAU)
+		var dist: float = pick.randf_range(0.2, 0.74) * island_radius
+		var spot: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		if not island._is_free(spot, 1.4) or not island._plain_ground(spot) or spot.distance_to(spawn_pos) < 11.0:
+			continue
+		var clear: bool = true
+		for other in spots:
+			if spot.distance_to(other) < 10.0:
+				clear = false
+		if clear:
+			spots.append(spot)
+	if _arg("--eggs"):
+		# test hook: the eggs lie at Max's feet
+		spots = []
+		for i in range(EGG_TOTAL):
+			spots.append(spawn_pos + Vector3(cos(float(i) * 1.26), 0, sin(float(i) * 1.26)) * 1.2)
+	elif _arg("--eggrow"):
+		# test hook: the eggs lie in a row a few steps inland, for a picture
+		spots = []
+		for i in range(EGG_TOTAL):
+			spots.append(spawn_pos + inland * 6.0 + side * (float(i) - 2.0) * 1.3)
+		test_view("eggs", spawn_pos + inland * 1.5 + Vector3(0, 1.6, 0), spawn_pos + inland * 6.0 + Vector3(0, 0.3, 0), 7.0)
+	var shell: Color = Color(0.96, 0.93, 0.82)
+	var speck: Array = [Color(0.45, 0.7, 0.4), Color(0.85, 0.5, 0.3), Color(0.5, 0.6, 0.85), Color(0.8, 0.45, 0.7), Color(0.9, 0.75, 0.3)]
+	var straw: Color = Color(0.72, 0.58, 0.3)
+	for i in range(spots.size()):
+		var egg: Node3D = Node3D.new()
+		egg.position = Vector3(spots[i].x, 0.0, spots[i].z)
+		island.add_child(egg)
+		var parts: Array = [
+			[_ring(0.3, 0.52), straw, U.xf(Vector3(0, 0.07, 0))],
+			[U.ball(1.0, 12), shell, U.xf(Vector3(0, 0.42, 0), Vector3(0, 0, 10), Vector3(0.3, 0.42, 0.3))]]
+		for d in range(7):
+			var a: float = float(d) * 0.9 + float(i)
+			var up: float = 0.24 + 0.34 * fmod(float(d) * 0.37, 1.0)
+			var wide: float = 0.3 * sqrt(maxf(0.05, 1.0 - pow((up - 0.42) / 0.42, 2.0)))
+			parts.append([U.ball(0.06, 6), speck[i % speck.size()], U.xf(Vector3(cos(a) * wide, up, sin(a) * wide))])
+		U.baked(egg, U.merge(parts))
+		egg.add_to_group("shard")
+		eggs.append(egg)
+	print("EGGS placed ", eggs.size(), " day ", day_number, " first at ", eggs[0].position if eggs.size() > 0 else Vector3.ZERO)
+
+
+func _update_eggs() -> void:
+	if eggs.is_empty() or tutorial_step < 8:
+		return
+	for egg in eggs:
+		if egg == null or not is_instance_valid(egg):
+			continue
+		var here: Vector3 = egg.global_position
+		if here.distance_to(player.global_position) > 1.7:
+			continue
+		eggs.erase(egg)
+		egg.remove_from_group("shard")
+		egg.queue_free()
+		eggs_got += 1
+		gold += 5
+		float_text(here + Vector3(0, 1.3, 0), "+5")
+		U.sparkle(self, here + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.7))
+		sfx.play("chime", 0.05)
+		if eggs.is_empty():
+			gold += 40
+			deeds["eggs_day"] = day_number
+			deeds["clutch"] = int(deeds.get("clutch", 0)) + 1
+			sfx.play("fanfare")
+			hud.message_hold("All " + str(EGG_TOTAL) + " dinosaur eggs found!  +40 gold  Max tucks them back in their nests, safe and sound.", 7.0, 4.0)
+			save_game()
+		elif eggs_got == 1:
+			hud.message_hold("A dinosaur egg!  +5 gold  " + str(EGG_TOTAL) + " lie about Fossil Dunes today. Find them all!", 5.0, 3.0)
+		else:
+			hud.message("Dinosaur egg " + str(eggs_got) + " of " + str(EGG_TOTAL) + "!  +5 gold", 3.0)
+		print("EGGS found ", eggs_got, " of ", EGG_TOTAL, " gold ", gold, " clutches ", int(deeds.get("clutch", 0)))
+		return
+
+
 # Frostfang Isle: three big snowballs lie about. Roll all three together and a snowman stands by the landing for good.
 func _place_snowman() -> void:
 	snow_balls = []
@@ -2512,7 +2607,7 @@ const NEWS: Array = [
 	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
 	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!",
 	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!",
-	"NEW over Fossil Dunes: PTEROSAURS! Once a day one drops Max a shiny stone. And a chest waits in a cage of giant ribs."]
+	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!"]
 
 
 func _show_news() -> void:
