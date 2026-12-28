@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.7"
+const VERSION = "37.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -154,6 +154,9 @@ var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has
 var bone_hint: bool = false
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
+var day_found0: int = -1  # treasure, creatures and friends counted when the day began, for the report at nightfall
+var day_defeated0: int = 0
+var day_friends0: int = 0
 var slow_until: int = 0  # clock time in ms when the slow motion after a boss win ends
 var dash_flag: Node3D = null  # Coin Dash: touch the blue flag, then grab as many coins as you can in a minute
 var dash_coins: Array = []
@@ -597,6 +600,7 @@ func set_far_look(amount: float) -> void:
 
 
 func _enter_island(new_id: String) -> void:
+	_day_marks()
 	_close_menu()
 	set_far_look(1.0 if Data.island(new_id).has("far") else 0.0)
 	if sea != null:
@@ -2664,6 +2668,31 @@ func _show_news() -> void:
 		print("NEWS line ", i + 1)
 
 
+# The day's tally, shown as night falls: what Max has done since morning.
+func _day_marks() -> void:
+	if day_found0 < 0:
+		day_found0 = total_found()
+		day_defeated0 = defeated_total
+		day_friends0 = int(deeds.get("friends", 0))
+
+
+func _day_report() -> String:
+	_day_marks()
+	var bits: PackedStringArray = PackedStringArray()
+	var got: int = total_found() - day_found0
+	var beat: int = defeated_total - day_defeated0
+	var pals: int = int(deeds.get("friends", 0)) - day_friends0
+	if got > 0:
+		bits.append(str(got) + (" treasure" if got == 1 else " treasures") + " aboard")
+	if beat > 0:
+		bits.append(str(beat) + (" creature" if beat == 1 else " creatures") + " beaten")
+	if pals > 0:
+		bits.append(str(pals) + (" animal friend" if pals == 1 else " animal friends") + " made")
+	if bits.size() == 0:
+		return ""
+	return "Day " + str(day_number) + " so far:  " + ",  ".join(bits) + ".  Well done, Captain!"
+
+
 # What to say when night falls or morning comes: it names the creatures of this island that
 # sleep by night or by day, so Fossil Dunes does not talk about crabs it does not have.
 func _daybreak_text() -> String:
@@ -3581,6 +3610,7 @@ func _update_time(delta: float) -> void:
 	if time_of_day >= 1.0:
 		time_of_day -= 1.0
 		day_number += 1
+		day_found0 = -1  # the day report starts afresh
 		_sea_hint()
 	_update_sky()
 	var was_night: bool = is_night
@@ -3591,6 +3621,9 @@ func _update_time(delta: float) -> void:
 			hud.message(_daybreak_text(), 5.0)
 		else:
 			hud.message_hold(_daybreak_text(), 8.0, 4.5)  # the morning news is long: give it time to be read
+		if is_night and _day_report() != "":
+			hud.message(_day_report(), 6.0)
+			print("DAYREPORT ", _day_report())
 		# an older night or morning banner still waiting its turn is out of date now
 		var fresh_text: String = hud.n(_daybreak_text())
 		for old in hud.message_queue.duplicate():
@@ -4274,6 +4307,7 @@ func _rest() -> void:
 	if is_night:
 		time_of_day = 0.03
 		day_number += 1
+		day_found0 = -1  # the day report starts afresh
 		hud.message("Max and Biscuit sleep until morning.", 4.0)
 	else:
 		time_of_day = NIGHT_START + 0.05
@@ -5026,6 +5060,7 @@ func _victory_party() -> void:
 
 
 func on_creature_defeated(creature) -> void:
+	_day_marks()
 	dog.hit_recent = 0.0
 	var won_at: Vector3 = creature.global_position + Vector3(0, 1.4 * maxf(1.0, creature.big * 0.7), 0)
 	float_text(won_at, "+30" if creature.kind == "goldbug" else ("+100" if creature.big > 1.6 else "+3"))
