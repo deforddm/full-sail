@@ -32,6 +32,10 @@ var pebble_mesh: Mesh
 var veiled: int = 0
 var sky_birds: Array = []
 var sky_birds_made: bool = false
+var fossils: Array = []  # bone decor, kept apart from the rest so it can glow at night
+var fossil_node: MeshInstance3D = null
+var fossil_glow: StandardMaterial3D = null
+var fossil_told: bool = false
 var ptero_wait: float = 0.0  # seconds on the island before a pterosaur may drop its present
 var gull_cry: float = 6.0
 var owl_hoot: float = 6.0
@@ -326,6 +330,19 @@ func _process(_delta: float) -> void:
 	if lighthouse_beam != null:
 		lighthouse_beam.visible = main.daylight < 0.5
 		lighthouse_beam.rotation.y = now * 0.7
+	# On Fossil Dunes the old bones glow a ghostly green once night falls, pulsing slowly
+	if fossil_node != null:
+		var dark: float = clampf((0.45 - main.daylight) / 0.3, 0.0, 1.0)
+		if dark > 0.0:
+			fossil_glow.albedo_color.a = dark * (0.42 + 0.1 * sin(now * 1.3))
+			fossil_node.material_overlay = fossil_glow
+			if not fossil_told and dark >= 1.0:
+				fossil_told = true
+				print("ISLAND fossils glowing, daylight ", snappedf(main.daylight, 0.01))
+				var mid: Vector3 = main.player.global_position
+				main.test_view("fossil_glow", mid + Vector3(6, 5, 9), mid + Vector3(-4, 0, -8), 6.0)
+		else:
+			fossil_node.material_overlay = null
 	# A few gulls wheel high over the island by day
 	if not sky_birds_made:
 		sky_birds_made = true
@@ -536,6 +553,14 @@ func _scatter_scenery() -> void:
 	_build_far()
 	if decor.size() > 0:
 		U.baked(self, U.merge(decor))
+	if fossils.size() > 0:
+		# the old bones are a mesh of their own, so they can glow at night
+		fossil_node = U.baked(self, U.merge(fossils))
+		fossil_glow = StandardMaterial3D.new()
+		fossil_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fossil_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fossil_glow.albedo_color = Color(0.45, 1.0, 0.8, 0.0)
+		print("ISLAND fossils that glow at night, parts ", fossils.size())
 
 
 # Pebbles on the beach and grass tufts on the green, for a lived-in island.
@@ -747,11 +772,11 @@ func _rib_cage(pos: Vector3, size: float, pick: float) -> void:
 				var piece: float = tall * 0.3
 				var next: Vector3 = at + Vector3(0, cos(lean) * piece, 0) - across * side * sin(lean) * piece
 				var thick: float = (0.085 - 0.014 * float(seg)) * size
-				decor.append([U.cyl_low(thick - 0.014 * size, thick, piece * 1.06, 6), bone, U.xf((at + next) * 0.5, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, side * float(leans[seg])))])
+				fossils.append([U.cyl_low(thick - 0.014 * size, thick, piece * 1.06, 6), bone, U.xf((at + next) * 0.5, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, side * float(leans[seg])))])
 				at = next
 	# the backbone lies half buried along the middle
 	for k in range(5):
-		decor.append([U.ball(0.13 * size, 7), bone.darkened(0.06), U.xf(pos + along * (float(k) - 2.0) * 0.48 * size + Vector3(0, 0.05 * size, 0))])
+		fossils.append([U.ball(0.13 * size, 7), bone.darkened(0.06), U.xf(pos + along * (float(k) - 2.0) * 0.48 * size + Vector3(0, 0.05 * size, 0))])
 
 
 func _big_bone(pos: Vector3, size: float, pick: float) -> void:
@@ -760,10 +785,10 @@ func _big_bone(pos: Vector3, size: float, pick: float) -> void:
 	var along: Vector3 = Vector3(sin(deg_to_rad(turn)), 0, cos(deg_to_rad(turn)))
 	var across: Vector3 = Vector3(along.z, 0, -along.x)
 	var half: float = 0.6 * size
-	decor.append([U.cyl_low(0.09 * size, 0.09 * size, half * 2.0, 8), bone, U.xf(pos + Vector3(0, 0.12 * size, 0), Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
+	fossils.append([U.cyl_low(0.09 * size, 0.09 * size, half * 2.0, 8), bone, U.xf(pos + Vector3(0, 0.12 * size, 0), Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
 	for end in [-1.0, 1.0]:
 		for side in [-1.0, 1.0]:
-			decor.append([U.ball(0.14 * size, 8), bone, U.xf(pos + along * end * half + across * side * 0.1 * size + Vector3(0, 0.13 * size, 0))])
+			fossils.append([U.ball(0.14 * size, 8), bone, U.xf(pos + along * end * half + across * side * 0.1 * size + Vector3(0, 0.13 * size, 0))])
 
 
 func _cactus(pos: Vector3, size: float) -> void:
