@@ -405,7 +405,7 @@ func _build_rex() -> void:
 	# Upright body on two big legs, heavy tail behind (toward +z), big head in front (toward -z)
 	_p(U.sphere(0.5), hide, Vector3(0, 0.95, 0.05), Vector3(-25, 0, 0), Vector3(0.9, 1.15, 1.25))
 	_p(U.sphere(0.4), belly, Vector3(0, 0.88, -0.2), Vector3(-25, 0, 0), Vector3(0.75, 1.05, 0.9))
-	_p(U.cyl_low(0.07, 0.32, 1.1, 8), hide, Vector3(0, 0.78, 0.95), Vector3(-80, 0, 0))
+	_p(U.cyl_low(0.07, 0.32, 1.1, 8), hide, Vector3(0, 0.76, 0.95), Vector3(93, 0, 0))
 	# Neck and head with a long jaw
 	_p(U.sphere(0.3), hide, Vector3(0, 1.45, -0.35), Vector3.ZERO, Vector3(0.85, 1.1, 0.9))
 	_p(U.sphere(0.34), hide, Vector3(0, 1.75, -0.62), Vector3.ZERO, Vector3(0.85, 0.75, 1.25))
@@ -414,10 +414,10 @@ func _build_rex() -> void:
 	_eyes(Vector3(0, 1.9, -0.72), 0.2, 0.085, Color(1.0, 0.75, 0.1), 0.0, 1.0)
 	for side in [-1.0, 1.0]:
 		# angry brow ridges, nostrils, teeth
-		_p(U.sphere(0.1), dark, Vector3(0.2 * side, 1.99, -0.7), Vector3(0, 0, 25.0 * side), Vector3(1.2, 0.45, 1.0))
+		_p(U.sphere(0.09), dark, Vector3(0.2 * side, 1.97, -0.74), Vector3(0, 0, 28.0 * side), Vector3(1.3, 0.3, 0.9))
 		_p(U.sphere(0.03), dark, Vector3(0.08 * side, 1.8, -1.24))
 		for k in range(4):
-			_p(U.cyl_low(0.0, 0.035, 0.11, 5), tooth, Vector3(0.15 * side, 1.6, -0.74 - 0.13 * float(k)), Vector3(180, 0, 0))
+			_p(U.cyl_low(0.0, 0.035, 0.11, 5), tooth, Vector3(0.11 * side, 1.6, -0.74 - 0.13 * float(k)), Vector3(180, 0, 0))
 		# tiny arms, big legs with clawed feet
 		_p(U.cyl_low(0.04, 0.06, 0.3, 6), hide, Vector3(0.3 * side, 1.12, -0.45), Vector3(60, 0, 0))
 		_p(U.sphere(0.24), hide, Vector3(0.36 * side, 0.62, 0.1), Vector3.ZERO, Vector3(0.75, 1.3, 1.0))
@@ -425,10 +425,11 @@ func _build_rex() -> void:
 		_p(U.sphere(0.17), hide, Vector3(0.36 * side, 0.08, -0.12), Vector3.ZERO, Vector3(1.0, 0.5, 1.5))
 		for k in range(3):
 			_p(U.cyl_low(0.0, 0.035, 0.12, 5), tooth, Vector3(0.36 * side + 0.09 * float(k - 1), 0.05, -0.38), Vector3(-90, 0, 0))
-	# A row of dark plates down the back and tail
-	for k in range(6):
-		var t: float = float(k) / 5.0
-		_p(U.cyl_low(0.0, 0.09 - 0.04 * t, 0.2 - 0.08 * t, 4), dark, Vector3(0, 1.5 - 0.62 * t, 0.12 + 1.25 * t), Vector3(-25.0 - 40.0 * t, 0, 0), Vector3(0.5, 1.0, 1.0))
+	# A row of dark plates down the back and tail, each sunk a little into the hide
+	var plates: Array = [[1.5, -0.08, 0.28], [1.5, 0.18, 0.3], [1.38, 0.42, 0.28], [1.0, 0.7, 0.22], [0.94, 0.95, 0.2], [0.87, 1.2, 0.17]]
+	for row in plates:
+		var tall: float = row[2]
+		_p(U.cyl_low(0.0, tall * 0.5, tall, 4), dark, Vector3(0, row[0] + tall * 0.5 - 0.06, row[1]), Vector3(12, 0, 0), Vector3(0.45, 1.0, 1.0))
 
 
 func _build_gummy() -> void:
@@ -708,6 +709,8 @@ func _hit_flash() -> void:
 			for c in n.get_children():
 				todo.append(c)
 	if flash_left <= 0.0:
+		# a boss is hit many times a second: a softer blink, so he does not vanish in white
+		flash_mat.albedo_color.a = 0.3 if big > 1.6 else 0.55
 		for part in flash_parts:
 			if is_instance_valid(part):
 				part.material_overlay = flash_mat
@@ -1018,6 +1021,12 @@ func _physics_process(delta: float) -> void:
 			_calm_label()
 			main.sfx.play("thump")
 			_stomp_ring()
+			main.test_shot("rex_ring_%d" % stomps, 0.25)
+			var keep: Array = []
+			for row in main.hud.message_queue:
+				if not str(row[0]).contains("giant foot"):
+					keep.append(row)
+			main.hud.message_queue = keep
 			var gap: float = global_position.distance_to(main.player.global_position)
 			if gap > 12.0:
 				print("REX stomp ", stomps, " missed, Max ", snappedf(gap, 0.1), " m away")
