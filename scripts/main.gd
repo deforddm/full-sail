@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.2"
+const VERSION = "38.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1988,15 +1988,22 @@ func _update_bone() -> void:
 
 # Fossil Dunes: five speckled dinosaur eggs lie about the island each day, in new places every day.
 # Each one is worth a little; the whole clutch in one visit is worth a lot more.
+# Daily hunts: five things lie in new places every game day on these islands.
+const HUNTS = {
+	"dino": {"day": "eggs_day", "count": "clutch", "thing": "dinosaur egg", "things": "dinosaur eggs", "place": "Fossil Dunes",
+		"look": "Look for the little nest.", "done": "Max tucks them back in their nests, safe and sound."},
+	"starfall": {"day": "stars_day", "count": "star_days", "thing": "fallen star", "things": "fallen stars", "place": "Starfall Atoll",
+		"look": "Look for the golden glow.", "done": "Max tosses them back up into the sky. Make a wish!"}}
 const EGG_TOTAL: int = 5
 const CLUTCHES_FOR_HAT: int = 3
 func _place_eggs() -> void:
 	eggs = []
 	eggs_got = 0
-	if island == null or island_id != "dino" or int(deeds.get("eggs_day", -1)) == day_number:
+	if island == null or not HUNTS.has(island_id) or int(deeds.get(str(HUNTS[island_id]["day"]), -1)) == day_number:
 		return
+	var starry: bool = island_id == "starfall"
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
-	pick.seed = hash("eggs " + str(day_number))
+	pick.seed = hash("eggs " + str(day_number) + ("" if island_id == "dino" else island_id))
 	var inland: Vector3 = -Vector3(spawn_pos.x, 0, spawn_pos.z).normalized()
 	var side: Vector3 = Vector3(-inland.z, 0, inland.x)
 	var spots: Array = []
@@ -2019,7 +2026,8 @@ func _place_eggs() -> void:
 			island.reserved.append([spot, 1.6])  # so build pieces, steam vents and the like keep clear of the egg
 	if _arg("--eggs"):
 		# test hook: the eggs lie at Max's feet, and this clutch is the one that wins the hat
-		deeds["clutch"] = CLUTCHES_FOR_HAT - 1
+		if not starry:
+			deeds["clutch"] = CLUTCHES_FOR_HAT - 1
 		spots = []
 		for i in range(EGG_TOTAL):
 			spots.append(spawn_pos + Vector3(cos(float(i) * 1.26), 0, sin(float(i) * 1.26)) * 1.2)
@@ -2036,6 +2044,21 @@ func _place_eggs() -> void:
 		var egg: Node3D = Node3D.new()
 		egg.position = Vector3(spots[i].x, 0.0, spots[i].z)
 		island.add_child(egg)
+		if starry:
+			# a fallen star: it glows in a little scorched hollow, standing on two points
+			var gold_star: Color = Color(1.0, 0.86, 0.3)
+			var star_parts: Array = [[_ring(0.34, 0.6), Color(0.2, 0.18, 0.24), U.xf(Vector3(0, 0.05, 0))],
+				[U.ball(0.16, 8), gold_star, U.xf(Vector3(0, 0.5, 0)), 1.0]]
+			for point in range(5):
+				var lean: float = float(point) * 72.0
+				var out: Vector3 = Vector3(-sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
+				star_parts.append([U.cyl_low(0.0, 0.13, 0.36, 4), gold_star, U.xf(Vector3(0, 0.5, 0) + out * 0.28, Vector3(0, 0, lean)), 1.0])
+			var star_mesh: MeshInstance3D = U.baked(egg, U.merge(star_parts))
+			star_mesh.rotation_degrees = Vector3(0, float(i) * 47.0, 0)
+			U.twinkle(egg, Vector3(0, 0.7, 0), Color(1.0, 0.95, 0.6))
+			egg.add_to_group("shard")
+			eggs.append(egg)
+			continue
 		var parts: Array = [
 			[_ring(0.3, 0.52), straw, U.xf(Vector3(0, 0.07, 0))],
 			[U.ball(1.0, 12), shell, U.xf(Vector3(0, 0.42, 0), Vector3(0, 0, 10), Vector3(0.3, 0.42, 0.3))]]
@@ -2047,12 +2070,15 @@ func _place_eggs() -> void:
 		U.baked(egg, U.merge(parts))
 		egg.add_to_group("shard")
 		eggs.append(egg)
-	print("EGGS placed ", eggs.size(), " day ", day_number, " first at ", eggs[0].position if eggs.size() > 0 else Vector3.ZERO)
+	print("EGGS placed ", eggs.size(), " ", HUNTS[island_id]["things"], " day ", day_number, " first at ", eggs[0].position if eggs.size() > 0 else Vector3.ZERO)
 
 
 func _update_eggs() -> void:
 	if eggs.is_empty() or tutorial_step < 8:
 		return
+	var hunt: Dictionary = HUNTS.get(island_id, HUNTS["dino"])
+	var thing: String = str(hunt["thing"])
+	var a_thing: String = "A " + thing
 	for egg in eggs:
 		if egg == null or not is_instance_valid(egg):
 			continue
@@ -2061,7 +2087,7 @@ func _update_eggs() -> void:
 		if sniff < 12.0 and sniff > 3.0 and not egg.has_meta("sniffed") and hud.message_timer <= 0.0 and boss_near <= 0.0:
 			# Biscuit smells each egg once, when Max first comes near it
 			egg.set_meta("sniffed", true)
-			hud.message(hud.dog_name + "'s tail is wagging! A dinosaur egg is close by. Look for the little nest.", 4.0)
+			hud.message(hud.dog_name + "'s tail is wagging! " + a_thing + " is close by. " + str(hunt["look"]), 4.0)
 			sfx.play("bark")
 			print("EGGS sniffed one at ", snappedf(sniff, 0.1), " m")
 		if here.distance_to(player.global_position) > 1.7:
@@ -2076,23 +2102,25 @@ func _update_eggs() -> void:
 		sfx.play("chime", 0.05)
 		if eggs.is_empty():
 			gold += 40
-			deeds["eggs_day"] = day_number
-			deeds["clutch"] = int(deeds.get("clutch", 0)) + 1
+			deeds[str(hunt["day"])] = day_number
+			deeds[str(hunt["count"])] = int(deeds.get(str(hunt["count"]), 0)) + 1
 			sfx.play("fanfare")
-			var won: int = int(deeds["clutch"])
-			var more: String = "Max tucks them back in their nests, safe and sound."
-			if won == CLUTCHES_FOR_HAT:
+			var won: int = int(deeds[str(hunt["count"])])
+			var more: String = str(hunt["done"])
+			if island_id != "dino":
+				fireworks_left = maxf(fireworks_left, 5.0)
+			elif won == CLUTCHES_FOR_HAT:
 				more = "That is " + str(won) + " days of eggs: Max wins the EGGSHELL CAP!  ([J] in the ship menu)"
 				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
 			elif won < CLUTCHES_FOR_HAT:
 				more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days to win the eggshell cap (" + str(won) + " so far)."
-			hud.message_hold("All " + str(EGG_TOTAL) + " dinosaur eggs found!  +40 gold  " + more, 8.0, 5.0)
+			hud.message_hold("All " + str(EGG_TOTAL) + " " + str(hunt["things"]) + " found!  +40 gold  " + more, 8.0, 5.0)
 			save_game()
 		elif eggs_got == 1:
-			hud.message_hold("A dinosaur egg!  +5 gold  " + str(EGG_TOTAL) + " lie about Fossil Dunes today. Find them all!", 5.0, 3.0)
+			hud.message_hold(a_thing + "!  +5 gold  " + str(EGG_TOTAL) + " lie about " + str(hunt["place"]) + " today. Find them all!", 5.0, 3.0)
 		else:
-			hud.message("Dinosaur egg " + str(eggs_got) + " of " + str(EGG_TOTAL) + "!  +5 gold", 3.0)
-		print("EGGS found ", eggs_got, " of ", EGG_TOTAL, " gold ", gold, " clutches ", int(deeds.get("clutch", 0)))
+			hud.message(thing.left(1).to_upper() + thing.substr(1) + " " + str(eggs_got) + " of " + str(EGG_TOTAL) + "!  +5 gold", 3.0)
+		print("EGGS found ", eggs_got, " of ", EGG_TOTAL, " gold ", gold, " ", thing, " days ", int(deeds.get(str(hunt["count"]), 0)))
 		return
 
 
@@ -2731,7 +2759,7 @@ func _daybreak_text() -> String:
 	# a seasoned captain is reminded of what is fresh every morning
 	var fresh: String = ""
 	if total_found() >= 10:
-		fresh = "  New today: a golden star animal" + (", dinosaur eggs on Fossil Dunes" if far_ready() else "") + " and a keeper's wish."
+		fresh = "  New today: a golden star animal" + (", fallen stars on Starfall Atoll" if found.has("starfall") or island_id == "starfall" else "") + (", dinosaur eggs on Fossil Dunes" if far_ready() else "") + " and a keeper's wish."
 	if sleepy != "" and nightly != "":
 		return "Morning! " + nightly + " go to sleep and " + sleepy + " are awake again." + fresh
 	if nightly != "":
@@ -5126,6 +5154,8 @@ func on_creature_defeated(creature) -> void:
 				extra += "  PRIZE HAT: the " + str(HATS[int(k)]) + "! Wear it from the ship menu."
 				print("PRIZE hat won ", HATS[int(k)])
 		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 9.0, 7.5)
+		# the fight banner this one just pushed back into the line is out of date too
+		hud.forget(["Send everyone in", "Half way there", "out of reach", "deep breath", "giant foot", "off balance"])
 	else:
 		hud.message("Biscuit chased off the " + creature.display_name() + "!  +3 gold" + extra, 3.0)
 
