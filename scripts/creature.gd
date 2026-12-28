@@ -31,6 +31,7 @@ static var spark_mesh: SphereMesh
 static var spark_mat: StandardMaterial3D
 static var spark_logged: bool = false
 static var spark_count: int = 0
+static var bonk_at: float = -9.0
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
@@ -649,6 +650,9 @@ func _hit_spark() -> void:
 	if now - spark_at < 0.3:
 		return
 	spark_at = now
+	if now - bonk_at > 0.14:
+		bonk_at = now
+		main.sfx.play("bonk", 0.12)
 	if spark_mesh == null:
 		spark_mesh = SphereMesh.new()
 		spark_mesh.radius = 0.1

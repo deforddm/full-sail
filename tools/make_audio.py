@@ -693,6 +693,16 @@ def ground():
     save("squelch", one(lowpass(plop * 0.8 + wet, 2400), 0.6, 0.04))
 
 
+def blows():
+    """A soft, round bonk for each blow the crew lands on a creature."""
+    n = int(0.13 * SR)
+    t = np.arange(n) / SR
+    f = 240.0 * np.exp(-t * 9.0) + 120.0
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 30.0)
+    tap = shape_noise(n, 900, 3200) * np.exp(-t * 120.0) * 0.35
+    save("bonk", one(lowpass(body + tap, 3000), 0.6, 0.03))
+
+
 def nightlife():
     """An owl's hoot for the islands at night: hoo, hoo-hoo, soft and hollow."""
     parts = []
@@ -745,6 +755,8 @@ if __name__ == "__main__":
         ground()
     if "night" in what:
         nightlife()
+    if "blows" in what:
+        blows()
     if "toybox" in what:
         toybox()
     if "lava" in what:
