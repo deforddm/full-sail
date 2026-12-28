@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.0"
+const VERSION = "25.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2481,6 +2481,8 @@ func _update_hazard() -> void:
 		sfx.play("whistle")
 		hud.message_hold("Go, " + str(row[2]) + "!", 2.5, 2.0)
 		print("HAZARD hero runs, deckhand ", int(row[1]) + 1)
+		if OS.get_cmdline_user_args().has("--hazard"):
+			test_view("hazard_run", hazard.global_position + (spawn_pos - hazard.global_position).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 0.9)
 	elif hazard_hint <= 0.0 and helpers.size() <= int(row[1]):
 		hazard_hint = 25.0
 		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + " deckhands in the crew.", 7.0)
