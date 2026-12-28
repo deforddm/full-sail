@@ -14,6 +14,7 @@ var main
 var pivot: Node3D
 var arm: SpringArm3D
 var see_through: float = 0.0
+var squeeze_time: float = 0.0
 var fade_parts: Array = []
 var fade_logged: bool = false
 var camera: Camera3D
@@ -480,6 +481,9 @@ func _physics_process(delta: float) -> void:
 
 	pivot.global_position = global_position + Vector3(0, 1.5, 0)
 	pivot.rotation = Vector3(pitch, yaw, 0.0)
+	if main._arg("--squeeze"):
+		squeeze_time += get_process_delta_time()  # test hook: camera close from 8 to 16 s, then back
+		arm.spring_length = 1.4 if (squeeze_time > 8.0 and squeeze_time < 16.0) else 7.5
 	# When the ground squeezes the camera right up behind Max, he turns see-through so he never fills the screen.
 	var near: float = clampf((2.7 - arm.get_hit_length()) / 1.5, 0.0, 0.85)
 	if absf(near - see_through) > 0.02:
@@ -495,7 +499,7 @@ func _physics_process(delta: float) -> void:
 		for part in fade_parts:
 			if is_instance_valid(part):
 				part.transparency = near
-		if near > 0.5 and not fade_logged:
+		if near > 0.5 and not fade_logged and Time.get_ticks_msec() > 6000:
 			fade_logged = true
 			print("CAMERA close, Max fades ", snappedf(near, 0.01), " parts ", fade_parts.size())
 
