@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.8"
+const VERSION = "34.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5249,7 +5249,7 @@ func _autoplay() -> void:
 			var boss_text: String = "none"
 			if boss != null:
 				boss_text = str(boss.hp) + "/" + str(boss.full_hp) + " at " + str(int(boss.global_position.distance_to(player.global_position))) + "m"
-			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " fps=", int(Engine.get_frames_per_second()), " msg=", hud.message_label.text.replace("\n", " ").left(90))
+			print("AUTOPLAY t=", t, " hearts=", player.hearts, " biscuit=", dog.hp, "/", dog.max_hp, " ", dog.state, " snacks=", snacks, " gold=", gold, " found=", total_found() - start_found, " boss=", boss_text, " fps=", int(Engine.get_frames_per_second()), " mood=", sfx.mood, " queue=", hud.message_queue.size(), " msg=", hud.message_label.text.replace("\n", " ").left(120))
 		if shots and int(t * 2.0) % 8 == 0:
 			get_viewport().get_texture().get_image().save_png("user://shots/auto_%03d.png" % shot)
 			shot += 1

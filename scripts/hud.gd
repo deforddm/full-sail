@@ -676,7 +676,8 @@ func message(text: String, seconds: float = 3.0) -> void:
 					return
 			if message_queue.size() < 4:
 				message_queue.append([shown, seconds])
-				return
+			# with the queue full an ordinary message is dropped: it must not wipe out the banner on screen
+			return
 	_show_message(shown, seconds)
 
 
