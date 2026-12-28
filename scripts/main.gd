@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.6"
+const VERSION = "32.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1707,12 +1707,20 @@ func test_shot(shot_name: String, wait: float = 0.5) -> void:
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
 
 
+# Test help: after a test picture from a camera of its own, the view goes back to the ship's camera at sea
+# and to Max's on an island (handing it to Max while at sea left the sea view stuck in test runs).
+func _view_back() -> void:
+	if mode == "sea" and sea != null and sea.camera != null:
+		sea.camera.current = true
+	else:
+		player.camera.current = true
+
+
 # Test help: a picture from a camera of its own, for things the autoplay camera does not happen to face.
 func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1.0) -> void:
 	if DisplayServer.get_name() == "headless" or not _arg("--autoplay") or _arg("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
-	var cam_before: Camera3D = get_viewport().get_camera_3d()
 	var cam: Camera3D = Camera3D.new()
 	add_child(cam)
 	cam.global_position = eye
@@ -1722,12 +1730,7 @@ func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
 	cam.queue_free()
 	# hand the view back to whichever camera had it (at sea that is the ship's, not Max's)
-	if mode == "sea" and sea != null and sea.camera != null:
-		sea.camera.current = true
-	elif cam_before != null and is_instance_valid(cam_before):
-		cam_before.current = true
-	else:
-		player.camera.current = true
+	_view_back()
 
 
 func hat_owned(which: int) -> bool:
@@ -4857,7 +4860,7 @@ func _autoplay() -> void:
 					peek.current = true
 					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png("user://shots/recruit_" + str(r.crew_id) + ".png")
-				player.camera.current = true
+				_view_back()
 				peek.queue_free()
 	for ha in OS.get_cmdline_user_args():
 		if ha.begins_with("--gold="):
@@ -4878,7 +4881,7 @@ func _autoplay() -> void:
 					mpeek.current = true
 					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png("user://shots/hat_%d.png" % hat_style)
-				player.camera.current = true
+				_view_back()
 				mpeek.queue_free()
 	if _arg("--bounce") and not bouncers.is_empty():
 		# test hook: stand Max on the first bouncy mushroom and take pictures of the flight
@@ -4904,7 +4907,7 @@ func _autoplay() -> void:
 				dpeek.current = true
 				await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png("user://shots/dash_flag.png")
-			player.camera.current = true
+			_view_back()
 			dpeek.queue_free()
 		dash_wait = 0.0
 		player.global_position = Vector3(dash_flag.global_position.x, player.global_position.y, dash_flag.global_position.z)
@@ -4927,7 +4930,7 @@ func _autoplay() -> void:
 			cpeek.look_at(cat + Vector3(0, 0.4, 0))
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("user://shots/critters.png")
-		player.camera.current = true
+		_view_back()
 		cpeek.queue_free()
 	if aurora != null:
 		print("AUTOPLAY aurora here, daylight ", snappedf(daylight, 0.01), " showing ", aurora.visible)
@@ -4943,7 +4946,7 @@ func _autoplay() -> void:
 				apeek.current = true
 				await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png("user://shots/aurora.png")
-			player.camera.current = true
+			_view_back()
 			apeek.queue_free()
 	if shots and island != null and bone != null:
 		# a close look at the golden bone's mound
@@ -4956,7 +4959,7 @@ func _autoplay() -> void:
 			bpeek.current = true
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("user://shots/bone_mound.png")
-		player.camera.current = true
+		_view_back()
 		bpeek.queue_free()
 	if _arg("--photo"):
 		get_tree().create_timer(6.0).timeout.connect(_take_photo)  # test hook for the F3 photo
