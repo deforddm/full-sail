@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.4"
+const VERSION = "37.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3591,6 +3591,11 @@ func _update_time(delta: float) -> void:
 			hud.message(_daybreak_text(), 5.0)
 		else:
 			hud.message_hold(_daybreak_text(), 8.0, 4.5)  # the morning news is long: give it time to be read
+		# an older night or morning banner still waiting its turn is out of date now
+		var fresh_text: String = hud.n(_daybreak_text())
+		for old in hud.message_queue.duplicate():
+			if (str(old[0]).begins_with("Night falls") or str(old[0]).begins_with("Morning!")) and str(old[0]) != fresh_text:
+				hud.message_queue.erase(old)
 		print("DAYBREAK day ", day_number, ": ", _daybreak_text())
 
 
