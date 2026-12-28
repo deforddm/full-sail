@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.4"
+const VERSION = "26.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -615,6 +615,8 @@ func _enter_island(new_id: String) -> void:
 	_place_dash()
 	_place_snowman()
 	_place_hazard()
+	if island_id == "cove" and OS.get_cmdline_user_args().has("--fame"):
+		test_view("fame", island.fame_at + Vector3(0, 2.6, 8.0), island.fame_at + Vector3(0, 1.7, 0), 6.5)  # test hook: a look at the fame board
 	_show_news()
 	aurora = null
 	if island_id in ["frost", "sky"]:

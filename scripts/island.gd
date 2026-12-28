@@ -167,7 +167,7 @@ func _spawn_treasures() -> void:
 		_build_trophy_row()
 		# the fame board: how well known the captain is, new each visit
 		var fame_a: float = atan2(cargo_pos.x, cargo_pos.z) - 0.11
-		var fame_at: Vector3 = Vector3(sin(fame_a), 0, cos(fame_a)) * (radius - 15.0)
+		fame_at = Vector3(sin(fame_a), 0, cos(fame_a)) * (radius - 15.0)
 		_sign(fame_at, "CAPTAIN OF THE " + str(main.hud.ship_name).to_upper() + "\n" + main.rank_name(main.total_found()) + "\nFame:  " + str(main.fame()) + " stars")
 		print("FAME board ", main.fame(), " at ", Vector2(snappedf(fame_at.x, 0.1), snappedf(fame_at.z, 0.1)))
 	for row in def["treasures"]:
@@ -270,6 +270,9 @@ func recruit_near(pos: Vector3):
 		if is_instance_valid(c) and c.global_position.distance_to(pos) < 7.0:
 			return c
 	return null
+
+
+var fame_at: Vector3 = Vector3.ZERO  # where the fame board stands (Pup's Cove only)
 
 
 func _sign(pos: Vector3, text: String) -> void:
