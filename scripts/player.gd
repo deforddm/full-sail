@@ -244,7 +244,7 @@ func _build_model() -> void:
 		for k in range(3):
 			U.mesh(hood, U.cyl(0.0, 0.035, 0.1), Color(1.0, 0.98, 0.9), Vector3((0.2 - 0.06 * float(k)) * side, 0.09, -0.36 - 0.07 * float(k)), Vector3(180, 0, 0))
 	for k in range(4):
-		U.mesh(hood, U.cyl(0.0, 0.07, 0.17), plate_green, Vector3(0, 0.44 - float(k) * float(k) * 0.022, -0.02 + float(k) * 0.12), Vector3(18.0 * float(k), 0, 0))
+		U.mesh(hood, U.cyl(0.0, 0.09, 0.24), plate_green, Vector3(0, 0.47 - float(k) * float(k) * 0.02, -0.04 + float(k) * 0.13), Vector3(20.0 * float(k), 0, 0))
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)
