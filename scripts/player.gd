@@ -231,6 +231,20 @@ func _build_model() -> void:
 	U.mesh(hard, U.sphere(1.0), yellow, Vector3(0, 0.14, 0)).scale = Vector3(0.38, 0.27, 0.38)
 	U.mesh(hard, U.cyl(0.47, 0.47, 0.04), yellow, Vector3(0, 0.1, -0.05))
 	U.mesh(hard, U.sphere(1.0), Color(1.0, 0.9, 0.35), Vector3(0, 0.33, 0)).scale = Vector3(0.07, 0.1, 0.3)
+	# Old Thunderjaw's dino hood: a green hood with a snout, eyes, teeth and a row of back plates
+	var hood: Node3D = _new_hat()
+	var dino_green: Color = Color(0.36, 0.56, 0.24)
+	var plate_green: Color = Color(0.2, 0.34, 0.16)
+	U.mesh(hood, U.sphere(1.0), dino_green, Vector3(0, 0.14, 0)).scale = Vector3(0.38, 0.25, 0.38)
+	U.mesh(hood, U.sphere(1.0), dino_green, Vector3(0, 0.2, -0.3)).scale = Vector3(0.26, 0.13, 0.26)
+	for side in [-1.0, 1.0]:
+		U.mesh(hood, U.sphere(0.075), Color(1.0, 1.0, 0.96), Vector3(0.17 * side, 0.35, -0.2))
+		U.mesh(hood, U.sphere(0.04), Color(0.1, 0.08, 0.05), Vector3(0.18 * side, 0.36, -0.265))
+		U.mesh(hood, U.sphere(0.025), plate_green, Vector3(0.07 * side, 0.26, -0.53))
+		for k in range(3):
+			U.mesh(hood, U.cyl(0.0, 0.035, 0.1), Color(1.0, 0.98, 0.9), Vector3((0.2 - 0.06 * float(k)) * side, 0.09, -0.36 - 0.07 * float(k)), Vector3(180, 0, 0))
+	for k in range(4):
+		U.mesh(hood, U.cyl(0.0, 0.07, 0.17), plate_green, Vector3(0, 0.44 - float(k) * float(k) * 0.022, -0.02 + float(k) * 0.12), Vector3(18.0 * float(k), 0, 0))
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)

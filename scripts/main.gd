@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.3"
+const VERSION = "33.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -130,18 +130,19 @@ var stars_seen: int = 0
 var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
 # what each built thing gives once a day: [is it a snack, words]
 const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
 const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"]}
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
 	"queen": ["garden", "The Giant's Wedding Ring"], "drake": ["dragon", "The Dragon's Hoard Chest"],
+	"rex": ["dino", "The Great Thunder Lizard Skull"],
 }
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
