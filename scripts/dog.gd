@@ -33,6 +33,8 @@ var hit_recent: float = 0.0  # seconds since a creature last bit him, counted do
 var model: Node3D
 var bark: Label3D
 var tail: MeshInstance3D
+var still_time: float = 0.0
+var sat_logged: bool = false
 var legs: Array = []
 var extras: Node3D = null
 
@@ -162,6 +164,7 @@ func _build_model() -> void:
 func do_trick(which: String) -> void:
 	trick = which
 	trick_time = TRICK_SECS
+	still_time = 0.0
 
 
 # Tricks are drawn on top of whatever else he is doing, after the usual walk has set his pose.
@@ -435,6 +438,19 @@ func _physics_process(delta: float) -> void:
 		model.position.y = 0.0
 		model.rotation.x = 0.0
 		_trot(0.0, 1.0)
+	# After three quiet seconds Biscuit sits down, like a real dog waiting for his captain.
+	if moving or state == "work" or state == "tired" or sniffing:
+		still_time = 0.0
+	else:
+		still_time += get_physics_process_delta_time()
+	var sit: float = clampf((still_time - 3.0) * 3.0, 0.0, 1.0)
+	if sit > 0.0:
+		model.rotation.x = 0.42 * sit
+		model.position.y = -0.16 * sit
+		if not sat_logged and sit >= 1.0:
+			sat_logged = true
+			print("BISCUIT sits after ", snappedf(still_time, 0.1), " s")
+			main.test_view("biscuit_sit", global_position + Vector3(2.6, 1.3, 2.6), global_position + Vector3(0, 0.6, 0), 0.1)
 	var wag: float = 12.0
 	if state == "tired":
 		wag = 2.0
