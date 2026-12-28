@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.7"
+const VERSION = "27.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1895,6 +1895,11 @@ func _place_snowman() -> void:
 	pick.seed = hash("build " + island_id)
 	var taken: Array = []
 	var test: bool = OS.get_cmdline_user_args().has("--snowman")
+	if OS.get_cmdline_user_args().has("--master"):
+		# test hook: every other thing is already built, so this one is the last
+		for other in BUILDS.keys():
+			if other != island_id:
+				deeds[BUILDS[other][0]] = 1
 	var show: bool = OS.get_cmdline_user_args().has("--snowballs")
 	for k in range(3):
 		var spot: Vector3 = spawn_pos + inland * (0.8 + float(k) * 0.4)
@@ -2757,9 +2762,13 @@ func _update_snowman() -> void:
 			U.sparkle(self, build_arch.global_position + Vector3(0, 2.2, 0), Color(0.7, 0.95, 1.0))
 			hud.message("Max walks under the seashell arch.  Lucky!  +15 gold", 4.0)
 			print("ARCH luck gold ", gold)
+	if build_fire != null and is_instance_valid(build_fire) and not has_meta("hurt_done") and OS.get_cmdline_user_args().has("--hurt"):
+		set_meta("hurt_done", true)
+		player.hearts = 1  # test hook: Max arrives at the campfire hurt
+		print("HURT hearts 1")
 	if build_fire != null and is_instance_valid(build_fire) and player.hearts < player.MAX_HEARTS and player.hearts > 0:
 		# sitting by the campfire mends a heart every few seconds
-		if build_fire.global_position.distance_to(player.global_position) < 4.5:
+		if build_fire.global_position.distance_to(player.global_position) < (40.0 if OS.get_cmdline_user_args().has("--snowman") else 4.5):
 			fire_rest += step
 			if fire_rest > 4.0:
 				fire_rest = 0.0
@@ -2794,6 +2803,9 @@ func _update_snowman() -> void:
 				sfx.play("fanfare")
 				if things_built() >= BUILDS.size():
 					gold += 150
+					fireworks_left = maxf(fireworks_left, 8.0)
+					sfx.play("cheer")
+					print("MASTER builder, gold ", gold, " hard hat owned ", hat_owned(11))
 					hud.message("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold and the builder's hard hat!  ([J] in the ship menu)", 10.0)
 				else:
 					hud.message("Max built " + _a(what.to_upper()) + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
