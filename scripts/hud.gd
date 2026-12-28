@@ -156,6 +156,10 @@ var toast: PanelContainer
 var toast_text: Label
 var toast_style: StyleBoxFlat
 var goal: PanelContainer
+var boss_panel: PanelContainer
+var boss_name: Label
+var boss_meter: Meter
+var boss_bar_time: float = 0.0
 var goal_text: Label
 var aim: Icon
 var prompt: PanelContainer
@@ -396,6 +400,21 @@ func _build_centre() -> void:
 	bottom.alignment = BoxContainer.ALIGNMENT_END
 	_place(bottom, 0.5, 1.0, 0.5, 1.0, -420.0, -230.0, 420.0, -20.0)
 	root.add_child(bottom)
+	# A boss's name and health, shown while the fight is on
+	boss_panel = _panel(_style(INK, Color(0.95, 0.35, 0.3, 0.7), 14, 2, 9.0))
+	boss_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(boss_panel)
+	var bh: HBoxContainer = HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 12)
+	boss_panel.add_child(bh)
+	boss_name = _text(18, CREAM, true)
+	bh.add_child(boss_name)
+	boss_meter = Meter.new()
+	boss_meter.custom_minimum_size = Vector2(360.0, 18.0)
+	boss_meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boss_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bh.add_child(boss_meter)
+	boss_panel.visible = false
 	goal = _panel(_style(INK, Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 14, 2, 11.0))
 	goal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(goal)
@@ -487,7 +506,21 @@ func stop_asking() -> void:
 
 # ---------------------------------------------------------------- every frame
 
+# Show a boss's health at the bottom of the screen. It hides by itself a few seconds after the last blow.
+func boss_bar(title: String, part: float) -> void:
+	boss_name.text = n(title)
+	boss_meter.value = clampf(part, 0.0, 1.0)
+	boss_meter.fill = Color(0.95, 0.3, 0.25).lerp(Color(0.4, 0.88, 0.4), smoothstep(0.25, 0.75, part))
+	boss_meter.queue_redraw()
+	boss_panel.visible = part > 0.0
+	boss_bar_time = 12.0
+
+
 func _process(delta: float) -> void:
+	if boss_bar_time > 0.0:
+		boss_bar_time -= delta
+		if boss_bar_time <= 0.0:
+			boss_panel.visible = false
 	message_age += delta
 	if message_timer > 0.0:
 		message_timer -= delta

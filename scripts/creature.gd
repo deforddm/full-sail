@@ -578,6 +578,13 @@ var health_shown: bool = false
 func _show_health() -> void:
 	if full_hp <= 0:
 		return
+	if big > 1.6:
+		# a boss's health goes on the screen itself, where no banner or antenna can cover it
+		main.hud.boss_bar(display_name(), float(hp) / float(full_hp))
+		if not main.has_meta("boss_bar_said"):
+			main.set_meta("boss_bar_said", true)
+			print("HEALTH boss bar ", display_name(), " hp ", hp, " of ", full_hp)
+		return
 	if health_bar == null:
 		var quad: QuadMesh = QuadMesh.new()
 		quad.size = Vector2(1.5, 0.2) * clampf(big * 0.55, 0.8, 1.9)
@@ -591,7 +598,7 @@ func _show_health() -> void:
 		health_bar.material_override = mat
 		health_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# under the creature's "z z z" label: above the head of a small one, above the crown of a boss
-		health_bar.position = Vector3(0, 1.25 if big <= 1.6 else 2.05 * big + 0.4, 0)
+		health_bar.position = Vector3(0, 1.25, 0)
 		add_child(health_bar)
 		if not main.has_meta("bar_said"):
 			main.set_meta("bar_said", true)
