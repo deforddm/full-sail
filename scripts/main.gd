@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.3"
+const VERSION = "28.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2624,6 +2624,8 @@ func _update_fame(delta: float) -> void:
 			if is_instance_valid(board) and board.text != island.fame_text():
 				board.text = island.fame_text()  # the board keeps up while Max is on the island
 				print("FAME board now ", fame())
+	if hud.message_timer <= 0.0 and boss_near <= 0.0 and mode == "island" and total_found() >= 1 and _welcome_back():
+		return
 	var tier: int = int(deeds.get("fame_tier", 0))
 	if tier >= FAME_TIERS.size() or fame() < int(FAME_TIERS[tier]) or hud.message_timer > 0.0 or boss_near > 0.0:
 		return
@@ -2640,6 +2642,43 @@ func _update_fame(delta: float) -> void:
 	hud.message_hold("FAMOUS!  Max has passed " + str(FAME_TIERS[top]) + " fame stars. The islands cheer:  +" + str(50 * marks) + " gold", 7.0, 5.0)
 	print("FAME tier ", top + 1, " at ", fame(), " stars, marks ", marks, ", gold ", gold)
 	save_game()
+
+
+# A small present on the first visit of each real day, a bigger one for days in a row.
+# Returns true when a present was given just now.
+func _welcome_back() -> bool:
+	var today: int = int(Time.get_unix_time_from_datetime_dict(Time.get_date_dict_from_system()) / 86400)
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if not has_meta("welcome_hook"):
+		set_meta("welcome_hook", true)
+		if args.has("--yesterday"):
+			deeds["play_day"] = today - 1  # test hook: Max last played yesterday, two days in a row so far
+			deeds["play_streak"] = 2
+		elif args.has("--lastweek"):
+			deeds["play_day"] = today - 7  # test hook: a week away breaks the run
+			deeds["play_streak"] = 4
+	var last: int = int(deeds.get("play_day", 0))
+	if last == today:
+		return false
+	var streak: int = 1
+	if last == today - 1:
+		streak = int(deeds.get("play_streak", 1)) + 1
+	deeds["play_day"] = today
+	deeds["play_streak"] = streak
+	if last == 0:
+		print("WELCOME first day noted")
+		save_game()
+		return false  # the very first day is only written down
+	var gift: int = 20 * mini(streak, 5)
+	gold += gift
+	sfx.play("chime")
+	if streak > 1:
+		hud.message_hold("Welcome back, Captain!  " + str(streak) + " days in a row:  +" + str(gift) + " gold from the crew", 6.0, 4.0)
+	else:
+		hud.message_hold("Welcome back, Captain!  The crew saved Max a present:  +" + str(gift) + " gold", 6.0, 4.0)
+	print("WELCOME back streak ", streak, " gift ", gift, " gold ", gold)
+	save_game()
+	return true
 
 
 # How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
