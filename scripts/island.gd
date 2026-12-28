@@ -330,7 +330,7 @@ func _process(_delta: float) -> void:
 		sky_birds_made = true
 		for g in range(4):
 			var bird: Node3D = Look.ptero(self) if main.island_id == "dino" else Look.gull(self)
-			bird.scale = Vector3(3.2, 3.2, 3.2) if main.island_id == "dino" else Vector3(2.4, 2.4, 2.4)
+			bird.scale = Vector3(4.4, 4.4, 4.4) if main.island_id == "dino" else Vector3(2.4, 2.4, 2.4)
 			sky_birds.append(bird)
 		print("ISLAND gulls ", sky_birds.size(), " pterosaurs ", main.island_id == "dino")
 	# now and then one of them calls
@@ -358,6 +358,16 @@ func _process(_delta: float) -> void:
 			continue
 		var turn: float = now * (0.22 + float(g) * 0.03) + float(g) * 1.7
 		var wide: float = radius * (0.95 + float(g) * 0.14)
+		if main.island_id == "dino":
+			# the pterosaurs wheel lower and right over the island, and once a day one drops Max a present
+			wide = radius * (0.4 + float(g) * 0.15)
+			var over: Vector3 = gull.global_position - main.player.global_position
+			if main.mode == "island" and main.deeds.get("ptero_day", -1) != main.day_number and Vector2(over.x, over.z).length() < 8.0:
+				main.deeds["ptero_day"] = main.day_number
+				main.sfx.play("sparkle", 0.05)
+				main.add_gold(15, "A pterosaur dropped a shiny stone for Max!  +15 gold")
+				main.float_text(main.player.global_position + Vector3(0, 2.2, 0), "+15")
+				print("PTERO gift gold ", main.gold, " from flier ", g)
 		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
 		gull.rotation.y = -turn
 		var flap: float = sin(now * (2.6 if main.island_id == "dino" else 5.0) + float(g) * 1.3) * 0.5
