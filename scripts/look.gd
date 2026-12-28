@@ -732,6 +732,34 @@ static func gull(parent: Node) -> Node3D:
 	return bird
 
 
+# A pterosaur for Fossil Dunes: a leathery flier with a long beak and a head crest. Same shape of
+# node as the gull (wings in meta "wings"), so the island flies it the same way.
+static func ptero(parent: Node) -> Node3D:
+	var bird: Node3D = Node3D.new()
+	parent.add_child(bird)
+	var hide: Color = Color(0.72, 0.42, 0.22)
+	var skin: Color = Color(0.9, 0.68, 0.38)
+	var body: MeshInstance3D = U.mesh(bird, U.ball(0.2, 8), hide, Vector3.ZERO)
+	body.scale = Vector3(0.8, 0.8, 2.1)
+	U.mesh(bird, U.ball(0.13, 8), hide, Vector3(0, 0.08, -0.46))
+	# long beak forward, crest swept back over the neck
+	U.mesh(bird, U.cyl_low(0.0, 0.055, 0.5, 5), Color(0.95, 0.8, 0.35), Vector3(0, 0.06, -0.8), Vector3(-90, 0, 0))
+	U.mesh(bird, U.cyl_low(0.0, 0.05, 0.36, 5), Color(0.85, 0.25, 0.15), Vector3(0, 0.2, -0.3), Vector3(62, 0, 0))
+	U.mesh(bird, U.cyl_low(0.0, 0.05, 0.3, 5), hide, Vector3(0, 0.0, 0.52), Vector3(90, 0, 0))
+	var wings: Array = []
+	for side in [-1.0, 1.0]:
+		var pivot: Node3D = Node3D.new()
+		pivot.position = Vector3(0.1 * side, 0.05, 0.0)
+		bird.add_child(pivot)
+		U.mesh(pivot, U.box(Vector3(0.8, 0.04, 0.62)), skin, Vector3(0.42 * side, 0, 0.05))
+		U.mesh(pivot, U.box(Vector3(0.6, 0.04, 0.4)), skin, Vector3(1.05 * side, 0, -0.04))
+		U.mesh(pivot, U.box(Vector3(0.4, 0.04, 0.2)), hide, Vector3(1.5 * side, 0, -0.12))
+		U.mesh(pivot, U.box(Vector3(1.6, 0.05, 0.07)), hide, Vector3(0.85 * side, 0.01, -0.25))
+		wings.append(pivot)
+	bird.set_meta("wings", wings)
+	return bird
+
+
 # A red and white lighthouse on a rock. The child named "beam" holds two light beams:
 # turn it and show it at night.
 static func lighthouse(parent: Node, pos: Vector3) -> Node3D:

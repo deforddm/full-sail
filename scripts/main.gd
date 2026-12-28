@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "35.1"
+const VERSION = "35.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5269,6 +5269,17 @@ func _selftest() -> void:
 	hud.message("two", 3.0)
 	hud.message("three", 3.0)
 	print("SELFTEST message queue shows ", hud.message_label.text, " waiting ", hud.message_queue.size())
+	hud.message_queue.clear()
+	# a big banner cut short by "Ouch" comes back with the rest of its hold; one that had its time does not
+	hud.message_hold("big", 6.0, 5.0)
+	hud.message_age = 1.0
+	hud.message_now("ouch", 2.0)
+	var back: Array = hud.message_queue[0] if hud.message_queue.size() > 0 else ["", 0.0, 0.0]
+	hud.message_queue.clear()
+	hud.message_hold("done", 6.0, 5.0)
+	hud.message_age = 5.5
+	hud.message_now("ouch again", 2.0)
+	print("SELFTEST banner cut short returns ", back[0] == "big", " hold left ", back[2], " finished one stays away ", hud.message_queue.size() == 0)
 	hud.message_queue.clear()
 	hud.queue_messages = false
 	await get_tree().create_timer(1.0).timeout
