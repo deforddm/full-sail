@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.1"
+const VERSION = "37.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2000,8 +2000,11 @@ func _place_eggs() -> void:
 		for other in spots:
 			if spot.distance_to(other) < 10.0:
 				clear = false
+		if bone != null and is_instance_valid(bone) and spot.distance_to(bone.position) < 4.0:
+			clear = false
 		if clear:
 			spots.append(spot)
+			island.reserved.append([spot, 1.6])  # so build pieces, steam vents and the like keep clear of the egg
 	if _arg("--eggs"):
 		# test hook: the eggs lie at Max's feet, and this clutch is the one that wins the hat
 		deeds["clutch"] = CLUTCHES_FOR_HAT - 1
@@ -2042,6 +2045,13 @@ func _update_eggs() -> void:
 		if egg == null or not is_instance_valid(egg):
 			continue
 		var here: Vector3 = egg.global_position
+		var sniff: float = minf(here.distance_to(player.global_position), here.distance_to(dog.global_position))
+		if sniff < 12.0 and sniff > 3.0 and not egg.has_meta("sniffed") and hud.message_timer <= 0.0:
+			# Biscuit smells each egg once, when Max first comes near it
+			egg.set_meta("sniffed", true)
+			hud.message(hud.dog_name + "'s tail is wagging! A dinosaur egg is close by. Look for the little nest.", 4.0)
+			sfx.play("bark")
+			print("EGGS sniffed one at ", snappedf(sniff, 0.1), " m")
 		if here.distance_to(player.global_position) > 1.7:
 			continue
 		eggs.erase(egg)
