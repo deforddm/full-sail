@@ -33,6 +33,8 @@ var veiled: int = 0
 var sky_birds: Array = []
 var sky_birds_made: bool = false
 var gull_cry: float = 6.0
+var owl_hoot: float = 6.0
+var owl_hoots: int = 0
 var gull_cries: int = 0
 var sky_birds_told: bool = false
 var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground plan] so trees between the camera and Max can fade
@@ -340,6 +342,15 @@ func _process(_delta: float) -> void:
 			gull_cries += 1
 			if gull_cries == 1:
 				print("ISLAND gull cry")
+	# and at night an owl hoots somewhere among the trees
+	if main.daylight < 0.3 and main.mode == "island" and ["cove", "jungle", "garden", "marsh", "frost"].has(main.island_id):
+		owl_hoot -= _delta
+		if owl_hoot <= 0.0:
+			owl_hoot = randf_range(22.0, 45.0)
+			main.sfx.play("hoot", 0.04)
+			owl_hoots += 1
+			if owl_hoots == 1:
+				print("ISLAND owl hoot")
 	for g in range(sky_birds.size()):
 		var gull: Node3D = sky_birds[g]
 		gull.visible = main.daylight > 0.5

@@ -693,6 +693,20 @@ def ground():
     save("squelch", one(lowpass(plop * 0.8 + wet, 2400), 0.6, 0.04))
 
 
+def nightlife():
+    """An owl's hoot for the islands at night: hoo, hoo-hoo, soft and hollow."""
+    parts = []
+    for d, gap in [(0.34, 0.2), (0.16, 0.07), (0.42, 0.0)]:
+        t = np.arange(int(d * SR)) / SR
+        f = 395.0 - 30.0 * (t / d)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        tone = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
+        air = shape_noise(len(t), 300, 900) * 0.08
+        parts.append((tone + air) * np.sin(np.pi * t / d) ** 0.7)
+        parts.append(np.zeros(int(gap * SR)))
+    save("hoot", one(lowpass(np.concatenate(parts), 1500), 0.55, 0.3))
+
+
 def toybox():
     """Toybox Island and Lollipop Lagoon: a music box waltz in F, three beats to the bar."""
     t1 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
@@ -729,6 +743,8 @@ if __name__ == "__main__":
         party()
     if "ground" in what:
         ground()
+    if "night" in what:
+        nightlife()
     if "toybox" in what:
         toybox()
     if "lava" in what:

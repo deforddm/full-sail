@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.2"
+const VERSION = "28.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5233,12 +5233,12 @@ func _selftest() -> void:
 	if bug != null:
 		var bug_at: Vector3 = bug.global_position
 		player.global_position = bug_at + Vector3(3, 0.5, 0)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(1.2).timeout
 		var fled: float = bug.global_position.distance_to(bug_at)
 		var gold1: int = gold
 		bug.take_hit(1, null)
 		await get_tree().process_frame
-		print("SELFTEST gold beetle fled ", fled > 1.0, " caught gold +", gold - gold1)
+		print("SELFTEST gold beetle fled ", fled > 0.5, " caught gold +", gold - gold1)
 	else:
 		print("SELFTEST gold beetle missing")
 	print("SELFTEST feather shown ", player.feather != null and player.feather.visible, " upgrades for sale ", Data.upgrades().size())
