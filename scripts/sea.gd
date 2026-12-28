@@ -446,6 +446,7 @@ func _add_sea_life() -> void:
 	for spot in [Vector3(0.8, 1.8, -1.2), Vector3(-0.9, 1.75, 0.4), Vector3(0.5, 1.8, 1.8), Vector3(-0.3, 1.9, -2.6)]:
 		lparts.append([U.ball(1.0, 8), lhide.lightened(0.3), U.xf(spot, Vector3.ZERO, Vector3(0.6, 0.25, 0.6))])
 	U.baked(longneck, U.merge(lparts))
+	longneck.scale = Vector3.ONE * 1.4
 	# The Ghost Ship: see-through and glowing, it sails a slow circle only at night
 	var gtries: int = 0
 	while ghost == null and gtries < 200:
@@ -587,12 +588,12 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 	if longneck != null:
 		var lang: float = bob * 0.05
 		longneck.position = longneck_centre + Vector3(cos(lang), 0, sin(lang)) * 40.0
-		longneck.position.y = -0.7 + sin(bob * 0.7) * 0.15
+		longneck.position.y = -1.0 + sin(bob * 0.7) * 0.15
 		longneck.rotation.y = -lang + PI
 		longneck.rotation.x = sin(bob * 0.5) * 0.03
 		var lgap: float = Vector2(longneck.position.x - ship_pos.x, longneck.position.z - ship_pos.z).length()
-		longneck_dive = move_toward(longneck_dive, 1.0 if lgap < 11.0 else 0.0, delta * 1.6)
-		longneck.position.y -= longneck_dive * 11.0
+		longneck_dive = move_toward(longneck_dive, 1.0 if lgap < 14.0 else 0.0, delta * 1.6)
+		longneck.position.y -= longneck_dive * 15.0
 		if int(main.deeds.get("longneck_day", 0)) != main.day_number:
 			if lgap < 30.0 and longneck_dive < 0.3:
 				if longneck_time == 0.0:
@@ -602,12 +603,13 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 				if longneck_time >= 8.0:
 					longneck_time = 0.0
 					main.deeds["longneck_day"] = main.day_number
-					main.deeds["longneck"] = int(main.deeds.get("longneck", 0)) + 1
 					main.gold += 60
 					main.sfx.play("whale")
 					main.sfx.play("coin")
 					U.sparkle(self, longneck.position + Vector3(0, 9.0, 0), Color(0.5, 1.0, 0.9))
 					main.hud.message("Longneck dips his head and comes up with a pearl from the deep!  +60 gold. He will bring another tomorrow.", 8.0)
+					main.wish_event("longneck")
+					main.test_view("longneck_gift", ship_pos + Vector3(0, 9, 0) + (ship_pos - longneck.position).normalized() * 10.0, longneck.position + Vector3(0, 6, 0), 0.3)
 					print("LONGNECK gift gold ", main.gold, " visits ", main.deeds["longneck"])
 			else:
 				longneck_time = maxf(0.0, longneck_time - delta * 0.5)

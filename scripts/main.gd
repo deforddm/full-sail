@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.0"
+const VERSION = "34.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4344,6 +4344,8 @@ func wish_text() -> String:
 			kinds.append(["row", 1])
 			if int(deeds.get("golden_day", 0)) != day_number:
 				kinds.append(["goldstar", 1])
+		if far_ready() and int(deeds.get("longneck_day", 0)) != day_number:
+			kinds.append(["longneck", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -4366,6 +4368,8 @@ func wish_text() -> String:
 			what = "catch the Ghost Ship tonight"
 		"turtle":
 			what = "keep Mossback the giant turtle company"
+		"longneck":
+			what = "visit Longneck the sea dinosaur in the Far Sea"
 		"creature":
 			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
 		"treasure":
