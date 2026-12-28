@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.3"
+const VERSION = "26.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2561,6 +2561,11 @@ func animal_kinds() -> int:
 		if deeds.has("friend_" + str(k)):
 			n += 1
 	return n
+
+
+# How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
+func fame() -> int:
+	return total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5
 
 
 func things_built() -> int:

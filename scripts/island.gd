@@ -165,6 +165,11 @@ func _spawn_treasures() -> void:
 		lighthouse_beam = Look.lighthouse(self, Vector3(-0.6, 0, -0.8) * (float(def["radius"]) + 6.0)).get_node("beam")
 	if def["id"] == "cove":
 		_build_trophy_row()
+		# the fame board: how well known the captain is, new each visit
+		var fame_a: float = atan2(cargo_pos.x, cargo_pos.z) - 0.11
+		var fame_at: Vector3 = Vector3(sin(fame_a), 0, cos(fame_a)) * (radius - 15.0)
+		_sign(fame_at, "CAPTAIN OF THE " + str(main.hud.ship_name).to_upper() + "\n" + main.rank_name(main.total_found()) + "\nFame:  " + str(main.fame()) + " stars")
+		print("FAME board ", main.fame(), " at ", Vector2(snappedf(fame_at.x, 0.1), snappedf(fame_at.z, 0.1)))
 	for row in def["treasures"]:
 		reserved.append([row[1], 4.5])
 		if already.has(row[0]):
