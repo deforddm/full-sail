@@ -126,6 +126,7 @@ var name_edit: LineEdit
 var message_timer: float = 0.0
 var message_age: float = 0.0
 var message_queue: Array = []
+var keep: Array = []  # important banners (treasure, badge, wish): never dropped, and they come back if cut short
 var queue_messages: bool = true
 const MESSAGE_MIN = 1.6
 var message_min: float = 1.6  # how long the message on screen is safe from being replaced
@@ -668,6 +669,10 @@ func set_target_low(low: bool) -> void:
 # Messages that arrive on top of each other wait their turn, so none is missed.
 func message(text: String, seconds: float = 3.0, important: bool = false) -> void:
 	var shown: String = n(text)
+	if important and not keep.has(shown):
+		keep.append(shown)  # remembered, so it comes back if something urgent cuts it short
+		if keep.size() > 12:
+			keep.pop_front()
 	if queue_messages and message_timer > 0.0:
 		if message_label.text == shown:
 			message_timer = maxf(message_timer, seconds)
@@ -680,7 +685,7 @@ func message(text: String, seconds: float = 3.0, important: bool = false) -> voi
 			if important and message_queue.size() < 8:
 				# it goes ahead of the routine lines that are waiting, behind any earlier treasure news
 				var ahead: int = 0
-				while ahead < message_queue.size() and (str(message_queue[ahead][0]).begins_with("Treasure aboard") or message_queue[ahead].size() > 2):
+				while ahead < message_queue.size() and (keep.has(str(message_queue[ahead][0])) or message_queue[ahead].size() > 2):
 					ahead += 1
 				message_queue.insert(ahead, [shown, seconds])
 			elif message_queue.size() < 4:
@@ -692,7 +697,7 @@ func message(text: String, seconds: float = 3.0, important: bool = false) -> voi
 
 # For things Max must see this instant, like getting hurt: jumps the queue.
 func message_now(text: String, seconds: float = 3.0) -> void:
-	if message_timer > 0.0 and message_label.text != n(text) and (message_age < 2.2 or message_min - message_age > 1.5):
+	if message_timer > 0.0 and message_label.text != n(text) and (message_age < 2.2 or message_min - message_age > 1.5 or (message_age < 3.5 and keep.has(message_label.text))):
 		# the banner it interrupts has not had its time yet: it comes back next, with what is left of its hold.
 		# With the queue full the last ordinary one makes room.
 		message_queue.push_front([message_label.text, maxf(2.5, message_timer), maxf(MESSAGE_MIN, message_min - message_age)])
@@ -709,6 +714,8 @@ func message_hold(text: String, seconds: float, hold: float) -> void:
 
 # Takes the place of the message on screen, which is now out of date and must not come back.
 func message_swap(text: String, seconds: float, hold: float) -> void:
+	if message_timer > 0.0 and message_age < 3.5 and keep.has(message_label.text) and message_label.text != n(text):
+		message_queue.push_front([message_label.text, maxf(3.0, message_timer)])  # treasure, badge or wish news is not swapped away unread
 	_show_message(n(text), seconds)
 	message_min = hold
 

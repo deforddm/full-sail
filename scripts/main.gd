@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.0"
+const VERSION = "38.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3414,7 +3414,7 @@ func _show_badges(delta: float) -> void:
 	for q in badge_queue:
 		if str(q) != "" and not str(q).begins_with("TIP:"):
 			waiting += 1
-	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold\n(" + str(badges.size() - waiting) + " of " + str(BADGES.size()) + ", see them with P)", 6.0)
+	hud.message("BADGE EARNED:  " + badge_name + "!  +25 gold\n(" + str(badges.size() - waiting) + " of " + str(BADGES.size()) + ", see them with P)", 6.0, true)
 
 
 const SAILS = [
@@ -4676,7 +4676,7 @@ func wish_event(kind: String) -> void:
 	var row_text: String = ""
 	if streak > 1:
 		row_text = " That is " + str(streak) + " days in a row!"
-	hud.message("The lighthouse keeper's wish came true!  +" + str(pay) + " gold." + row_text + " A new wish comes tomorrow.", 8.0)
+	hud.message("The lighthouse keeper's wish came true!  +" + str(pay) + " gold." + row_text + " A new wish comes tomorrow.", 8.0, true)
 	print("WISH done ", kind, " gold ", gold, " pay ", pay, " deeds ", deeds)
 
 
