@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.8"
+const VERSION = "28.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -507,6 +507,8 @@ func _update_look(delta: float) -> void:
 	Look.drift_clouds(cloud_root, delta, at)
 	star_root.position = at
 	var night_out: bool = mode == "island" and daylight < 0.3 and rain_amount < 0.3
+	if mode == "island" and player != null and dog != null:
+		Look.grass_walkers(player.global_position, dog.global_position)
 	if fireflies.emitting != night_out:
 		fireflies.emitting = night_out
 	if night_out and player != null:
@@ -2866,6 +2868,12 @@ func _update_snowman() -> void:
 				_build_thing(what)
 				U.sparkle(self, snow_home + Vector3(0, 2.0, 0), Color(1.0, 0.95, 0.7))
 				sfx.play("fanfare")
+				# snowball banners still waiting in line are out of date now
+				var fresh: Array = []
+				for row in hud.message_queue:
+					if not str(row[0]).contains(" of 3 for the "):
+						fresh.append(row)
+				hud.message_queue = fresh
 				if things_built() >= BUILDS.size():
 					gold += 150
 					fireworks_left = maxf(fireworks_left, 12.0)
