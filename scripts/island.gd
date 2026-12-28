@@ -36,6 +36,9 @@ var fossils: Array = []  # bone decor, kept apart from the rest so it can glow a
 var fossil_node: MeshInstance3D = null
 var fossil_glow: StandardMaterial3D = null
 var fossil_told: bool = false
+var weeds: Array = []  # tumbleweeds rolling over Fossil Dunes: [node, speed, hop phase, kick left, paid]
+var weeds_made: bool = false
+var weed_kicks: int = 0
 var ptero_wait: float = 0.0  # seconds on the island before a pterosaur may drop its present
 var gull_cry: float = 6.0
 var owl_hoot: float = 6.0
@@ -343,6 +346,59 @@ func _process(_delta: float) -> void:
 				main.test_view("fossil_glow", mid + Vector3(6, 5, 9), mid + Vector3(-4, 0, -8), 6.0)
 		else:
 			fossil_node.material_overlay = null
+	# Tumbleweeds roll and hop across Fossil Dunes on the wind. Max can kick them along.
+	if main.island_id == "dino" and not weeds_made:
+		weeds_made = true
+		var twig: Color = Color(0.62, 0.48, 0.28)
+		for w in range(5):
+			var weed: Node3D = Node3D.new()
+			add_child(weed)
+			var hoops: Array = []
+			for h in range(4):
+				var hoop: TorusMesh = TorusMesh.new()
+				hoop.inner_radius = 0.36
+				hoop.outer_radius = 0.42
+				hoop.rings = 14
+				hoop.ring_segments = 5
+				hoops.append([hoop, twig.darkened(0.08 * float(h % 2)), U.xf(Vector3.ZERO, Vector3(45.0 * float(h), 60.0 * float(h), 0))])
+			for h in range(5):
+				hoops.append([U.cyl_low(0.02, 0.02, 0.8, 4), twig.darkened(0.2), U.xf(Vector3.ZERO, Vector3(37.0 * float(h), 0, 71.0 * float(h)))])
+			U.baked(weed, U.merge(hoops))
+			var start: float = float(w) * 1.26 + 0.5
+			weed.position = Vector3(cos(start), 0, sin(start)) * radius * (0.3 + 0.12 * float(w))
+			weeds.append([weed, 2.2 + 0.5 * float(w), float(w) * 1.7, 0.0, false])
+		print("ISLAND tumbleweeds ", weeds.size())
+		# test picture: where the first tumbleweed will be in five seconds
+		var seen_at: Vector3 = weeds[0][0].position + Vector3(0.94, 0, 0.34) * 2.2 * 5.0
+		main.test_view("weeds", seen_at + Vector3(-2.0, 1.6, 4.5), seen_at + Vector3(0, 0.4, 0), 5.0)
+	for row in weeds:
+		var weed: Node3D = row[0]
+		var wind: Vector3 = Vector3(0.94, 0, 0.34)
+		var pace: float = float(row[1]) + float(row[3]) * 6.0
+		row[3] = maxf(0.0, float(row[3]) - _delta * 0.8)
+		weed.position += wind * pace * _delta
+		weed.position.y = 0.42 + absf(sin(now * 2.6 + float(row[2]))) * (0.3 + float(row[3]) * 1.6)
+		weed.rotate(Vector3(0.34, 0, -0.94), -pace * _delta / 0.42)
+		var flat: Vector2 = Vector2(weed.position.x, weed.position.z)
+		if flat.length() > radius * 0.97:
+			# blown off the far shore: it comes back in on the windward side
+			flat = -flat.normalized() * radius * 0.9
+			weed.position.x = flat.x
+			weed.position.z = flat.y
+		if main.mode == "island" and float(row[3]) <= 0.0:
+			var to_max: Vector3 = main.player.global_position - weed.global_position
+			if Vector2(to_max.x, to_max.z).length() < 1.3 and absf(to_max.y) < 2.0:
+				row[3] = 1.0
+				weed_kicks += 1
+				main.sfx.play("whoosh", 0.1)
+				if not bool(row[4]):
+					row[4] = true
+					main.gold += 1
+					main.float_text(weed.global_position + Vector3(0, 1.0, 0), "+1")
+				if weed_kicks <= 3:
+					print("TUMBLEWEED kicked ", weed_kicks, " gold ", main.gold)
+				if weed_kicks == 1:
+					main.hud.message("Max kicked a tumbleweed! Off it bounces on the wind.", 3.0)
 	# A few gulls wheel high over the island by day
 	if not sky_birds_made:
 		sky_birds_made = true

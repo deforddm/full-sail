@@ -840,7 +840,7 @@ func _render_menu(text: String) -> void:
 	var two_cols: bool = ticks >= 9 and longest_tick <= 78
 	if two_cols:
 		total -= float(ticks / 2) * 25.0
-	var k: float = clampf(600.0 / total, 0.6, 1.0)
+	var k: float = clampf(600.0 / total, 0.54, 1.0)
 	var fs: int = int(round(18.0 * k))
 	# Title, with any note in brackets underneath
 	var title: String = lines[0].strip_edges()
