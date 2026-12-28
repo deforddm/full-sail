@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "30.1"
+const VERSION = "30.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4794,6 +4794,9 @@ func _autoplay() -> void:
 				player.camera.current = true
 				peek.queue_free()
 	for ha in OS.get_cmdline_user_args():
+		if ha.begins_with("--gold="):
+			gold = int(ha.substr(7))  # test hook: how the gold counter copes with long numbers
+			print("AUTOPLAY gold set to ", gold)
 		if ha.begins_with("--hat="):
 			hat_style = clampi(int(ha.substr(6)), 0, HATS.size() - 1)  # test hook
 			player.set_hat(hat_style)

@@ -538,7 +538,7 @@ func _process(delta: float) -> void:
 		hearts.queue_redraw()
 	if gold_flash > 0.0:
 		gold_flash = maxf(0.0, gold_flash - delta * 1.6)
-		gold_label.pivot_offset = gold_label.size * 0.5
+		gold_label.pivot_offset = Vector2(0.0, gold_label.size.y * 0.5)  # grow away from the coin
 		gold_label.scale = Vector2.ONE * (1.0 + 0.35 * gold_flash)
 		gold_label.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.9, 0.3), gold_flash)
 	if boss_bar_time > 0.0:
