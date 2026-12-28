@@ -4638,7 +4638,7 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 	rise.chain().tween_callback(tag.queue_free)
 	floats_shown += 1
 	if floats_shown == 1 and _arg("--floatshot"):
-		test_view("float", at + Vector3(0.0, 1.0, 5.5), at + Vector3(0.0, 0.8, 0.0), 0.35)
+		test_view("float", at + Vector3(0.0, 1.0, 5.5), at + Vector3(0.0, 0.8, 0.0), 0.05)
 	if floats_shown <= 3:
 		print("FLOAT ", text, " at ", at.snapped(Vector3(0.1, 0.1, 0.1)))
 
