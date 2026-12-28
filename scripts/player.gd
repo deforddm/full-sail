@@ -330,7 +330,7 @@ func jolt(amount: float) -> void:
 	if shake <= 0.0 and jolts < 3:
 		print("CAMERA jolt ", amount)
 	jolts += 1
-	shake = maxf(shake, amount)
+	shake = maxf(shake, amount * (0.4 if main.gentle else 1.0))  # gentle mode shakes much less
 
 
 func _process(delta: float) -> void:

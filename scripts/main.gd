@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.8"
+const VERSION = "36.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5303,6 +5303,9 @@ func _autoplay() -> void:
 		deeds["golden"] = 2
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
+		deeds["clutch"] = 2
+		deeds["bone_cove"] = 1
+		deeds["wish"] = 3
 		print("FULLLOG hazards ", hazards_done(), " built ", things_built(), " golden ", deeds["golden"])
 	if _arg("--rich"):
 		# test hook: a save like a real, long-played one (most treasure of the first islands found)
