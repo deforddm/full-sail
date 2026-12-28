@@ -13,6 +13,9 @@ var MAX_HEARTS: int = 3  # the Captain's coat upgrade raises this
 var main
 var pivot: Node3D
 var arm: SpringArm3D
+var see_through: float = 0.0
+var fade_parts: Array = []
+var fade_logged: bool = false
 var camera: Camera3D
 var model: Node3D
 var fringe: MeshInstance3D = null
@@ -477,6 +480,24 @@ func _physics_process(delta: float) -> void:
 
 	pivot.global_position = global_position + Vector3(0, 1.5, 0)
 	pivot.rotation = Vector3(pitch, yaw, 0.0)
+	# When the ground squeezes the camera right up behind Max, he turns see-through so he never fills the screen.
+	var near: float = clampf((2.7 - arm.get_hit_length()) / 1.5, 0.0, 0.85)
+	if absf(near - see_through) > 0.02:
+		see_through = near
+		if fade_parts.is_empty():
+			var todo: Array = [model]
+			while not todo.is_empty():
+				var n: Node = todo.pop_back()
+				if n is GeometryInstance3D:
+					fade_parts.append(n)
+				for c in n.get_children():
+					todo.append(c)
+		for part in fade_parts:
+			if is_instance_valid(part):
+				part.transparency = near
+		if near > 0.5 and not fade_logged:
+			fade_logged = true
+			print("CAMERA close, Max fades ", snappedf(near, 0.01), " parts ", fade_parts.size())
 
 
 func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
