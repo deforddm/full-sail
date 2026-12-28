@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.2"
+const VERSION = "26.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1423,9 +1423,9 @@ func _place_critters() -> void:
 			shine.position = Vector3(0, body.mesh.get_aabb().end.y * 0.6, 0)
 			node.add_child(shine)
 			var gilt: StandardMaterial3D = StandardMaterial3D.new()
-			gilt.albedo_color = Color(1.0, 0.72, 0.08, 0.8)
+			gilt.albedo_color = Color(0.92, 0.62, 0.04, 0.93)
 			gilt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			gilt.metallic = 0.4
+			gilt.metallic = 0.0
 			gilt.roughness = 0.35
 			body.material_overlay = gilt  # a wash of gold over the animal's own colours
 			node.set_meta("golden", true)
