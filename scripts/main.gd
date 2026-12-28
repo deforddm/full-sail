@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "34.6"
+const VERSION = "34.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2750,6 +2750,12 @@ func _open_hazard() -> void:
 	sfx.play("fanfare")
 	U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
 	float_text(hazard.global_position + Vector3(0, 1.6, 0), "+80")
+	# a "needs the right deckhand" hint still waiting in the queue is stale now
+	var fresh_rows: Array = []
+	for queued in hud.message_queue:
+		if not str(queued[0]).begins_with("A chest behind"):
+			fresh_rows.append(queued)
+	hud.message_queue = fresh_rows
 	hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
 	print("HAZARD opened ", row[0], " gold ", gold, " after ", snappedf(hazard_run, 0.1), " s")
 	for h in helpers:
