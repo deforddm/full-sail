@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.2"
+const VERSION = "27.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1665,7 +1665,7 @@ func _update_bouncers(delta: float) -> void:
 # Every island hides one golden bone under a little mound. Biscuit smells it when Max walks near.
 # Test help: a windowed autoplay run saves a named picture of a moment that the timed pictures can miss.
 func test_shot(shot_name: String, wait: float = 0.5) -> void:
-	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay"):
+	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay") or OS.get_cmdline_user_args().has("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
@@ -1673,7 +1673,7 @@ func test_shot(shot_name: String, wait: float = 0.5) -> void:
 
 # Test help: a picture from a camera of its own, for things the autoplay camera does not happen to face.
 func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1.0) -> void:
-	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay"):
+	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--autoplay") or OS.get_cmdline_user_args().has("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
 	var cam: Camera3D = Camera3D.new()
