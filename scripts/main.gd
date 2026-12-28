@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.8"
+const VERSION = "27.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1895,7 +1895,7 @@ func _place_snowman() -> void:
 	pick.seed = hash("build " + island_id)
 	var taken: Array = []
 	var test: bool = OS.get_cmdline_user_args().has("--snowman")
-	if OS.get_cmdline_user_args().has("--master"):
+	if OS.get_cmdline_user_args().has("--master") and OS.get_cmdline_user_args().has("--start=" + island_id):
 		# test hook: every other thing is already built, so this one is the last
 		for other in BUILDS.keys():
 			if other != island_id:
