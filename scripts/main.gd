@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "31.8"
+const VERSION = "31.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4655,6 +4655,22 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 		print("FLOAT ", text, " at ", at.snapped(Vector3(0.1, 0.1, 0.1)))
 
 
+# A beaten boss sets the whole crew jumping for joy, and Biscuit spins on the spot.
+func _victory_party() -> void:
+	sfx.play("cheer")
+	if dog != null and is_instance_valid(dog):
+		dog.do_trick("spin")
+	print("VICTORY party, crew ", helpers.size())
+	test_shot("victory_party", 0.35)
+	for hop in range(3):
+		for h in helpers:
+			if is_instance_valid(h) and h.is_on_floor():
+				h.velocity.y = 6.0
+		await get_tree().create_timer(0.75).timeout
+		if mode != "island":
+			return
+
+
 func on_creature_defeated(creature) -> void:
 	dog.hit_recent = 0.0
 	var won_at: Vector3 = creature.global_position + Vector3(0, 1.4 * maxf(1.0, creature.big * 0.7), 0)
@@ -4703,6 +4719,7 @@ func on_creature_defeated(creature) -> void:
 		gold += 97
 		fireworks_left = maxf(fireworks_left, 10.0)
 		sfx.play("fanfare")
+		_victory_party()
 		for k in PRIZE_HATS:
 			if str(PRIZE_HATS[k]) == creature.kind and not hat_owned(int(k)):
 				deeds["hat_" + creature.kind] = 1
