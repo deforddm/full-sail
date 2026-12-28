@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.2"
+const VERSION = "25.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2505,6 +2505,10 @@ func _open_hazard() -> void:
 	U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
 	hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
 	print("HAZARD opened ", row[0], " gold ", gold, " after ", snappedf(hazard_run, 0.1), " s")
+	for h in helpers:
+		if is_instance_valid(h):
+			h.velocity.y = 6.5  # the whole crew jumps for joy
+	print("HAZARD crew cheers ", helpers.size())
 	hazard.queue_free()
 	hazard = null
 	save_game()
