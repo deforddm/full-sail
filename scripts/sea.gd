@@ -546,6 +546,7 @@ func _update_sea_life(delta: float, ship_pos: Vector3, fwd: Vector3) -> void:
 					U.sparkle(self, turtle.position + Vector3(0, 5.0, 0), Color(0.6, 1.0, 0.6))
 					main.hud.message("Mossback liked the company! He nudges over a mossy old chest.  +35 gold and a snack. He will want company again tomorrow.", 8.0)
 					print("TURTLE escorted gold ", main.gold)
+					main.wish_event("turtle")
 			else:
 				turtle_time = maxf(0.0, turtle_time - delta * 0.5)
 	# The whale swims her circle, rises to breathe and spout, and thanks a visiting ship with a gift

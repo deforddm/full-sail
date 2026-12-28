@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.6"
+const VERSION = "28.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4180,7 +4180,7 @@ func load_game() -> void:
 # Picks today's wish the first time it is asked for each day, and words it for the sea chart.
 func wish_text() -> String:
 	if int(wish["day"]) != day_number:
-		var kinds: Array = [["crates", 3], ["whale", 1], ["creature", 4], ["ghost", 1], ["crates", 4], ["creature", 6]]
+		var kinds: Array = [["crates", 3], ["whale", 1], ["creature", 4], ["ghost", 1], ["crates", 4], ["creature", 6], ["turtle", 1]]
 		var treasure_left: int = 0
 		for idef in open_islands():
 			if can_land(idef):
@@ -4215,6 +4215,8 @@ func wish_text() -> String:
 			what = "say hello to Old Blue the whale"
 		"ghost":
 			what = "catch the Ghost Ship tonight"
+		"turtle":
+			what = "keep Mossback the giant turtle company"
 		"creature":
 			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
 		"treasure":
