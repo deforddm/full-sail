@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.0"
+const VERSION = "32.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4642,6 +4642,14 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 	var tag: Label3D = U.label3d(island, text, at, 72, color)
 	tag.no_depth_test = true
 	tag.outline_modulate = Color(0.25, 0.14, 0.02)
+	# Words that pop up right in front of the camera would fill the screen, so they shrink with nearness
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye != null:
+		var near_by: float = eye.global_position.distance_to(at)
+		if near_by < 7.0:
+			tag.scale = Vector3.ONE * clampf(near_by / 7.0, 0.2, 1.0)
+			if floats_shown < 40:
+				print("FLOAT near the camera, ", snappedf(near_by, 0.1), " m, scale ", snappedf(tag.scale.x, 0.01), " text ", text)
 	var rise: Tween = tag.create_tween()
 	rise.set_parallel(true)
 	rise.tween_property(tag, "position:y", at.y + 1.9, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
