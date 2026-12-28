@@ -630,8 +630,8 @@ func _hit_spark() -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.mesh = spark_mesh
 	p.material_override = spark_mat
-	p.amount = 7
-	p.lifetime = 0.5
+	p.amount = 9
+	p.lifetime = 0.6
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.direction = Vector3(0, 1, 0)
@@ -641,7 +641,7 @@ func _hit_spark() -> void:
 	p.gravity = Vector3(0, -7.0, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.3
-	p.position = position + Vector3(0, 0.6 * maxf(big, 1.0), 0)
+	p.position = position + Vector3(0, 0.9 * maxf(big, 1.0), 0)
 	get_parent().add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)

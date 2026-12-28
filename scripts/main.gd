@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "31.0"
+const VERSION = "31.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -85,6 +85,8 @@ var boss_near: float = 0.0  # seconds left of boss music
 
 # Saved progress
 var gold: int = 0
+var streak: int = 0
+var streak_at: float = -99.0
 var upgrades: Dictionary = {}  # upgrade id -> true
 var crew: Dictionary = {}  # crew id -> true
 var regen_timer: float = 0.0
@@ -4656,6 +4658,18 @@ func on_creature_defeated(creature) -> void:
 	defeated += 1
 	gold += 3
 	defeated_total += 1
+	# Creatures beaten in quick succession make a streak, and each one in the streak pays a little more.
+	var now_s: float = Time.get_ticks_msec() * 0.001
+	if now_s - streak_at < 8.0:
+		streak += 1
+		var bonus: int = mini(streak, 5)
+		gold += bonus
+		float_text(won_at + Vector3(0, 0.7, 0), str(streak + 1) + " in a row!  +" + str(bonus), Color(1.0, 0.6, 0.25))
+		sfx.play("chime")
+		print("STREAK ", streak + 1, " in a row, bonus ", bonus, " gold ", gold)
+	else:
+		streak = 0
+	streak_at = now_s
 	wish_event("creature")
 	add_dog_xp(1)
 	if creature.kind == "boss":
