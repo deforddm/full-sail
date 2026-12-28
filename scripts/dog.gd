@@ -425,6 +425,24 @@ func _physics_process(delta: float) -> void:
 		else:
 			model.position.y = 0.0
 			U.swing(model.get_meta("limbs"), 0.0, 0.0)
+			# A waiting deckhand does not stand like a statue: now and then one waves at the captain.
+			still_time += get_physics_process_delta_time()
+			var beat: float = fmod(still_time + float(helper_index) * 2.3, 9.0)
+			if still_time > 3.0 and beat < 1.4:
+				var arm: Node3D = model.get_meta("limbs")[2]
+				arm.rotation.x = 2.7
+				arm.rotation.z = sin(beat * 14.0) * 0.35
+				if not sat_logged:
+					sat_logged = true
+					print("DECKHAND waves, helper ", helper_index)
+					var to_max: Vector3 = main.player.global_position - global_position
+					to_max.y = 0.0
+					main.test_view("deckhand_wave", global_position + to_max.normalized() * 3.0 + Vector3(0, 1.4, 0), global_position + Vector3(0, 1.0, 0), 0.0)
+			else:
+				model.get_meta("limbs")[2].rotation.z = 0.0
+		if moving or state == "work" or state == "tired":
+			still_time = 0.0
+			model.get_meta("limbs")[2].rotation.z = 0.0
 		return
 	if state == "work":
 		model.position.y = absf(sin(anim_time * 18.0)) * 0.12
