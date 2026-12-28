@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.6"
+const VERSION = "33.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -166,7 +166,7 @@ const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "cra
 const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
-const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
+const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3}
 const BONE_TOTAL: int = 15
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
@@ -1547,7 +1547,7 @@ func _update_critters(delta: float) -> void:
 				U.sparkle(self, node.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.7))
 				float_text(node.global_position + Vector3(0, 0.9, 0), "+5")
 				sfx.play("chime")
-				hud.message("A " + str(c[5]) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
+				hud.message("A " + _animal_name(str(c[5])) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
 				if node.has_meta("golden"):
@@ -1557,7 +1557,7 @@ func _update_critters(delta: float) -> void:
 					gold += 30
 					sfx.play("sparkle")
 					U.sparkle(self, node.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.2))
-					hud.message_hold("The GOLDEN STAR " + str(c[5]) + " is Max's friend!  Lucky: +30 gold", 6.0, 4.0)
+					hud.message_hold("The GOLDEN STAR " + _animal_name(str(c[5])) + " is Max's friend!  Lucky: +30 gold", 6.0, 4.0)
 					print("CRITTER golden friend ", c[5], " gold ", gold)
 					float_text(node.global_position + Vector3(0, 1.2, 0), "+30")
 					wish_event("goldstar")
@@ -1571,7 +1571,7 @@ func _update_critters(delta: float) -> void:
 						sfx.play("fanfare")
 						hud.message_hold("A FRIEND OF EVERY KIND OF ANIMAL!  +120 gold", 8.0, 6.0)
 					else:
-						hud.message("First " + str(c[5]) + " friend!  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + " kinds of animal befriended.", 5.0)
+						hud.message("First " + _animal_name(str(c[5])) + " friend!  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + " kinds of animal befriended.", 5.0)
 				if int(deeds["friends"]) == FRIENDS_FOR_HAT:
 					fireworks_left = maxf(fireworks_left, 6.0)
 					sfx.play("fanfare")
@@ -1632,6 +1632,10 @@ func _update_critters(delta: float) -> void:
 			node.position.y = absf(sin(float(c[4]) * 0.8)) * (0.45 if scared else 0.22)
 
 
+func _animal_name(kind: String) -> String:
+	return "baby dinosaur" if kind == "hatchling" else kind
+
+
 # Bouncy mushrooms: step on the cap and Max is thrown high into the air, where a few coins float.
 func _place_bouncers() -> void:
 	bouncers = []
@@ -1662,12 +1666,28 @@ func _place_bouncers() -> void:
 		var node: Node3D = Node3D.new()
 		node.position = spot
 		island.add_child(node)
-		U.baked(node, U.merge([[U.cyl_low(0.34, 0.46, 0.5, 10), Color(0.95, 0.92, 0.84), U.xf(Vector3(0, 0.25, 0))]]))
+		var geyser: bool = island_id == "dino"  # on the Fossil Dunes it is a puffing steam vent in a ring of rock
+		if geyser:
+			var vent: Array = [[U.cyl_low(0.5, 0.75, 0.45, 9), Color(0.5, 0.42, 0.34), U.xf(Vector3(0, 0.22, 0))]]
+			for k in range(7):
+				var va: float = TAU * float(k) / 7.0
+				vent.append([U.ball(0.24, 6), Color(0.58, 0.5, 0.42), U.xf(Vector3(cos(va) * 0.85, 0.12, sin(va) * 0.85), Vector3.ZERO, Vector3(1.0, 0.7, 1.0))])
+			U.baked(node, U.merge(vent))
+		else:
+			U.baked(node, U.merge([[U.cyl_low(0.34, 0.46, 0.5, 10), Color(0.95, 0.92, 0.84), U.xf(Vector3(0, 0.25, 0))]]))
 		var cap: Node3D = Node3D.new()
 		cap.position = Vector3(0, 0.5, 0)
 		node.add_child(cap)
 		var tone: Color = [Color(0.95, 0.3, 0.55), Color(0.3, 0.7, 0.95), Color(0.98, 0.65, 0.2), Color(0.6, 0.4, 0.95)][bouncers.size() % 4]
+		if geyser:
+			tone = Color(0.97, 0.98, 1.0)
 		var cap_parts: Array = [[U.ball(1.0, 14), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(1.25, 0.5, 1.25))]]
+		if geyser:
+			# a puffy cloud of steam, not a spotted cap
+			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.75, 0.45, 0.75))]]
+			for k in range(5):
+				var pa: float = TAU * float(k) / 5.0
+				cap_parts.append([U.ball(0.42, 8), tone, U.xf(Vector3(cos(pa) * 0.6, 0.0, sin(pa) * 0.6), Vector3.ZERO, Vector3(1.0, 0.75, 1.0))])
 		for k in range(6):
 			var sa: float = TAU * float(k) / 6.0
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
@@ -1702,7 +1722,7 @@ func _update_bouncers(delta: float) -> void:
 			sfx.play("boing")
 			if not tips.has("bounce"):
 				tips["bounce"] = true
-				hud.message("BOING! A bouncy mushroom! Grab the coins floating up there.", 5.0)
+				hud.message(("WHOOSH! A steam vent!" if island_id == "dino" else "BOING! A bouncy mushroom!") + " Grab the coins floating up there.", 5.0)
 			print("BOUNCE launched at ", at)
 		for coin in b[3]:
 			if not is_instance_valid(coin) or not coin.visible:
