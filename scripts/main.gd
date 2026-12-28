@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "28.7"
+const VERSION = "28.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2868,12 +2868,14 @@ func _update_snowman() -> void:
 				sfx.play("fanfare")
 				if things_built() >= BUILDS.size():
 					gold += 150
-					fireworks_left = maxf(fireworks_left, 8.0)
+					fireworks_left = maxf(fireworks_left, 12.0)
 					sfx.play("cheer")
+					if _arg("--master"):
+						test_shot("master", 2.5)
 					print("MASTER builder, gold ", gold, " hard hat owned ", hat_owned(11))
-					hud.message("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold and the builder's hard hat!  ([J] in the ship menu)", 10.0)
+					hud.message_swap("Max built " + _a(what.to_upper()) + ", the last thing to build!  MASTER BUILDER: +190 gold and the builder's hard hat!  ([J] in the ship menu)", 10.0, 6.0)
 				else:
-					hud.message("Max built " + _a(what.to_upper()) + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0)
+					hud.message_swap("Max built " + _a(what.to_upper()) + "!  +40 gold. It will stand by the landing from now on.  (" + str(things_built()) + " of " + str(BUILDS.size()) + " things built)", 8.0, 4.0)
 				print("SNOWMAN built ", what, " gold ", gold)
 				test_view("snowman", snow_home + (spawn_pos - snow_home).normalized() * 7.0 + Vector3(0, 2.6, 0), snow_home + Vector3(0, 1.6, 0), 7.0)
 				save_game()
