@@ -1035,7 +1035,7 @@ func chart_text() -> String:
 	if ghost != null and ghost.visible and Vector2(boat.position.x, boat.position.z).length() < WALL:
 		text += "\nA ghostly glow: " + _where(Vector2(ghost.position.x - boat.position.x, ghost.position.z - boat.position.z), fwd)
 	var wish_line: String = main.wish_text()  # asked first: the day's wish is only chosen when someone asks for it
-	if Vector2(boat.position.x, boat.position.z).length() < WALL or str(main.wish.get("kind", "")) == "longneck":
+	if Vector2(boat.position.x, boat.position.z).length() < WALL or str(main.wish.get("kind", "")) in ["longneck", "ptero"]:
 		text += "\n" + wish_line
 	var near_school: Node3D = null
 	for s in schools:

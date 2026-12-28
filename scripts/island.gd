@@ -372,6 +372,7 @@ func _process(_delta: float) -> void:
 				main.sfx.play("coin")
 				main.hud.message_hold("A pterosaur dropped a shiny stone for Max!  +15 gold", 4.0, 3.0)
 				main.float_text(main.player.global_position + Vector3(0, 2.2, 0), "+15")
+				main.wish_event("ptero")
 				print("PTERO gift gold ", main.gold, " from flier ", g)
 		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
 		gull.rotation.y = -turn
