@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.9"
+const VERSION = "28.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1422,8 +1422,23 @@ func _place_critters() -> void:
 				parts.append([U.ball(1.0, 6), fur, U.xf(Vector3(0.07 * side, 0.72, -0.16), Vector3(-12, 0, 8.0 * side), Vector3(0.05, 0.2, 0.07))])
 				parts.append([U.ball(1.0, 6), Color(1.0, 0.7, 0.75), U.xf(Vector3(0.07 * side, 0.72, -0.19), Vector3(-12, 0, 8.0 * side), Vector3(0.025, 0.15, 0.04))])
 				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.1 * side, 0.5, -0.33))])
+		var is_golden: bool = critters.is_empty() and int(deeds.get("golden_day", 0)) != day_number
+		var eyes: Array = []
+		if is_golden:
+			# the golden animal keeps its dark eyes: they are drawn apart from the gold wash
+			var rest: Array = []
+			for part in parts:
+				var tint: Color = part[1]
+				if tint.r < 0.08 and tint.g < 0.08 and tint.b < 0.1:
+					eyes.append(part)
+				else:
+					rest.append(part)
+			parts = rest
 		var body: MeshInstance3D = U.baked(node, U.merge(parts))
-		if critters.is_empty() and int(deeds.get("golden_day", 0)) != day_number:
+		if not eyes.is_empty():
+			U.baked(node, U.merge(eyes))
+			print("CRITTER golden eyes ", eyes.size())
+		if is_golden:
 			# one animal a day wears a golden star: a lucky friend
 			var star: Node3D = Node3D.new()
 			star.name = "golden"
