@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.1"
+const VERSION = "27.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -825,8 +825,19 @@ func _update_sound(delta: float) -> void:
 
 # ---------------------------------------------------------------- game loop
 
+var hitch_count: int = 0
+var hitch_clock: float = 0.0
+var last_save_at: float = -99.0
+var last_save_ms: int = 0
+
+
 func _process(delta: float) -> void:
 	water_time += delta
+	# test log: a frame that took far too long, and what the banner said at the time
+	hitch_clock += delta
+	if delta > 0.09 and hitch_clock > 3.0 and hitch_count < 30:
+		hitch_count += 1
+		print("HITCH ", int(delta * 1000.0), " ms at ", snappedf(hitch_clock, 0.1), " s, save ", snappedf(hitch_clock - last_save_at, 0.1), " s ago took ", last_save_ms, " ms, banner: ", hud.message_label.text.left(40))
 	_update_shooting_star(delta)
 	_update_sound(delta)
 	_measure_gfx(delta)
@@ -3905,6 +3916,15 @@ func _erase_game() -> void:
 # ---------------------------------------------------------------- saving
 
 func save_game() -> void:
+	var save_began: int = Time.get_ticks_msec()
+	_save_game_now()
+	last_save_ms = Time.get_ticks_msec() - save_began
+	last_save_at = hitch_clock
+	if last_save_ms > 30:
+		print("SAVE slow ", last_save_ms, " ms")
+
+
+func _save_game_now() -> void:
 	_check_badges()
 	var data: Dictionary = {
 		"version": 1,
