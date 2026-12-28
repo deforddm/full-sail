@@ -311,7 +311,7 @@ func _sign(pos: Vector3, text: String) -> void:
 		var sign_label: Label3D = U.label3d(self, text, pos + Vector3(0, 1.9, 0.08 * facing), sign_font, Color(1.0, 0.97, 0.88), false)
 		if facing < 0.0:
 			sign_label.rotation_degrees = Vector3(0, 180, 0)
-		sign_label.visibility_range_end = 38.0
+		sign_label.visibility_range_end = 48.0
 		sign_labels.append(sign_label)
 	reserved.append([pos, 2.5])
 

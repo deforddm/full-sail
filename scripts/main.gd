@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.0"
+const VERSION = "27.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2585,12 +2585,17 @@ func _update_fame(delta: float) -> void:
 	var tier: int = int(deeds.get("fame_tier", 0))
 	if tier >= FAME_TIERS.size() or fame() < int(FAME_TIERS[tier]) or hud.message_timer > 0.0 or boss_near > 0.0:
 		return
-	deeds["fame_tier"] = tier + 1
-	gold += 50
-	fireworks_left = maxf(fireworks_left, 5.0)
+	# an old, well-travelled save may be past several marks at once: one party pays for them all
+	var top: int = tier
+	while top + 1 < FAME_TIERS.size() and fame() >= int(FAME_TIERS[top + 1]):
+		top += 1
+	var marks: int = top - tier + 1
+	deeds["fame_tier"] = top + 1
+	gold += 50 * marks
+	fireworks_left = maxf(fireworks_left, 5.0 + 2.0 * float(marks - 1))
 	sfx.play("fanfare")
-	hud.message_hold("FAMOUS!  Max has " + str(FAME_TIERS[tier]) + " fame stars. The islands cheer:  +50 gold", 7.0, 5.0)
-	print("FAME tier ", tier + 1, " at ", fame(), " stars, gold ", gold)
+	hud.message_hold("FAMOUS!  Max has passed " + str(FAME_TIERS[top]) + " fame stars. The islands cheer:  +" + str(50 * marks) + " gold", 7.0, 5.0)
+	print("FAME tier ", top + 1, " at ", fame(), " stars, marks ", marks, ", gold ", gold)
 	save_game()
 
 
