@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.7"
+const VERSION = "36.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -154,6 +154,7 @@ var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has
 var bone_hint: bool = false
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
+var slow_until: int = 0  # clock time in ms when the slow motion after a boss win ends
 var dash_flag: Node3D = null  # Coin Dash: touch the blue flag, then grab as many coins as you can in a minute
 var dash_coins: Array = []
 var dash_time: float = 0.0
@@ -849,6 +850,11 @@ var trick_test: float = 6.0
 
 
 func _process(delta: float) -> void:
+	if slow_until > 0 and Time.get_ticks_msec() >= slow_until:
+		slow_until = 0
+		if not paused:
+			Engine.time_scale = 1.0
+		print("VICTORY slow motion over, scale ", Engine.time_scale)
 	water_time += delta
 	if mode == "island" and _arg("--tricks"):
 		# test hook: Max pets Biscuit every three seconds
@@ -4964,6 +4970,11 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 func _victory_party() -> void:
 	sfx.play("cheer")
 	player.jolt(0.5)
+	if not paused:
+		# the winning blow lands in slow motion for a moment
+		Engine.time_scale = 0.4
+		slow_until = Time.get_ticks_msec() + 700
+		print("VICTORY slow motion")
 	if dog != null and is_instance_valid(dog):
 		dog.do_trick("spin")
 	for ch in helpers:
