@@ -33,6 +33,22 @@ var limbs: Array = []
 var said_tread: bool = false
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
+var squash: float = 0.0
+var landings: int = 0
+
+
+# What Max kicks up depends on the ground: snow, mud, ash or sand.
+func _dust_color() -> Color:
+	match main.island_id:
+		"frost":
+			return Color(1.0, 1.0, 1.0)
+		"marsh":
+			return Color(0.45, 0.42, 0.3)
+		"ember", "dragon":
+			return Color(0.4, 0.36, 0.34)
+		"candy":
+			return Color(1.0, 0.8, 0.88)
+	return Color(0.93, 0.89, 0.78)
 var lantern: OmniLight3D = null
 var lantern_glass: MeshInstance3D = null
 var lantern_told: bool = false
@@ -393,7 +409,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 
+	var falling: float = velocity.y
+	var was_up: bool = not is_on_floor()
 	move_and_slide()
+	if was_up and is_on_floor() and falling < -5.0:
+		# a soft landing: dust at his feet and a little squash
+		Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), _dust_color(), 8)
+		main.sfx.play("step", 0.1)
+		squash = 1.0
+		landings += 1
+		if landings == 1:
+			print("LANDING puff, fall speed ", snappedf(-falling, 0.1))
+	if squash > 0.0:
+		squash = maxf(0.0, squash - delta * 5.0)
+		model.scale = Vector3(1.0 + 0.12 * squash, 1.0 - 0.2 * squash, 1.0 + 0.12 * squash)
 	main.clamp_to_island(self)
 	if global_position.y < -3.0:
 		global_position = main.spawn_pos
@@ -426,7 +455,7 @@ func _physics_process(delta: float) -> void:
 				dust_timer -= delta
 				if dust_timer <= 0.0:
 					dust_timer = 0.3
-					Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), Color(0.93, 0.89, 0.78), 3)
+					Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), _dust_color(), 3)
 		else:
 			U.swing(limbs, 0.0, 0.0)
 
