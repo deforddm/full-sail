@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.2"
+const VERSION = "33.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2354,20 +2354,20 @@ func _build_thing(what: String) -> void:
 			var slab: Color = Color(0.5, 0.45, 0.4)
 			parts = [
 				[U.cyl_low(1.9, 2.1, 0.4, 10), slab, _xs(Vector3(0, 0.2, 0.3), Vector3(0.8, 1.0, 1.5))],
-				[U.cyl_low(0.12, 0.16, 3.4, 8), old, U.xf(Vector3(0, 2.75, 0.3), Vector3(78, 0, 0))],
+				[U.cyl_low(0.12, 0.16, 3.4, 8), old, U.xf(Vector3(0, 2.75, 0.3), Vector3(-78, 0, 0))],
 				[U.cyl_low(0.1, 0.13, 1.3, 8), old, U.xf(Vector3(0, 3.55, -1.65), Vector3(-40, 0, 0))],
 				[U.ball(0.5, 10), old, _xs(Vector3(0, 4.15, -2.35), Vector3(0.8, 0.75, 1.25))],
 				[U.ball(0.36, 8), old, _xs(Vector3(0, 4.05, -2.95), Vector3(0.75, 0.6, 1.1))],
-				[U.ball(0.3, 8), old, _xs(Vector3(0, 3.58, -2.7), Vector3(0.7, 0.3, 1.5), Vector3(16, 0, 0))],
+				[U.ball(0.3, 8), old, _xs(Vector3(0, 3.7, -2.6), Vector3(0.7, 0.45, 1.5))],
 				[U.ball(0.1, 6), Color(0.15, 0.13, 0.12), U.xf(Vector3(-0.33, 4.2, -2.55))],
 				[U.ball(0.1, 6), Color(0.15, 0.13, 0.12), U.xf(Vector3(0.33, 4.2, -2.55))],
 				[U.cyl_low(0.03, 0.1, 2.3, 8), old, U.xf(Vector3(0, 2.0, 2.9), Vector3(118, 0, 0))]]
 			for side_x in [-1.0, 1.0]:
-				parts.append([U.cyl_low(0.11, 0.14, 1.5, 8), old, U.xf(Vector3(side_x * 0.55, 1.85, 0.75), Vector3(20, 0, 0))])
-				parts.append([U.cyl_low(0.09, 0.11, 1.2, 8), old, U.xf(Vector3(side_x * 0.55, 0.85, 0.7), Vector3(-25, 0, 0))])
-				parts.append([U.ball(0.2, 8), old, _xs(Vector3(side_x * 0.55, 0.48, 0.25), Vector3(1.0, 0.5, 1.7))])
-				parts.append([U.ball(0.17, 8), old, U.xf(Vector3(side_x * 0.55, 1.3, 1.0))])
-				parts.append([U.cyl_low(0.04, 0.06, 0.6, 6), old, U.xf(Vector3(side_x * 0.4, 2.35, -1.0), Vector3(40, 0, 0))])
+				parts.append([U.cyl_low(0.11, 0.14, 1.3, 8), old, U.xf(Vector3(side_x * 0.55, 2.0, 0.725), Vector3(26.6, 0, 0))])
+				parts.append([U.cyl_low(0.11, 0.09, 1.1, 8), old, U.xf(Vector3(side_x * 0.55, 0.975, 0.675), Vector3(-25.3, 0, 0))])
+				parts.append([U.ball(0.2, 8), old, _xs(Vector3(side_x * 0.55, 0.48, 0.58), Vector3(1.0, 0.5, 1.8))])
+				parts.append([U.ball(0.17, 8), old, U.xf(Vector3(side_x * 0.55, 1.45, 0.45))])
+				parts.append([U.cyl_low(0.04, 0.06, 0.6, 6), old, U.xf(Vector3(side_x * 0.4, 2.75, -1.05), Vector3(40, 0, 0))])
 				for i in range(4):
 					# ribs: two pieces each, out and then down and in
 					var rz: float = -0.6 + float(i) * 0.42
