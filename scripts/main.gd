@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "26.0"
+const VERSION = "26.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3384,12 +3384,16 @@ func _update_log() -> void:
 		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "     Kinds of animal:  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + "\n"
 	if prize_hats_won() > 0:
 		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
+	# these three share one block, so the log stays short; each shows once it has something to say
+	var tally: String = ""
 	if bones_found() > 0:
-		text += "\nGolden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
-		if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
-			text += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
-		if things_built() > 0:
-			text += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
+		tally += "Golden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
+	if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
+		tally += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
+	if things_built() > 0:
+		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (all 14 win the builder's hard hat)" if things_built() < BUILDS.size() else "") + "\n"
+	if tally != "":
+		text += "\n" + tally
 	text += "\nTab closes the log"
 	hud.set_log(text)
 
