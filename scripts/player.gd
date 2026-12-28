@@ -485,7 +485,7 @@ func _physics_process(delta: float) -> void:
 		squeeze_time += get_process_delta_time()  # test hook: camera close from 8 to 16 s, then back
 		arm.spring_length = 1.4 if (squeeze_time > 8.0 and squeeze_time < 16.0) else 7.5
 	# When the ground squeezes the camera right up behind Max, he turns see-through so he never fills the screen.
-	var near: float = clampf((2.7 - arm.get_hit_length()) / 1.5, 0.0, 0.85)
+	var near: float = clampf((2.9 - arm.get_hit_length()) / 1.2, 0.0, 1.0)  # gone entirely inside 1.7 m: a half-faded Max shows his face through the back of his head
 	if absf(near - see_through) > 0.02:
 		see_through = near
 		if fade_parts.is_empty():
