@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "33.5"
+const VERSION = "33.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -162,8 +162,8 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab"]
-const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["lizard", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
+const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab", "hatchling"]
+const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3}
@@ -1393,6 +1393,25 @@ func _place_critters() -> void:
 				parts.append([U.ball(0.03, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.07 * side, 0.19, -0.42))])
 				for leg in [-0.18, 0.2]:
 					parts.append([U.ball(1.0, 6), hot.darkened(0.2), U.xf(Vector3(0.15 * side, 0.05, float(leg)), Vector3(0, 30.0 * side, 0), Vector3(0.09, 0.04, 0.05))])
+		elif kind == "hatchling":
+			# baby dinosaurs of the Fossil Dunes: big head, big eyes, a stubby tail and a bit of eggshell for a hat
+			var hide: Color = [Color(0.45, 0.75, 0.3), Color(0.3, 0.7, 0.65), Color(0.95, 0.6, 0.25)][i % 3]
+			var pale: Color = Color(1.0, 0.95, 0.75)
+			parts.append([U.ball(1.0, 10), hide, U.xf(Vector3(0, 0.24, 0.03), Vector3.ZERO, Vector3(0.16, 0.2, 0.2))])
+			parts.append([U.ball(1.0, 8), pale, U.xf(Vector3(0, 0.22, -0.05), Vector3.ZERO, Vector3(0.12, 0.16, 0.14))])
+			parts.append([U.ball(1.0, 10), hide, U.xf(Vector3(0, 0.5, -0.1), Vector3.ZERO, Vector3(0.17, 0.15, 0.2))])
+			parts.append([U.ball(1.0, 8), hide, U.xf(Vector3(0, 0.46, -0.27), Vector3.ZERO, Vector3(0.11, 0.08, 0.1))])
+			parts.append([U.cyl_low(0.0, 0.08, 0.34, 6), hide, U.xf(Vector3(0, 0.19, 0.33), Vector3(90, 0, 0))])
+			for k in range(3):
+				parts.append([U.cyl_low(0.0, 0.04, 0.09, 4), hide.darkened(0.3), U.xf(Vector3(0, 0.44 - float(k) * 0.07, 0.1 + float(k) * 0.08), Vector3(35, 0, 0))])
+			if i % 2 == 0:
+				parts.append([U.ball(1.0, 8), Color(1.0, 0.98, 0.92), U.xf(Vector3(0, 0.63, -0.08), Vector3.ZERO, Vector3(0.13, 0.07, 0.14))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(0.05, 8), Color(1, 1, 1), U.xf(Vector3(0.1 * side, 0.55, -0.23))])
+				parts.append([U.ball(0.028, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.105 * side, 0.555, -0.27))])
+				parts.append([U.ball(0.015, 5), hide.darkened(0.4), U.xf(Vector3(0.04 * side, 0.49, -0.365))])
+				parts.append([U.ball(1.0, 6), hide.darkened(0.15), U.xf(Vector3(0.1 * side, 0.05, -0.02), Vector3.ZERO, Vector3(0.07, 0.05, 0.12))])
+				parts.append([U.cyl_low(0.02, 0.025, 0.1, 5), hide, U.xf(Vector3(0.13 * side, 0.3, -0.14), Vector3(60, 0, 0))])
 		elif kind == "crab":
 			# little beach crabs with eyes on stalks and two raised claws
 			var shell: Color = [Color(0.95, 0.4, 0.25), Color(1.0, 0.6, 0.2), Color(0.35, 0.6, 0.9)][i % 3]
