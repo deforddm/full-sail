@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "37.2"
+const VERSION = "37.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -333,6 +333,8 @@ func _ready() -> void:
 		set_sail()
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06
+		if args.has("--dawn"):
+			time_of_day = 0.985  # test hook: the last of the night, so morning comes within half a minute
 		if args.has("--autoplay"):
 			_autoplay()
 	elif start_at == "new":
@@ -352,6 +354,8 @@ func _ready() -> void:
 		_enter_island(start_at)
 		if args.has("--night"):
 			time_of_day = NIGHT_START + 0.06
+		if args.has("--dawn"):
+			time_of_day = 0.985  # test hook: the last of the night, so morning comes within half a minute
 		if args.has("--rainbow"):
 			_start_rainbow()
 		if args.has("--zoo"):
@@ -2046,7 +2050,7 @@ func _update_eggs() -> void:
 			continue
 		var here: Vector3 = egg.global_position
 		var sniff: float = minf(here.distance_to(player.global_position), here.distance_to(dog.global_position))
-		if sniff < 12.0 and sniff > 3.0 and not egg.has_meta("sniffed") and hud.message_timer <= 0.0:
+		if sniff < 12.0 and sniff > 3.0 and not egg.has_meta("sniffed") and hud.message_timer <= 0.0 and boss_near <= 0.0:
 			# Biscuit smells each egg once, when Max first comes near it
 			egg.set_meta("sniffed", true)
 			hud.message(hud.dog_name + "'s tail is wagging! A dinosaur egg is close by. Look for the little nest.", 4.0)
@@ -2691,13 +2695,17 @@ func _daybreak_text() -> String:
 		if sleepy != "":
 			return "Night falls. " + sleepy + " doze off."
 		return "Night falls. The stars come out."
+	# a seasoned captain is reminded of what is fresh every morning
+	var fresh: String = ""
+	if total_found() >= 10:
+		fresh = "  New today: a golden star animal" + (", dinosaur eggs on Fossil Dunes" if far_ready() else "") + " and a keeper's wish."
 	if sleepy != "" and nightly != "":
-		return "Morning! " + nightly + " go to sleep and " + sleepy + " are awake again."
+		return "Morning! " + nightly + " go to sleep and " + sleepy + " are awake again." + fresh
 	if nightly != "":
-		return "Morning! " + nightly + " go to sleep."
+		return "Morning! " + nightly + " go to sleep." + fresh
 	if sleepy != "":
-		return "Morning! " + sleepy + " are awake again."
-	return "Morning! A new day begins."
+		return "Morning! " + sleepy + " are awake again." + fresh
+	return "Morning! A new day begins." + fresh
 
 
 # ---------------------------------------------------------------- hazard chests
@@ -3579,8 +3587,8 @@ func _update_time(delta: float) -> void:
 	is_night = daylight < 0.35
 	if was_night != is_night and mode == "island":
 		sfx.play("night")
-		hud.message(_daybreak_text(), 5.0)
-		print("DAYBREAK ", _daybreak_text())
+		hud.message(_daybreak_text(), 5.0 if is_night else 7.0)
+		print("DAYBREAK day ", day_number, ": ", _daybreak_text())
 
 
 func _update_shells(delta: float) -> void:
