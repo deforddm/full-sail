@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "27.6"
+const VERSION = "27.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2573,6 +2573,7 @@ func _open_hazard() -> void:
 	for h in helpers:
 		if is_instance_valid(h):
 			h.velocity.y = 6.5  # the whole crew jumps for joy
+	sfx.play("cheer")
 	print("HAZARD crew cheers ", helpers.size())
 	hazard.queue_free()
 	hazard = null
@@ -2614,6 +2615,7 @@ func _update_fame(delta: float) -> void:
 	gold += 50 * marks
 	fireworks_left = maxf(fireworks_left, 5.0 + 2.0 * float(marks - 1))
 	sfx.play("fanfare")
+	sfx.play("cheer")
 	hud.message_hold("FAMOUS!  Max has passed " + str(FAME_TIERS[top]) + " fame stars. The islands cheer:  +" + str(50 * marks) + " gold", 7.0, 5.0)
 	print("FAME tier ", top + 1, " at ", fame(), " stars, marks ", marks, ", gold ", gold)
 	save_game()
@@ -4339,7 +4341,7 @@ func pet_dog() -> bool:
 		return false
 	pets += 1
 	U.sparkle(self, dog.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.5, 0.7))
-	sfx.play("bark")
+	sfx.play("yip")
 	var lines: Array = ["Biscuit jumps for joy!", "Biscuit spins round and round!", "Biscuit rolls over for a belly rub!", "Biscuit does a happy flip!"]
 	var text: String = lines[pets % lines.size()]
 	var show: String = ["jump", "spin", "roll", "jump"][pets % 4]

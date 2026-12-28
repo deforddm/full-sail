@@ -642,6 +642,40 @@ def critters():
     save("clunk", one(lowpass(spring, 2400) + ticks * 0.6 + clunk, 0.75, 0.08))
 
 
+def party():
+    """A cheer for a fame mark or a hazard chest, and a happy yip for Biscuit's tricks."""
+    # Cheer: a small crowd going "yaaay", a swell of voice-like noise with a few claps on top
+    d = 1.6
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    swell = np.sin(np.pi * np.clip(t / d, 0, 1) ** 0.6) ** 1.2
+    voices = np.zeros(n)
+    rng = np.random.default_rng(7)
+    for k in range(9):
+        f0 = rng.uniform(220.0, 420.0)
+        glide = 1.0 + 0.25 * np.clip(t / 0.35, 0, 1) - 0.08 * t / d
+        wob = 1.0 + 0.012 * np.sin(2 * np.pi * rng.uniform(4.5, 6.5) * t + rng.uniform(0, 6.28))
+        ph = 2 * np.pi * np.cumsum(f0 * glide * wob) / SR
+        voices += (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph) + 0.15 * np.sin(4 * ph)) / 9.0
+    breath = shape_noise(n, 700, 3200) * 0.35
+    claps = np.zeros(n)
+    for k in range(14):
+        at = int(rng.uniform(0.15, 1.3) * SR)
+        tt = np.arange(900) / SR
+        claps[at:at + 900] += shape_noise(900, 1200, 5000) * np.exp(-tt * 70.0) * rng.uniform(0.3, 0.7)
+    save("cheer", one(lowpass((voices * 0.8 + breath) * swell, 4200) + claps * 0.5, 0.7, 0.18))
+    # Yip: two quick, bright, rising barks
+    parts = []
+    for f0, f1, dd in [(520.0, 900.0, 0.11), (600.0, 1050.0, 0.13)]:
+        tt = np.arange(int(dd * SR)) / SR
+        f = f0 + (f1 - f0) * (tt / dd) ** 0.6
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        tone = np.sin(ph) + 0.6 * np.sin(2 * ph) + 0.35 * np.sin(3 * ph)
+        parts.append(tone * np.sin(np.pi * tt / dd) ** 0.8)
+        parts.append(np.zeros(int(0.06 * SR)))
+    save("yip", one(lowpass(np.concatenate(parts), 5000), 0.65, 0.06))
+
+
 def toybox():
     """Toybox Island and Lollipop Lagoon: a music box waltz in F, three beats to the bar."""
     t1 = [(0, 1, 4), (1, 1, 2), (2, 1, 0)]
@@ -674,6 +708,8 @@ if __name__ == "__main__":
         toys()
     if "critters" in what:
         critters()
+    if "party" in what:
+        party()
     if "toybox" in what:
         toybox()
     if "lava" in what:
