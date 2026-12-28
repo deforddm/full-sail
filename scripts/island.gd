@@ -32,6 +32,7 @@ var pebble_mesh: Mesh
 var veiled: int = 0
 var sky_birds: Array = []
 var sky_birds_made: bool = false
+var ptero_wait: float = 0.0  # seconds on the island before a pterosaur may drop its present
 var gull_cry: float = 6.0
 var owl_hoot: float = 6.0
 var owl_hoots: int = 0
@@ -351,6 +352,8 @@ func _process(_delta: float) -> void:
 			owl_hoots += 1
 			if owl_hoots == 1:
 				print("ISLAND owl hoot")
+	if main.mode == "island":
+		ptero_wait += _delta
 	for g in range(sky_birds.size()):
 		var gull: Node3D = sky_birds[g]
 		gull.visible = main.daylight > 0.5
@@ -362,7 +365,7 @@ func _process(_delta: float) -> void:
 			# the pterosaurs wheel lower and right over the island, and once a day one drops Max a present
 			wide = radius * (0.4 + float(g) * 0.15)
 			var over: Vector3 = gull.global_position - main.player.global_position
-			if main.mode == "island" and main.deeds.get("ptero_day", -1) != main.day_number and Vector2(over.x, over.z).length() < 8.0:
+			if main.mode == "island" and ptero_wait > 20.0 and main.deeds.get("ptero_day", -1) != main.day_number and Vector2(over.x, over.z).length() < 8.0:
 				main.deeds["ptero_day"] = main.day_number
 				main.sfx.play("sparkle", 0.05)
 				main.add_gold(15, "A pterosaur dropped a shiny stone for Max!  +15 gold")
