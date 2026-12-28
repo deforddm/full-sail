@@ -19,6 +19,7 @@ class Icon extends Control:
 	var kind: String = "coin"
 	var count: int = 0
 	var total: int = 0
+	var beat: float = 0.0
 
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
@@ -59,6 +60,8 @@ class Icon extends Control:
 				var hr: float = 11.5
 				_heart(hc + Vector2(0, 1.5), hr + 1.5, Color(0.0, 0.0, 0.0, 0.45))
 				if i < count:
+					if count == 1:
+						hr += 2.6 * beat  # the last heart beats, so a low Max is easy to spot
 					_heart(hc, hr, Color(0.97, 0.26, 0.32))
 					draw_circle(hc + Vector2(-hr * 0.45, -hr * 0.4), hr * 0.17, Color(1.0, 0.75, 0.78))
 				else:
@@ -135,6 +138,8 @@ var ship_name: String = "Marlin"
 var card: PanelContainer
 var card_title: Label
 var hearts: Icon
+var heart_clock: float = 0.0
+var heart_logged: bool = false
 var gold_label: Label
 var found_label: Label
 var found_icon: Icon
@@ -517,6 +522,17 @@ func boss_bar(title: String, part: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if hearts != null and hearts.visible and hearts.count == 1 and hearts.total > 1:
+		heart_clock += delta
+		var ph: float = fmod(heart_clock, 0.9)
+		hearts.beat = maxf(0.0, 1.0 - ph * 5.0) + 0.6 * maxf(0.0, 1.0 - absf(ph - 0.28) * 7.0)
+		hearts.queue_redraw()
+		if not heart_logged:
+			heart_logged = true
+			print("HEARTS last heart beats")
+	elif hearts != null and hearts.beat != 0.0:
+		hearts.beat = 0.0
+		hearts.queue_redraw()
 	if boss_bar_time > 0.0:
 		boss_bar_time -= delta
 		if boss_bar_time <= 0.0:
