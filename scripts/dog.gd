@@ -41,6 +41,7 @@ var helper_index: int = 0
 const TALENTS: Array = ["Swift (teal coat): lands blows faster", "Tough (purple): takes five knocks before resting", "Strong (green): carries treasure faster",
 	"Lucky (yellow): shakes coins loose in a fight", "Brave (red): hits bosses twice as hard", "Swift (blue): lands blows faster"]
 var rest_timer: float = 0.0
+var hero_dest: Vector3 = Vector3.INF  # set while this deckhand runs to a hazard chest
 
 
 func _ready() -> void:
@@ -332,6 +333,12 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	sniffing = false
+
+	if hero_dest != Vector3.INF:
+		_go(hero_dest, 9.0, 0.8, delta)
+		_trot(1.0, 16.0)
+		move_and_slide()
+		return
 
 	if main.player.riding and not is_helper:
 		# Max is on Biscuit's back: go exactly where he goes.

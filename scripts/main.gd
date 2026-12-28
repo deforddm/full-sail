@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "24.9"
+const VERSION = "25.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2324,6 +2324,8 @@ const HAZARDS: Dictionary = {
 	"marsh": ["sticky mud bog", 3, "LUCKY deckhand (yellow coat)", "finds the one dry path across the mud"]}
 var hazard: Node3D = null
 var hazard_hint: float = 0.0
+var hazard_hero = null
+var hazard_run: float = 0.0
 var hazard_age: float = 0.0
 
 
@@ -2339,6 +2341,9 @@ func _place_hazard() -> void:
 	hazard = null
 	hazard_hint = 0.0
 	hazard_age = 0.0
+	if hazard_hero != null and is_instance_valid(hazard_hero):
+		hazard_hero.hero_dest = Vector3.INF
+	hazard_hero = null
 	if island == null or not HAZARDS.has(island_id) or deeds.has("hazard_" + island_id):
 		return
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -2456,24 +2461,43 @@ func _update_hazard() -> void:
 		return
 	hazard_hint = maxf(0.0, hazard_hint - get_process_delta_time())
 	hazard_age += get_process_delta_time()
+	if hazard_hero != null:
+		# the right deckhand is running in; the chest opens when they get there
+		hazard_run += get_process_delta_time()
+		if not is_instance_valid(hazard_hero) or hazard_run > 4.0 or hazard_hero.global_position.distance_to(hazard.global_position) < 1.5:
+			if is_instance_valid(hazard_hero):
+				hazard_hero.hero_dest = Vector3.INF
+			hazard_hero = null
+			_open_hazard()
+		return
 	if hazard.global_position.distance_to(player.global_position) > (60.0 if OS.get_cmdline_user_args().has("--hazard") else 4.2):
 		return
 	var row: Array = HAZARDS[island_id]
 	var open_wait: bool = OS.get_cmdline_user_args().has("--hazard") and hazard_age < 9.0
 	if helpers.size() > int(row[1]) and not open_wait:
-		deeds["hazard_" + island_id] = 1
-		gold += 80
-		sfx.play("fanfare")
-		U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
-		hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
-		print("HAZARD opened ", row[0], " gold ", gold)
-		hazard.queue_free()
-		hazard = null
-		save_game()
+		hazard_hero = helpers[int(row[1])]
+		hazard_run = 0.0
+		hazard_hero.hero_dest = hazard.global_position
+		sfx.play("whistle")
+		hud.message_hold("Go, " + str(row[2]) + "!", 2.5, 2.0)
+		print("HAZARD hero runs, deckhand ", int(row[1]) + 1)
 	elif hazard_hint <= 0.0 and helpers.size() <= int(row[1]):
 		hazard_hint = 25.0
 		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + " deckhands in the crew.", 7.0)
 		print("HAZARD blocked ", row[0], " helpers ", helpers.size())
+
+
+func _open_hazard() -> void:
+	var row: Array = HAZARDS[island_id]
+	deeds["hazard_" + island_id] = 1
+	gold += 80
+	sfx.play("fanfare")
+	U.sparkle(self, hazard.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.9, 0.5))
+	hud.message_hold("The " + str(row[2]) + " " + str(row[3]) + "!  HAZARD CHEST: +80 gold  (" + str(hazards_done()) + " of " + str(HAZARDS.size()) + ")", 8.0, 5.0)
+	print("HAZARD opened ", row[0], " gold ", gold, " after ", snappedf(hazard_run, 0.1), " s")
+	hazard.queue_free()
+	hazard = null
+	save_game()
 
 
 func animal_kinds() -> int:
