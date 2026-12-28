@@ -558,6 +558,8 @@ func _process(delta: float) -> void:
 	if message_queue.size() > 0 and (message_timer <= 0.0 or message_age >= message_min):
 		var next: Array = message_queue.pop_front()
 		_show_message(next[0], next[1])
+		if next.size() > 2:
+			message_min = float(next[2])
 
 
 # ---------------------------------------------------------------- status
@@ -683,9 +685,10 @@ func message(text: String, seconds: float = 3.0) -> void:
 
 # For things Max must see this instant, like getting hurt: jumps the queue.
 func message_now(text: String, seconds: float = 3.0) -> void:
-	if message_timer > 0.0 and message_label.text != n(text):
-		# the banner it interrupts comes back next; with the queue full the last ordinary one makes room
-		message_queue.push_front([message_label.text, maxf(1.6, message_timer)])
+	if message_timer > 0.0 and message_label.text != n(text) and message_age < maxf(message_min, 4.0):
+		# the banner it interrupts has not had its time yet: it comes back next, with what is left of its hold.
+		# With the queue full the last ordinary one makes room.
+		message_queue.push_front([message_label.text, maxf(2.5, message_timer), maxf(MESSAGE_MIN, message_min - message_age)])
 		if message_queue.size() > 4:
 			message_queue.pop_back()
 	_show_message(n(text), seconds)

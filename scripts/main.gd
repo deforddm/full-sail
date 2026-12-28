@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "35.0"
+const VERSION = "35.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2754,7 +2754,7 @@ func _open_hazard() -> void:
 	# a "needs the right deckhand" hint is stale now, also the one this banner just pushed back into the queue
 	var fresh_rows: Array = []
 	for queued in hud.message_queue:
-		if not str(queued[0]).begins_with("A chest behind"):
+		if not str(queued[0]).begins_with("A chest behind") and not str(queued[0]).begins_with("Go, " + str(row[2])):
 			fresh_rows.append(queued)
 	hud.message_queue = fresh_rows
 	print("HAZARD opened ", row[0], " gold ", gold, " after ", snappedf(hazard_run, 0.1), " s")
