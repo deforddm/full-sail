@@ -710,7 +710,7 @@ func _hit_flash() -> void:
 				todo.append(c)
 	if flash_left <= 0.0:
 		# a boss is hit many times a second: a softer blink, so he does not vanish in white
-		flash_mat.albedo_color.a = 0.3 if big > 1.6 else 0.55
+		flash_mat.albedo_color.a = 0.18 if big > 1.6 else 0.55
 		for part in flash_parts:
 			if is_instance_valid(part):
 				part.material_overlay = flash_mat
@@ -1022,11 +1022,6 @@ func _physics_process(delta: float) -> void:
 			main.sfx.play("thump")
 			_stomp_ring()
 			main.test_shot("rex_ring_%d" % stomps, 0.25)
-			var keep: Array = []
-			for row in main.hud.message_queue:
-				if not str(row[0]).contains("giant foot"):
-					keep.append(row)
-			main.hud.message_queue = keep
 			var gap: float = global_position.distance_to(main.player.global_position)
 			if gap > 12.0:
 				print("REX stomp ", stomps, " missed, Max ", snappedf(gap, 0.1), " m away")
@@ -1040,6 +1035,12 @@ func _physics_process(delta: float) -> void:
 				print("REX stomp ", stomps, " jumped over, gold ", main.gold)
 			stun_timer = 2.2
 			main.hud.message_swap("He is off balance!  Send everyone in!", 2.5, 2.0)
+			# the warning banner may have been pushed back into the queue by "Ouch!": drop it
+			var keep: Array = []
+			for row in main.hud.message_queue:
+				if not str(row[0]).contains("giant foot"):
+					keep.append(row)
+			main.hud.message_queue = keep
 			move_and_slide()
 			return
 	var awake: bool = is_awake()
