@@ -18,6 +18,8 @@ var squeeze_time: float = 0.0
 var fade_parts: Array = []
 var fade_logged: bool = false
 var camera: Camera3D
+var shake: float = 0.0  # camera shake left, fades in well under a second
+var jolts: int = 0
 var model: Node3D
 var fringe: MeshInstance3D = null
 var hats: Array = []  # the hats Max can wear; only one shows at a time
@@ -323,7 +325,22 @@ func set_parrot(on: bool) -> void:
 	parrot.visible = on
 
 
+# A short camera shake for big moments: a stomp, a hit, a boss falling.
+func jolt(amount: float) -> void:
+	if shake <= 0.0 and jolts < 3:
+		print("CAMERA jolt ", amount)
+	jolts += 1
+	shake = maxf(shake, amount)
+
+
 func _process(delta: float) -> void:
+	if shake > 0.0:
+		shake = maxf(0.0, shake - delta * 1.5)
+		camera.h_offset = randf_range(-1.0, 1.0) * shake * 0.3
+		camera.v_offset = randf_range(-1.0, 1.0) * shake * 0.3
+		if shake <= 0.0:
+			camera.h_offset = 0.0
+			camera.v_offset = 0.0
 	if parrot != null and parrot.visible:
 		parrot_time += delta
 		var a: float = parrot_time * 1.6
@@ -547,6 +564,7 @@ func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 	if invuln > 0.0:
 		return
 	hearts -= 1  # never more than one heart at a time, even from the big ones
+	jolt(0.35)
 	last_cause = cause
 	invuln = 7.0 if main.gentle else 3.5
 	riding = false

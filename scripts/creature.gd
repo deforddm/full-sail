@@ -1022,6 +1022,7 @@ func _physics_process(delta: float) -> void:
 			main.sfx.play("thump")
 			_stomp_ring()
 			main.test_shot("rex_ring_%d" % stomps, 0.25)
+			main.player.jolt(0.7 if global_position.distance_to(main.player.global_position) < 20.0 else 0.3)
 			var gap: float = global_position.distance_to(main.player.global_position)
 			if gap > 12.0:
 				print("REX stomp ", stomps, " missed, Max ", snappedf(gap, 0.1), " m away")

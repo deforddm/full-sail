@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.5"
+const VERSION = "36.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2657,6 +2657,8 @@ func _daybreak_text() -> String:
 		is_night = true
 		var by_night: bool = node.is_awake()
 		var plural: String = str(node.display_name()) + "s"
+		if plural == "Marsh Wisps" and island_id != "marsh":
+			plural = "Wisps"
 		if by_day and not by_night and not day_kinds.has(plural):
 			day_kinds.append(plural)
 		if by_night and not by_day and not night_kinds.has(plural):
@@ -4959,6 +4961,7 @@ func float_text(at: Vector3, text: String, color: Color = Color(1.0, 0.85, 0.25)
 # A beaten boss sets the whole crew jumping for joy, and Biscuit spins on the spot.
 func _victory_party() -> void:
 	sfx.play("cheer")
+	player.jolt(0.5)
 	if dog != null and is_instance_valid(dog):
 		dog.do_trick("spin")
 	for ch in helpers:
