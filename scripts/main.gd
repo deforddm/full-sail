@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "25.1"
+const VERSION = "25.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2326,6 +2326,7 @@ var hazard: Node3D = null
 var hazard_hint: float = 0.0
 var hazard_hero = null
 var hazard_run: float = 0.0
+var hazard_there: float = 0.0
 var hazard_age: float = 0.0
 
 
@@ -2464,7 +2465,15 @@ func _update_hazard() -> void:
 	if hazard_hero != null:
 		# the right deckhand is running in; the chest opens when they get there
 		hazard_run += get_process_delta_time()
-		if not is_instance_valid(hazard_hero) or hazard_run > 4.0 or hazard_hero.global_position.distance_to(hazard.global_position) < 1.5:
+		if is_instance_valid(hazard_hero) and hazard_there <= 0.0 and hazard_run <= 5.0 and hazard_hero.global_position.distance_to(hazard.global_position) < 1.1:
+			# there: a moment at the chest, so Max sees who did it
+			hazard_there = 0.001
+			U.sparkle(self, hazard.global_position + Vector3(0, 1.2, 0), Color(1.0, 1.0, 0.8))
+			if OS.get_cmdline_user_args().has("--hazard"):
+				test_view("hazard_run", hazard.global_position + (spawn_pos - hazard.global_position).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 0.1)
+		if hazard_there > 0.0:
+			hazard_there += get_process_delta_time()
+		if not is_instance_valid(hazard_hero) or hazard_run > 5.0 or hazard_there > 0.8:
 			if is_instance_valid(hazard_hero):
 				hazard_hero.hero_dest = Vector3.INF
 			hazard_hero = null
@@ -2477,12 +2486,11 @@ func _update_hazard() -> void:
 	if helpers.size() > int(row[1]) and not open_wait:
 		hazard_hero = helpers[int(row[1])]
 		hazard_run = 0.0
+		hazard_there = 0.0
 		hazard_hero.hero_dest = hazard.global_position
 		sfx.play("whistle")
 		hud.message_hold("Go, " + str(row[2]) + "!", 2.5, 2.0)
 		print("HAZARD hero runs, deckhand ", int(row[1]) + 1)
-		if OS.get_cmdline_user_args().has("--hazard"):
-			test_view("hazard_run", hazard.global_position + (spawn_pos - hazard.global_position).normalized() * 7.5 + Vector3(0, 3.2, 0), hazard.global_position + Vector3(0, 0.8, 0), 0.9)
 	elif hazard_hint <= 0.0 and helpers.size() <= int(row[1]):
 		hazard_hint = 25.0
 		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + " deckhands in the crew.", 7.0)
