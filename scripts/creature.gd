@@ -22,6 +22,10 @@ var gave_snacks: bool = false
 var chasing_max: bool = false
 var alert_timer: float = 0.0
 var boss_guard: float = 0.0
+var spark_at: float = -9.0
+static var spark_mesh: SphereMesh
+static var spark_mat: StandardMaterial3D
+static var spark_logged: bool = false
 var attack_timer: float = 0.0
 var rest_timer: float = 0.0  # stands still after biting Max
 var wander_timer: float = 0.0
@@ -607,6 +611,44 @@ func _show_health() -> void:
 	health_bar.material_override.set_shader_parameter("fill", clampf(float(hp) / float(full_hp), 0.0, 1.0))
 
 
+# A quick burst of white stars where a blow lands, so every hit can be seen.
+func _hit_spark() -> void:
+	var now: float = Time.get_ticks_msec() * 0.001
+	if now - spark_at < 0.3:
+		return
+	spark_at = now
+	if spark_mesh == null:
+		spark_mesh = SphereMesh.new()
+		spark_mesh.radius = 0.07
+		spark_mesh.height = 0.14
+		spark_mesh.radial_segments = 5
+		spark_mesh.rings = 2
+		spark_mat = StandardMaterial3D.new()
+		spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spark_mat.albedo_color = Color(1.0, 0.97, 0.75)
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.mesh = spark_mesh
+	p.material_override = spark_mat
+	p.amount = 7
+	p.lifetime = 0.4
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 85.0
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 5.0
+	p.gravity = Vector3(0, -7.0, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.3
+	p.position = position + Vector3(0, 0.6 * maxf(big, 1.0), 0)
+	get_parent().add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	if not spark_logged:
+		spark_logged = true
+		print("HIT spark over ", kind)
+
+
 func take_hit(amount: int, attacker = null) -> void:
 	if not alive:
 		return
@@ -639,6 +681,7 @@ func take_hit(amount: int, attacker = null) -> void:
 				print("GUMMY cubs out 2")
 	hp -= amount
 	model.scale = model.scale * 1.15
+	_hit_spark()
 	_show_health()
 	if hp <= 0:
 		alive = false
