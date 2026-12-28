@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "36.9"
+const VERSION = "37.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3842,18 +3842,25 @@ func _update_log() -> void:
 		text += "\nDeckhand talents:  " + ", ".join(PackedStringArray(gifts.slice(0, mini(deckhands, 6)))) + "\n"
 	if int(deeds.get("friends", 0)) > 0:
 		text += "\nAnimal friends made:  " + str(int(deeds["friends"])) + ("   (" + str(FRIENDS_FOR_HAT) + " wins the bunny ears)" if int(deeds["friends"]) < FRIENDS_FOR_HAT else "") + "     Kinds of animal:  " + str(animal_kinds()) + " of " + str(ANIMAL_KINDS.size()) + "\n"
-	if prize_hats_won() > 0:
-		text += "\nPrize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()) + "\n"
-	# these three share one block, so the log stays short; each shows once it has something to say
+	# these share one block of three lines, so the log stays short; each part shows once it has something to say
 	var tally: String = ""
+	var pair: PackedStringArray = PackedStringArray()
+	if prize_hats_won() > 0:
+		pair.append("Prize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()))
 	if bones_found() > 0:
-		tally += "Golden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL) + "\n"
+		pair.append("Golden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL))
+	if pair.size() > 0:
+		tally += "     ".join(pair) + "\n"
+	pair = PackedStringArray()
 	if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
-		tally += "Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()) + "     Golden star friends:  " + str(int(deeds.get("golden", 0))) + "\n"
+		pair.append("Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()))
+		pair.append("Golden star friends:  " + str(int(deeds.get("golden", 0))))
+	if int(deeds.get("clutch", 0)) > 0:
+		pair.append("Dinosaur egg days:  " + str(int(deeds["clutch"])) + (" (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT else ""))
+	if pair.size() > 0:
+		tally += "     ".join(pair) + "\n"
 	if things_built() > 0:
 		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (14 win the builder's hard hat)" if things_built() < 14 else "") + "\n"
-	if int(deeds.get("clutch", 0)) > 0:
-		tally += "Days with every dinosaur egg found:  " + str(int(deeds["clutch"])) + ("   (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT else "") + "\n"
 	if tally != "":
 		text += "\n" + tally
 	text += "\nFame:  " + str(fame()) + " stars   (see the fame board on Pup's Cove)\n"
