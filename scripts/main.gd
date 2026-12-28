@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "32.5"
+const VERSION = "32.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1712,6 +1712,7 @@ func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1
 	if DisplayServer.get_name() == "headless" or not _arg("--autoplay") or _arg("--noshots"):
 		return
 	await get_tree().create_timer(wait).timeout
+	var cam_before: Camera3D = get_viewport().get_camera_3d()
 	var cam: Camera3D = Camera3D.new()
 	add_child(cam)
 	cam.global_position = eye
@@ -1720,7 +1721,13 @@ func test_view(shot_name: String, eye: Vector3, target: Vector3, wait: float = 1
 	await get_tree().create_timer(0.4).timeout
 	get_viewport().get_texture().get_image().save_png("user://shots/" + shot_name + ".png")
 	cam.queue_free()
-	player.camera.current = true
+	# hand the view back to whichever camera had it (at sea that is the ship's, not Max's)
+	if mode == "sea" and sea != null and sea.camera != null:
+		sea.camera.current = true
+	elif cam_before != null and is_instance_valid(cam_before):
+		cam_before.current = true
+	else:
+		player.camera.current = true
 
 
 func hat_owned(which: int) -> bool:
@@ -5428,7 +5435,7 @@ func _selftest() -> void:
 		for row in def["treasures"]:
 			if Data.lore(row[0]) != "":
 				with_lore += 1
-	print("SELFTEST treasure lore lines ", with_lore, " of 121")
+	print("SELFTEST treasure lore lines ", with_lore, " of 130")
 	gentle = true
 	player.invuln = 0.0
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))

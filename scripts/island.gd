@@ -721,8 +721,15 @@ func _rib_cage(pos: Vector3, size: float, pick: float) -> void:
 		var tall: float = size * (1.5 - 0.22 * absf(float(k) - 1.5))
 		var mid: Vector3 = pos + along * (float(k) - 1.5) * 0.55 * size
 		for side in [-1.0, 1.0]:
-			# each rib leans in over the middle, thick at the sand and thin at the tip
-			decor.append([U.cyl_low(0.035 * size, 0.08 * size, tall, 6), bone, U.xf(mid + across * side * 0.42 * size + Vector3(0, tall * 0.46, 0), Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, side * 24.0))])
+			# each rib bows out from the sand and then curls in over the middle: two pieces make the curve
+			var foot: Vector3 = mid + across * side * 0.42 * size - Vector3(0, 0.05 * size, 0)
+			var low: float = tall * 0.55
+			var high: float = tall * 0.6
+			var knee: Vector3 = foot + Vector3(0, cos(deg_to_rad(12.0)) * low, 0) + across * side * sin(deg_to_rad(12.0)) * low
+			decor.append([U.cyl_low(0.06 * size, 0.085 * size, low, 6), bone, U.xf((foot + knee) * 0.5, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -side * 12.0))])
+			var tip: Vector3 = knee + Vector3(0, cos(deg_to_rad(42.0)) * high, 0) - across * side * sin(deg_to_rad(42.0)) * high
+			decor.append([U.cyl_low(0.03 * size, 0.06 * size, high, 6), bone, U.xf((knee + tip) * 0.5, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, side * 42.0))])
+			decor.append([U.ball(0.062 * size, 6), bone, U.xf(knee)])
 	# the backbone lies half buried along the middle
 	for k in range(5):
 		decor.append([U.ball(0.13 * size, 7), bone.darkened(0.06), U.xf(pos + along * (float(k) - 2.0) * 0.48 * size + Vector3(0, 0.05 * size, 0))])
