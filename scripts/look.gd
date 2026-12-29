@@ -236,12 +236,18 @@ void fragment() {
 	float top = step(0.6, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	if (ember > 0.0) {
 		// Volcano islands: thin glowing cracks wander through the scorched ground
-		float seam = abs(vnoise(p * 0.4 + 50.0) - 0.5);
-		float patchy = smoothstep(0.35, 0.6, vnoise(p * 0.07 + 20.0));
+		// (the distance to the crack is worked out from the noise's slope, so every crack is the same width)
+		vec2 cp = p * 0.4 + 50.0;
+		float n0 = vnoise(cp) + 0.3 * vnoise(cp * 3.1);
+		float nx = vnoise(cp + vec2(0.04, 0.0)) + 0.3 * vnoise(cp * 3.1 + vec2(0.124, 0.0));
+		float ny = vnoise(cp + vec2(0.0, 0.04)) + 0.3 * vnoise(cp * 3.1 + vec2(0.0, 0.124));
+		float slope = max(length(vec2(nx - n0, ny - n0)) / 0.1, 0.25);
+		float seam = abs(n0 - 0.65) / slope;
+		float patchy = smoothstep(0.5, 0.66, vnoise(p * 0.07 + 20.0));
 		float keep = g * patchy * (1.0 - trail) * top * ember;
-		col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.09, seam)) * keep;
-		float glow = (1.0 - smoothstep(0.0, 0.028, seam)) * keep;
-		EMISSION = vec3(1.0, 0.36, 0.04) * glow * (1.5 + 0.5 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
+		col *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.3, seam)) * keep;
+		float glow = (1.0 - smoothstep(0.03, 0.1, seam)) * keep;
+		EMISSION = vec3(1.0, 0.2, 0.02) * glow * (1.2 + 0.4 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
 	}
 	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;
