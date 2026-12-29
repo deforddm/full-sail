@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "41.7"
+const VERSION = "41.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -426,7 +426,17 @@ func _apply_gfx() -> void:
 	sun.directional_shadow_max_distance = 85.0 if best else 60.0
 	sun.directional_shadow_blend_splits = best
 	sun.shadow_blur = 1.6 if best else 1.0
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if best else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)  # HIGH cost 18% of the frame rate for a little less grain
+	for shadow_arg in OS.get_cmdline_user_args():
+		# test hooks for tuning the sun's shadows: --sunangle=0.4 --shadowq=2 --sunblur=2.0
+		if shadow_arg.begins_with("--sunangle="):
+			sun.light_angular_distance = float(shadow_arg.substr(11))
+		if shadow_arg.begins_with("--shadowq="):
+			RenderingServer.directional_soft_shadow_filter_set_quality(clampi(int(shadow_arg.substr(10)), 0, 5))
+		if shadow_arg.begins_with("--sunblur="):
+			sun.shadow_blur = float(shadow_arg.substr(10))
+	if best:
+		print("GFX sun angle ", sun.light_angular_distance, " blur ", sun.shadow_blur)
 	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
 	if vignette != null:
 		vignette.visible = best
