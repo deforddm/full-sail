@@ -167,6 +167,30 @@ static func rock_mesh(seed_value: float, bump: float = 0.3) -> ArrayMesh:
 	return st.commit()
 
 
+# A skin over the top of a rock mesh (snow or moss): the rock's own upper faces, lifted a little,
+# so it follows the rock's shape exactly and can never hang out over the side.
+static func rock_cap(rock: ArrayMesh, from_y: float = 0.62, lift: float = 0.09) -> ArrayMesh:
+	var faces: PackedVector3Array = rock.get_faces()
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var used: int = 0
+	for t in range(faces.size() / 3):
+		var high: int = 0
+		for k in range(3):
+			if faces[t * 3 + k].y > from_y:
+				high += 1
+		if high == 0:
+			continue
+		for k in range(3):
+			var v: Vector3 = faces[t * 3 + k]
+			st.add_vertex(v + v.normalized() * (lift if v.y > from_y else 0.012))
+		used += 1
+	if used == 0:
+		return rock
+	st.generate_normals()
+	return st.commit()
+
+
 # A low-detail ball for leaves and clouds (cheap, and reads as soft).
 static func ball(radius: float, segments: int = 10) -> SphereMesh:
 	var s: SphereMesh = SphereMesh.new()
