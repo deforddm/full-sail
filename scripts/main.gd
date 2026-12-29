@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "41.8"
+const VERSION = "41.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -410,7 +410,7 @@ func _build_sky() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_blur = 1.6
-	sun.light_angular_distance = 1.2
+	sun.light_angular_distance = 0.6  # 1.2 gave grainy speckled penumbras; 0.5 measured half the grain at the same speed
 	add_child(sun)
 	vignette = Look.vignette(self)
 	_apply_gfx()
