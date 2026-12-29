@@ -155,6 +155,8 @@ func _build_hazards() -> void:
 		smoke.position = center + Vector3(0, 21.5, 0)
 		add_child(smoke)
 		print("ISLAND volcano: lava runs 7, crags 16, smoke")
+		if main._arg("--volcano"):
+			main.test_view("volcano", center + Vector3(26, 13, 40), center + Vector3(0, 19, 0), 7.0)
 		var shape: CylinderShape3D = CylinderShape3D.new()
 		shape.radius = vr * 0.9
 		shape.height = 12.0
