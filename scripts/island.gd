@@ -1336,11 +1336,13 @@ func _make_tree_meshes() -> void:
 		# The crown: drooping fronds in two greens, and a few coconuts
 		var crown: Array = []
 		if tree_kind == "round":
-			crown.append([U.ball(1.55, 10), leaf, U.xf(Vector3(0, 0.7, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0))])
+			# green with clouds of blossom on the garden and sky islands; all sweet pink on Lollipop Lagoon
+			var green: Color = leaf if tid == "candy" else Color(0.28, 0.6, 0.24)
+			crown.append([U.ball(1.55, 10), green, U.xf(Vector3(0, 0.7, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0))])
 			for i in range(5):
 				var ra: float = TAU * float(i) / 5.0 + float(k)
-				crown.append([U.ball(1.05, 9), leaf.lightened(0.12) if i % 2 == 0 else leaf.darkened(0.12), U.xf(Vector3(cos(ra) * 1.15, 0.25 + 0.3 * float(i % 2), sin(ra) * 1.15))])
-			crown.append([U.ball(0.9, 9), leaf.lightened(0.2), U.xf(Vector3(0.3, 1.75, 0.1))])
+				crown.append([U.ball(1.05, 9), (leaf.lightened(0.12) if tid != "candy" else leaf.lightened(0.2)) if i % 2 == 0 else green.darkened(0.12), U.xf(Vector3(cos(ra) * 1.15, 0.25 + 0.3 * float(i % 2), sin(ra) * 1.15))])
+			crown.append([U.ball(0.9, 9), green.lightened(0.15), U.xf(Vector3(0.3, 1.75, 0.1))])
 			palm_crowns.append(U.merge(crown))
 			continue
 		if tree_kind == "cone":
@@ -1349,7 +1351,8 @@ func _make_tree_meshes() -> void:
 			crown.append([U.ball(0.26, 8), Color(1.0, 0.82, 0.15), U.xf(Vector3(0, 3.2, 0)), 0.3])
 			for i in range(5):
 				var ba: float = TAU * float(i) / 5.0
-				crown.append([U.ball(0.16, 6), [Color(0.95, 0.2, 0.2), Color(0.2, 0.45, 0.95), Color(1.0, 0.8, 0.1)][i % 3], U.xf(Vector3(cos(ba) * 1.25, -0.25, sin(ba) * 1.25))])
+				crown.append([U.ball(0.25, 8), [Color(0.95, 0.2, 0.2), Color(0.2, 0.45, 0.95), Color(1.0, 0.8, 0.1)][i % 3], U.xf(Vector3(cos(ba) * 1.6, -0.5, sin(ba) * 1.6))])
+				crown.append([U.ball(0.2, 8), [Color(1.0, 0.8, 0.1), Color(0.95, 0.2, 0.2), Color(0.2, 0.45, 0.95)][i % 3], U.xf(Vector3(cos(ba + 0.6) * 1.15, 0.5, sin(ba + 0.6) * 1.15))])
 			palm_crowns.append(U.merge(crown))
 			continue
 		if tree_kind == "bare":
@@ -1363,7 +1366,8 @@ func _make_tree_meshes() -> void:
 				var twig2: Transform3D = limb * U.xf(Vector3(0, reach * 0.55, 0), Vector3(50, 0, 30))
 				crown.append([U.cyl_low(0.02, 0.045, 0.7, 5), wood, twig2 * U.xf(Vector3(0, 0.35, 0))])
 				if tid == "spooky" and i % 2 == 0:
-					crown.append([U.ball(0.36, 7), leaf if i % 4 == 0 else leaf.darkened(0.2), twig * U.xf(Vector3(0, 0.85, 0))])  # the last autumn leaves
+					for leafy in range(3):
+						crown.append([U.ball(0.3, 6), leaf if leafy != 1 else leaf.darkened(0.2), twig * U.xf(Vector3(0.22 * float(leafy - 1), 0.75 + 0.12 * float(leafy), 0.1 * float(leafy % 2)), Vector3(25.0 * float(leafy - 1), 0, 30.0 * float(leafy)), Vector3(1.0, 0.3, 0.7))])  # the last autumn leaves
 			crown.append([U.ball(0.2, 7), wood, U.xf(Vector3(0, -0.1, 0))])
 			palm_crowns.append(U.merge(crown))
 			continue
