@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "46.7"
+const VERSION = "46.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -178,8 +178,8 @@ var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const SKY_MOODS: Dictionary = {
 	"spooky": [Color(0.3, 0.2, 0.46), Color(0.98, 0.56, 0.26), 0.7, Color(1.0, 0.72, 0.45), Color(0.62, 0.5, 0.66), 0.0],  # a hazy autumn evening
 	"starfall": [Color(0.07, 0.06, 0.26), Color(0.42, 0.3, 0.72), 0.8, Color(0.82, 0.8, 1.0), Color(0.5, 0.5, 0.85), 0.75],  # twilight, with the stars out all day
-	"ember": [Color(0.36, 0.2, 0.18), Color(1.0, 0.6, 0.32), 0.5, Color(1.0, 0.78, 0.55), Color(0.66, 0.5, 0.48), 0.0],  # smoke and firelight
-	"dragon": [Color(0.3, 0.17, 0.2), Color(0.95, 0.5, 0.3), 0.5, Color(1.0, 0.74, 0.52), Color(0.62, 0.48, 0.5), 0.0]}
+	"ember": [Color(0.3, 0.15, 0.13), Color(1.0, 0.5, 0.2), 0.82, Color(1.0, 0.78, 0.55), Color(0.66, 0.5, 0.48), 0.0],  # smoke and firelight
+	"dragon": [Color(0.26, 0.13, 0.16), Color(0.95, 0.42, 0.2), 0.82, Color(1.0, 0.74, 0.52), Color(0.62, 0.48, 0.5), 0.0]}
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3, "spooky": 3}
 const BONE_TOTAL: int = 16
 var star_timer: float = 12.0
@@ -605,6 +605,11 @@ func _update_sky() -> void:
 	if cloud_mat != null:
 		cloud_mat.albedo_color = Color(0.32, 0.36, 0.5).lerp(Color(1.0, 1.0, 1.0), daylight).lerp(Color(1.0, 0.72, 0.55), dusk * 0.5)
 		cloud_mat.emission_energy_multiplier = lerpf(0.02, 0.32, daylight)
+		if mode == "island" and SKY_MOODS.has(island_id):
+			# clouds take on the island's sky colour instead of staying daytime white
+			var cloud_tint: Color = SKY_MOODS[island_id][1]
+			cloud_mat.albedo_color = cloud_mat.albedo_color.lerp(cloud_tint.lightened(0.25) * lerpf(0.3, 1.0, daylight), 0.6)
+			cloud_mat.emission_energy_multiplier *= 0.5
 		star_mat.albedo_color = Color(1.0, 1.0, 1.0, maxf(star_floor, clampf(1.0 - daylight * 2.2, 0.0, 1.0)) * (1.0 - rain_amount * 0.8))
 
 
