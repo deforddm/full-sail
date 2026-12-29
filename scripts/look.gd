@@ -237,7 +237,7 @@ void fragment() {
 	if (ember > 0.0) {
 		// Volcano islands: thin glowing cracks wander through the scorched ground
 		// (the cracks run along the borders of uneven cells, so they are one width, meet in real forks and have corners)
-		vec2 cp = p * 0.3 + 50.0 + (vec2(speck, grit) - 0.5) * 0.12;
+		vec2 cp = p * 0.3 + 50.0 + (vec2(vnoise(p * 0.55), vnoise(p * 0.55 + 7.3)) - 0.5) * 0.3;
 		vec2 ci = floor(cp);
 		vec2 cf = fract(cp);
 		vec2 near_off = vec2(0.0);
@@ -269,10 +269,11 @@ void fragment() {
 		float patchy = smoothstep(0.42, 0.6, vnoise(p * 0.07 + 20.0));
 		float keep = g * (1.0 - trail) * top * ember * step(0.02, patchy);
 		// cracks narrow to a point where a patch ends
-		float wide = mix(0.2, 1.0, patchy);
+		// (and some stretches close up, so the cracks do not join into a net)
+		float wide = mix(0.2, 1.0, patchy) * smoothstep(0.3, 0.5, vnoise(p * 0.3 + 90.0));
 		col *= 1.0 - 0.6 * (1.0 - smoothstep(0.015 * wide, 0.16 * wide, seam)) * keep * patchy;
 		float glow = (1.0 - smoothstep(0.012 * wide, 0.032 * wide, seam)) * keep;
-		EMISSION = vec3(1.0, 0.2, 0.02) * glow * (1.2 + 0.4 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
+		EMISSION = vec3(1.0, 0.15, 0.01) * glow * (1.0 + 0.3 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
 	}
 	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;
