@@ -108,16 +108,16 @@ func _build_hazards() -> void:
 		var cone: Array = []
 		for k in range(7):
 			var a: float = TAU * float(k) / 7.0 + 0.4
-			var reach: float = 6.0 + 5.0 * absf(sin(float(k) * 2.7))
-			for j in range(12):
-				var y: float = 20.0 - reach * float(j) / 11.0
+			var reach: float = 10.0 + 7.0 * absf(sin(float(k) * 2.7))
+			for j in range(30):
+				var y: float = 20.0 - reach * float(j) / 29.0
 				var r: float = vr + (4.0 - vr) * y / 20.0 - 0.15
-				var a2: float = a + sin(float(j) * 0.9 + float(k)) * 0.07
-				var fat: float = 0.75 - 0.03 * float(j)
-				cone.append([U.ball(1.0, 6), Color(1.0, 0.42 - 0.02 * float(j), 0.02), U.xf(Vector3(cos(a2) * r, y, sin(a2) * r)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(fat, 0.6, fat)), 1.3])
+				var a2: float = a + sin(float(j) * 0.35 + float(k)) * 0.07
+				var fat: float = 0.8 - 0.014 * float(j)
+				cone.append([U.ball(1.0, 6), Color(1.0, 0.42 - 0.008 * float(j), 0.02), U.xf(Vector3(cos(a2) * r, y, sin(a2) * r)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(fat, 0.7, fat)), 1.3])
 		for k in range(16):
 			var a: float = TAU * float(k) / 16.0 + 0.1 + 0.2 * sin(float(k) * 1.9)
-			var y: float = 2.0 + 15.0 * absf(sin(float(k) * 3.3 + 1.0))
+			var y: float = 1.5 + 14.0 * fmod(float(k) * 0.618, 1.0)
 			var r: float = vr + (4.0 - vr) * y / 20.0 - 0.3
 			var big: float = 1.0 + 0.9 * absf(cos(float(k) * 2.1))
 			cone.append([U.rock_mesh(float(k) * 1.7, 0.35), Color(0.13, 0.11, 0.12).lightened(0.05 * float(k % 3)), U.xf(Vector3(cos(a) * r, y, sin(a) * r), Vector3(0, float(k) * 50.0, 0), Vector3(big, big * 1.3, big))])
