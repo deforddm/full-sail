@@ -800,7 +800,7 @@ func _scatter_grass() -> void:
 			var bc: Vector3 = Vector3(cos(ba) * bd, 0.0, sin(ba) * bd)
 			var kind: float = brng.randf()
 			var turn: float = brng.randf_range(0.0, 360.0)
-			var bs: float = brng.randf_range(0.8, 1.3)
+			var bs: float = brng.randf_range(1.0, 1.6)
 			if not _plain_ground(bc) or _in_landing_lane(bc) or not _is_free(bc, 0.6):
 				continue
 			if kind < 0.72:
@@ -816,7 +816,7 @@ func _scatter_grass() -> void:
 				decor.append([U.cyl_low(0.13, 0.17, long, 8), wood, lay * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
 				decor.append([U.cyl_low(0.05, 0.08, 0.7, 6), wood.darkened(0.08), lay * U.xf(Vector3(0.22, 0.16, long * 0.18), Vector3(0, 0, -52))])
 				decor.append([U.cyl_low(0.04, 0.06, 0.5, 6), wood.darkened(0.08), lay * U.xf(Vector3(-0.17, 0.12, -long * 0.22), Vector3(0, 0, 55))])
-				decor.append([U.ball(0.135, 8), wood.lightened(0.15), lay * U.xf(Vector3(0, 0, -long * 0.5), Vector3.ZERO, Vector3(1.0, 1.0, 0.3))])
+				decor.append([U.cyl_low(0.1, 0.1, 0.02, 8), wood.lightened(0.18), lay * U.xf(Vector3(0, 0, -long * 0.5 - 0.005), Vector3(90, 0, 0))])
 				logs += 1
 		print("ISLAND beach starfish ", stars, " logs ", logs)
 
@@ -1312,17 +1312,17 @@ func _rock(pos: Vector3, size: float) -> void:
 		# moss over the top and a couple of clumps down the sides (no dice here: nothing else may move)
 		var moss: Color = Color(0.2, 0.44, 0.4) if rid == "marsh" else Color(0.33, 0.56, 0.2)
 		var ma: float = pos.x * 1.7 + pos.z * 2.3
-		decor.append([U.ball(1.0, 10), moss, U.xf(pos + Vector3(cos(ma) * size * 0.1, size * 0.84, sin(ma) * size * 0.1), Vector3.ZERO, Vector3(size * 0.64, size * 0.3, size * 0.6))])
+		decor.append([U.ball(1.0, 10), moss, U.xf(pos + Vector3(0, size * 0.86, 0), Vector3.ZERO, Vector3(size * 0.76, size * 0.36, size * 0.76))])
 		for k in range(3):
 			var sa: float = ma + 2.1 * float(k) + 0.6
-			decor.append([U.ball(1.0, 8), moss.darkened(0.1 * float(k % 2)), U.xf(pos + Vector3(cos(sa) * size * 0.62, size * (0.62 - 0.1 * float(k)), sin(sa) * size * 0.62), Vector3.ZERO, Vector3(size * 0.3, size * 0.24, size * 0.3))])
+			decor.append([U.ball(1.0, 8), moss.darkened(0.1 * float(k % 2)), U.xf(pos + Vector3(cos(sa) * size * 0.66, size * (0.66 - 0.1 * float(k)), sin(sa) * size * 0.66), Vector3.ZERO, Vector3(size * 0.36, size * 0.2, size * 0.36))])
 		if rid == "garden" or rid == "sky":
 			var blooms: Array = [Color(1.0, 0.5, 0.7), Color(1.0, 0.85, 0.25), Color(1.0, 1.0, 1.0)]
 			for k in range(5):
 				var fa: float = ma + 1.26 * float(k)
 				var fr: float = size * (0.18 + 0.07 * float(k % 3))
-				var fy: float = size * 0.84 + size * 0.3 * sqrt(max(0.0, 1.0 - pow(fr / (size * 0.62), 2.0)))
-				decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(pos + Vector3(cos(ma) * size * 0.1 + cos(fa) * fr, fy + 0.03, sin(ma) * size * 0.1 + sin(fa) * fr), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
+				var fy: float = size * 0.86 + size * 0.36 * sqrt(max(0.0, 1.0 - pow(fr / (size * 0.76), 2.0)))
+				decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(pos + Vector3(cos(fa) * fr, fy + 0.03, sin(fa) * fr), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
