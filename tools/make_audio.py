@@ -834,6 +834,14 @@ def cat():
     tone = np.sin(pp) + (0.25 + 0.5 * open_up) * np.sin(2 * pp) + 0.45 * open_up * np.sin(3 * pp) + 0.2 * open_up * np.sin(5 * pp)
     env = np.minimum(1.0, u * 9.0) * (1.0 - u) ** 0.6
     save("meow", one(tone * env, 0.55, 0.12))
+    # a contented purr: a low rattle that swells and fades twice, like breathing in and out
+    dur = 1.5
+    tt = tline(dur)
+    rattle = np.clip(np.sin(2 * np.pi * 26 * tt), 0.0, 1.0) ** 3
+    body = np.sin(2 * np.pi * 105 * tt) + 0.5 * np.sin(2 * np.pi * 210 * tt) + shape_noise(len(tt), 150, 900) * 0.5
+    breath = 0.35 + 0.65 * np.abs(np.sin(2 * np.pi * tt / 1.5))
+    fade = np.minimum(1.0, tt * 8.0) * np.minimum(1.0, (dur - tt) * 5.0)
+    save("purr", one(lowpass(body * rattle, 1400) * breath * fade, 0.6, 0.05))
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.5"
+const VERSION = "40.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1591,6 +1591,9 @@ func _update_critters(delta: float) -> void:
 				U.sparkle(self, node.global_position + Vector3(0, 0.6, 0), Color(1.0, 0.5, 0.7))
 				float_text(node.global_position + Vector3(0, 0.9, 0), "+5")
 				sfx.play("chime")
+				if str(c[5]) == "cat":
+					sfx.play("purr")
+					print("CRITTER cat purrs")
 				hud.message("A " + _animal_name(str(c[5])) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
@@ -2200,6 +2203,7 @@ func _update_eggs() -> void:
 				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
 			elif won < CLUTCHES_FOR_HAT:
 				more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days to win the eggshell cap (" + str(won) + " so far)."
+			hud.forget(["Find them all!", " of " + str(EGG_TOTAL) + "!  +5 gold", "tail is wagging"])  # older hunt banners must not follow the last one
 			hud.message_hold("All " + str(EGG_TOTAL) + " " + str(hunt["things"]) + " found!  +40 gold  " + more, 8.0, 5.0)
 			save_game()
 		elif eggs_got == 1:
