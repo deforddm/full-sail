@@ -292,6 +292,19 @@ func _build_model() -> void:
 		if sin(dot_a) < -0.7:
 			continue
 		U.mesh(starband, U.sphere(0.025), Color(1.0, 0.95, 0.7), Vector3(cos(dot_a) * 0.385, 0.03, sin(dot_a) * 0.385), Vector3.ZERO, 1.0)
+	# The Pumpkin King's lantern hat: a small grinning pumpkin worn on the head, the prize for beating him
+	var lanternhat: Node3D = _new_hat()
+	var squash: Color = Color(0.95, 0.5, 0.1)
+	for k in range(4):
+		var slice: MeshInstance3D = U.mesh(lanternhat, U.sphere(0.36), squash if k % 2 == 0 else squash.darkened(0.1), Vector3(0, 0.26, 0), Vector3(0, float(k) * 45.0, 0))
+		slice.scale = Vector3(1.0, 0.8, 0.68)
+	U.mesh(lanternhat, U.cyl(0.035, 0.055, 0.14), Color(0.3, 0.45, 0.2), Vector3(0, 0.6, 0), Vector3(0, 0, 10))
+	var lantern_glow: Color = Color(1.0, 0.86, 0.3)
+	for side in [-1.0, 1.0]:
+		U.mesh(lanternhat, U.cyl(0.0, 0.065, 0.09), lantern_glow, Vector3(0.12 * side, 0.34, -0.33), Vector3(0, 0, -15.0 * side), 1.2)
+	for k in range(7):
+		var along: float = (float(k) - 3.0) * 0.04
+		U.mesh(lanternhat, U.sphere(0.03), lantern_glow, Vector3(along, 0.17 + absf(along) * 0.35, -0.335 + absf(along) * 0.12), Vector3.ZERO, 1.2)
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)

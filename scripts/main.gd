@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.3"
+const VERSION = "39.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -130,19 +130,19 @@ var stars_seen: int = 0
 var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood", "eggshell cap", "star catcher's headband"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood", "eggshell cap", "star catcher's headband", "Pumpkin King's lantern hat"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
 # what each built thing gives once a day: [is it a snack, words]
-const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
-const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"]}
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex", 13: "eggs", 14: "stars"}
+const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"], "pumpkin tower": [true, "a sticky toffee apple"]}
+const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"], "spooky": ["pumpkin tower", "carved pumpkin"]}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex", 13: "eggs", 14: "stars", 15: "pumpking"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
 	"queen": ["garden", "The Giant's Wedding Ring"], "drake": ["dragon", "The Dragon's Hoard Chest"],
-	"rex": ["dino", "The Great Thunder Lizard Skull"],
+	"rex": ["dino", "The Great Thunder Lizard Skull"], "pumpking": ["spooky", "The Great Pumpkin Crown"],
 }
 var ship_beam = null  # marks the ship when the tutorial says to go there
 var guide_beam = null  # tutorial marker over the Brass Ship Bell
@@ -2301,6 +2301,13 @@ func _place_snowman() -> void:
 				[U.cyl_low(0.6, 0.6, 0.8, 4), rock, U.xf(Vector3(0, 0.4, 0), Vector3(0, 45 + 15 * k, 0))],
 				[U.ball(0.16, 8), Color(1.0, 0.25, 0.15), U.xf(Vector3(0, 0.82, 0)), 1.5],
 				[U.cyl_low(0.0, 0.12, 0.3, 6), rock.darkened(0.2), U.xf(Vector3(0.25, 0.95, 0.1))]]))
+		elif what == "pumpkin tower":
+			var squash: Color = Color(0.95, 0.5, 0.1)
+			U.baked(ball, U.merge([
+				[U.ball(0.55, 10), squash, _xs(Vector3(0, 0.42, 0), Vector3(1.0, 0.78, 0.62))],
+				[U.ball(0.55, 10), squash.darkened(0.1), _xs(Vector3(0, 0.42, 0), Vector3(0.62, 0.78, 1.0))],
+				[U.ball(0.5, 10), squash, _xs(Vector3(0, 0.42, 0), Vector3(0.9, 0.8, 0.9))],
+				[U.cyl_low(0.05, 0.08, 0.22, 6), Color(0.3, 0.45, 0.2), U.xf(Vector3(0, 0.9, 0), Vector3(0, 0, 10))]]))
 		elif what == "dinosaur skeleton":
 			var old: Color = Color(0.95, 0.92, 0.82)
 			U.baked(ball, U.merge([
@@ -2608,6 +2615,27 @@ func _build_thing(what: String) -> void:
 				parts.append([U.cyl_low(1.0, 1.0, 0.1, 4), rock.lightened(0.1), U.xf(Vector3(side_x * 1.35, 2.7, 0.4), Vector3(0, 0, side_x * -35.0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.75, 1.3, 1.0)) * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
 			for i in range(4):
 				parts.append([U.cyl_low(0.0, 0.14, 0.35, 4), rock.lightened(0.2), U.xf(Vector3(0, 2.45 - float(i) * 0.1, 0.1 + float(i) * 0.38))])
+		elif what == "pumpkin tower":
+			# three grinning pumpkins stacked up on a hay bale, the top one in a witch's hat; faces to the front (-z)
+			var squash: Color = Color(0.95, 0.5, 0.1)
+			var shine: Color = Color(1.0, 0.85, 0.3)
+			var hat: Color = Color(0.25, 0.18, 0.35)
+			parts = [[U.cyl_low(1.25, 1.3, 0.5, 12), Color(0.85, 0.7, 0.3), U.xf(Vector3(0, 0.25, 0))]]
+			var floor_y: float = 0.5
+			for level in range(3):
+				var r: float = [1.0, 0.75, 0.55][level]
+				var mid: Vector3 = Vector3(0, floor_y + r * 0.74, 0)
+				for slice in range(4):
+					parts.append([U.ball(r, 10), squash if slice % 2 == 0 else squash.darkened(0.1), U.xf(mid, Vector3(0, float(slice) * 45.0, 0), Vector3(1.0, 0.8, 0.66))])
+				for side_x in [-1.0, 1.0]:
+					parts.append([U.cyl_low(0.0, r * 0.2, r * 0.27, 3), shine, U.xf(mid + Vector3(side_x * r * 0.34, r * 0.25, -r * 0.88), Vector3(0, 0, -15.0 * side_x)), 1.3])
+				for tooth in range(7):
+					var along: float = (float(tooth) - 3.0) * 0.11 * r
+					parts.append([U.ball(r * 0.085, 6), shine, U.xf(mid + Vector3(along, -r * 0.3 + absf(along) * 0.35, -r * 0.93 + absf(along) * 0.12)), 1.3])
+				floor_y += r * 1.36
+			parts.append([U.cyl_low(0.8, 0.8, 0.06, 14), hat, U.xf(Vector3(0, floor_y - 0.02, 0), Vector3(0, 0, 6))])
+			parts.append([U.cyl_low(0.0, 0.42, 1.0, 10), hat, U.xf(Vector3(0.05, floor_y + 0.5, 0), Vector3(0, 0, 6))])
+			parts.append([U.cyl_low(0.44, 0.44, 0.12, 10), Color(0.95, 0.5, 0.1), U.xf(Vector3(0, floor_y + 0.08, 0), Vector3(0, 0, 6))])
 		elif what == "dinosaur skeleton":
 			# a museum skeleton on a stone slab: skull to the front (-z), tail behind
 			var old: Color = Color(0.95, 0.92, 0.82)
