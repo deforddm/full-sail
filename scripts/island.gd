@@ -103,15 +103,15 @@ func _build_ground() -> void:
 
 # Kraken's Rest: the sleeping kraken's arms rise out of the shallows all round the island and sway.
 func _kraken_arms() -> void:
-	var skin: Color = Color(0.5, 0.14, 0.3)
+	var skin: Color = Color(0.42, 0.1, 0.22)
 	var count: int = 0
 	for k in range(7):
 		var around: float = TAU * float(k) / 7.0 + 0.25
 		if absf(angle_difference(around, PI * 0.5)) < 0.75:
 			continue  # none in front of the landing
-		var tall: float = 0.75 + 0.35 * absf(sin(float(k) * 2.3))
+		var tall: float = 1.4 + 0.6 * absf(sin(float(k) * 2.3))
 		var parts: Array = []
-		var at: Vector3 = Vector3(0, -1.2, 0)
+		var at: Vector3 = Vector3(0, -1.6, 0)
 		var lean: float = 0.0
 		for j in range(17):
 			var t: float = float(j) / 16.0
@@ -125,7 +125,7 @@ func _kraken_arms() -> void:
 					parts.append([U.ball(thick * 0.3, 6), Color(0.95, 0.72, 0.78), U.xf(at + inward * thick * 0.88 + Vector3(0, 0, side * thick * 0.33), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))])
 			lean += 0.02 + 0.3 * t * t * 1.9
 			at += Vector3(sin(lean), cos(lean), 0.0) * thick * 0.95
-		var arm: MeshInstance3D = U.baked(self, U.merge(parts), Vector3(cos(around), 0.0, sin(around)) * (radius + 9.0 + 3.0 * float(k % 2)), Vector3(0, -rad_to_deg(around) + 180.0 + 35.0 * sin(float(k) * 1.7), 0))
+		var arm: MeshInstance3D = U.baked(self, U.merge(parts), Vector3(cos(around), 0.0, sin(around)) * (radius + 11.5 + 3.0 * float(k % 2)), Vector3(0, -rad_to_deg(around) + 180.0 + 35.0 * sin(float(k) * 1.7), 0))
 		kraken_arms.append([arm, float(k) * 1.9, arm.rotation.y])
 		count += 1
 	print("ISLAND kraken arms ", count)
