@@ -510,6 +510,7 @@ static func stars(parent: Node) -> Array:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.disable_fog = true
+	m.albedo_texture = soft_dot()  # round, soft-edged stars instead of little squares
 	quad.material = m
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -521,9 +522,9 @@ static func stars(parent: Node) -> Array:
 	rng.seed = 2024
 	for i in range(count):
 		var dir: Vector3 = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.08, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
-		var s: float = rng.randf_range(7.0, 13.0)
+		var s: float = rng.randf_range(12.0, 21.0)
 		if rng.randf() < 0.08:
-			s = rng.randf_range(17.0, 24.0)
+			s = rng.randf_range(28.0, 40.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), dir * 1400.0))
 		var tint: float = rng.randf()
 		mm.set_instance_color(i, Color(1.0, 0.92 + tint * 0.08, 0.8 + tint * 0.2))
