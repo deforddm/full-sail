@@ -528,7 +528,7 @@ func _physics_process(delta: float) -> void:
 	if main._arg("--wade") and main.mode == "island":
 		# test hook: Max paddles up and down in the shallows beside the landing
 		var beat: float = float(Time.get_ticks_msec()) / 1000.0
-		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 8.5 + 2.0 * sin(beat * 0.37))
+		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 7.5 + 1.0 * sin(beat * 0.37))
 		if not wade_shot:
 			wade_shot = true
 			main.test_view("wade", Vector3(4.0, 2.4, main.island_radius + 0.5), Vector3(10.0, 0.3, main.island_radius + 6.5), 9.0)

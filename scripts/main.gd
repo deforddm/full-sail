@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.4"
+const VERSION = "48.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -153,6 +153,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var pearl: MeshInstance3D = null  # today's pearl clam out in the shallows
+var pearl_twinkle: float = 0.0
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
 var star_chime: float = 0.0
@@ -759,6 +761,7 @@ func _enter_island(new_id: String) -> void:
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
 	_place_eggs()
+	_place_pearl()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -1036,6 +1039,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		_update_bone()
 		_update_eggs()
+		_update_pearl()
 		_update_snowman()
 		_update_hazard()
 		_update_fame(delta)
@@ -2200,6 +2204,71 @@ const HUNTS = {
 		"look": "Look for the shiny wrapper.", "done": "Max shares them out with the crew. Trick or treat!"}}
 const EGG_TOTAL: int = 5
 const CLUTCHES_FOR_HAT: int = 3
+# A pearl clam sits on a rock out in the shallows of every island, a new place each day.
+# Max has to wade out to it.
+func _place_pearl() -> void:
+	pearl = null
+	if island == null or tutorial_step < 8 or int(deeds.get("pearl_" + island_id, -1)) == day_number:
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("pearl " + str(day_number) + island_id)
+	# anywhere round the shore except near the dock and the ship
+	var around: float = PI * 0.5 + pick.randf_range(0.7, TAU - 0.7)
+	if _arg("--wade"):
+		around = PI * 0.5 - 0.3  # test hook: just along from the landing, where the test Max paddles
+	var spot: Vector3 = Vector3(cos(around), 0.0, sin(around)) * (island_radius + 7.5)
+	if _arg("--wade"):
+		spot = Vector3(10.0, 0.0, island_radius + 7.5)
+	var parts: Array = []
+	var stone: Color = Color(0.45, 0.45, 0.5)
+	parts.append([U.rock_mesh(2.0, 0.25), stone, U.xf(Vector3(0, -0.5, 0), Vector3.ZERO, Vector3(0.75, 0.42, 0.75))])
+	var shell: Color = Color(0.98, 0.8, 0.86)
+	parts.append([U.ball(1.0, 12), shell, U.xf(Vector3(0, -0.08, 0), Vector3.ZERO, Vector3(0.34, 0.09, 0.3))])
+	parts.append([U.ball(1.0, 12), shell.darkened(0.08), U.xf(Vector3(0, 0.1, -0.2), Vector3(-58, 0, 0), Vector3(0.34, 0.07, 0.3))])
+	for rib in range(5):
+		parts.append([U.cyl_low(0.012, 0.02, 0.5, 4), shell.darkened(0.22), U.xf(Vector3(0, 0.13, -0.24), Vector3(-58, 0, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, (float(rib) - 2.0) * 22.0)) * U.xf(Vector3(0, 0.02, 0.1), Vector3(90, 0, 0))])
+	parts.append([U.ball(0.11, 12), Color(1.0, 0.97, 0.92), U.xf(Vector3(0, 0.07, 0.02)), 0.9])
+	pearl = U.baked(island, U.merge(parts), spot)
+	pearl.add_to_group("shard")  # shows on the round map
+	var gleam: OmniLight3D = OmniLight3D.new()
+	gleam.light_color = Color(1.0, 0.9, 0.95)
+	gleam.light_energy = 0.8
+	gleam.omni_range = 3.0
+	gleam.position = Vector3(0, 0.5, 0)
+	pearl.add_child(gleam)
+	pearl_twinkle = 0.0
+	print("PEARL clam at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
+	if _arg("--wade"):
+		test_view("pearl", spot + Vector3(-1.6, 1.3, -2.6), spot + Vector3(0, -0.05, 0), 1.5)
+
+
+func _update_pearl() -> void:
+	if pearl == null or not is_instance_valid(pearl):
+		return
+	pearl_twinkle -= get_process_delta_time()
+	if pearl_twinkle <= 0.0:
+		pearl_twinkle = 1.6
+		U.sparkle(self, pearl.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.95, 1.0))
+	var here: Vector3 = pearl.global_position
+	var gap: float = Vector2(here.x - player.global_position.x, here.z - player.global_position.z).length()
+	if gap < 14.0 and gap > 3.0 and not pearl.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
+		pearl.set_meta("seen", true)
+		hud.message("Something gleams out in the shallows. Wade out and see!", 4.0)
+	if gap > 1.5:
+		return
+	pearl.remove_from_group("shard")
+	pearl.queue_free()
+	pearl = null
+	deeds["pearl_" + island_id] = day_number
+	deeds["pearls"] = int(deeds.get("pearls", 0)) + 1
+	gold += 20
+	float_text(here + Vector3(0, 1.2, 0), "+20")
+	U.sparkle(self, here + Vector3(0, 0.5, 0), Color(1.0, 0.95, 0.9))
+	sfx.play("chime", 0.05)
+	hud.message_hold("A pearl! +20 gold. The clams grow a new one somewhere else every day.", 4.5, 3.0)
+	print("PEARL found on ", island_id, ", pearls ", deeds["pearls"], " gold ", gold)
+
+
 func _place_eggs() -> void:
 	eggs = []
 	eggs_got = 0

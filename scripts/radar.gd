@@ -18,7 +18,7 @@ func _draw() -> void:
 		return
 	var c: Vector2 = size * 0.5
 	var rad: float = size.x * 0.5 - 3.0
-	var k: float = rad / (float(main.island_radius) + 6.0)
+	var k: float = rad / (float(main.island_radius) + 13.0)  # room round the island for the shallows Max can wade in
 	draw_circle(c, rad, Color(0.08, 0.3, 0.5, 0.6))
 	draw_circle(c, float(main.island_radius) * k, Color(0.86, 0.78, 0.52, 0.8))
 	draw_arc(c, rad, 0.0, TAU, 48, Color(0.95, 0.8, 0.3), 2.0)
