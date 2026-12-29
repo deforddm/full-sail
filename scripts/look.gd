@@ -192,7 +192,7 @@ void fragment() {
 	vec3 gbase = grass * grass_gain;
 	// Broad light and dark meadow patches
 	float big = fbm(p * 0.06);
-	vec3 gcol = mix(gbase * 0.6, gbase * 1.12, smoothstep(0.3, 0.7, big));
+	vec3 gcol = mix(gbase * 0.52, gbase * 1.18, smoothstep(0.3, 0.7, big));
 	// Sunny yellow-green clover patches
 	float clover = smoothstep(0.56, 0.7, fbm(p * 0.17 + 31.0));
 	gcol = mix(gcol, gbase * vec3(1.32, 1.2, 0.62), clover * 0.55);
@@ -212,7 +212,17 @@ void fragment() {
 	// Under the shallow water, wobbling lines of light dance on the sand
 	float caus = vnoise(p * 0.9 + vec2(TIME * 0.35, TIME * 0.2)) * vnoise(p * 1.3 - vec2(TIME * 0.3, -TIME * 0.25));
 	scol += vec3(0.2, 0.26, 0.2) * (1.0 - abs(smoothstep(0.18, 0.34, caus) * 2.0 - 1.0)) * wet;
+	// Patches of bare earth in the meadow
+	vec3 soil = mix(sand, grass, 0.22) * 0.6 * mix(0.84, 1.1, vnoise(p * 5.0));
+	float bare = smoothstep(0.6, 0.74, fbm(p * 0.1 + 70.0));
+	gcol = mix(gcol, soil, bare * 0.55);
 	vec3 col = mix(scol, gcol, g);
+	// A trodden path winds from the landing to the middle of the island (island.gd on_path has the same wiggle)
+	float taper = 1.0 - smoothstep(isle_radius - 22.0, isle_radius - 6.0, p.y);
+	float pcx = (sin(p.y * 0.11) * 4.5 + sin(p.y * 0.045 + 1.3) * 3.0) * taper;
+	float pd = abs(p.x - pcx) + (vnoise(p * 0.8) - 0.5) * 0.9;
+	float trail = (1.0 - smoothstep(0.8, 1.5, pd)) * smoothstep(-8.0, -4.5, p.y) * (1.0 - smoothstep(isle_radius - 1.0, isle_radius + 2.0, p.y));
+	col = mix(col, soil * 1.15, trail * 0.8);
 	// A darker band of soil and dry grass where meadow meets sand
 	float band = smoothstep(0.0, 0.5, g) * (1.0 - smoothstep(0.5, 1.0, g));
 	col = mix(col, mix(scol, gcol, 0.5) * 0.7, band * 0.75);

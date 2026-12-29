@@ -753,6 +753,16 @@ func _scatter_scenery() -> void:
 		print("ISLAND fossils that glow at night, parts ", fossils.size())
 
 
+# The trodden path that winds from the landing to the middle of the island (drawn by the ground shader;
+# the same wiggle is written there, so keep the two in step).
+func on_path(pos: Vector3, pad: float) -> bool:
+	if pos.z < -7.0 or pos.z > radius:
+		return false
+	var taper: float = 1.0 - smoothstep(radius - 22.0, radius - 6.0, pos.z)
+	var cx: float = (sin(pos.z * 0.11) * 4.5 + sin(pos.z * 0.045 + 1.3) * 3.0) * taper
+	return absf(pos.x - cx) < pad
+
+
 # Pebbles on the beach and grass tufts on the green, for a lived-in island.
 func _scatter_grass() -> void:
 	var grng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -767,8 +777,11 @@ func _scatter_grass() -> void:
 		var c: Vector3 = Vector3(cos(angle) * dist, 0.0, sin(angle) * dist - 4.0)
 		if not _plain_ground(c):
 			continue
+		var trodden: bool = on_path(c, 1.5)
 		for b in range(grng.randi_range(2, 5)):
-			spots.append(c + Vector3(grng.randf_range(-0.5, 0.5), 0.0, grng.randf_range(-0.5, 0.5)))
+			var tuft_at: Vector3 = c + Vector3(grng.randf_range(-0.5, 0.5), 0.0, grng.randf_range(-0.5, 0.5))
+			if not trodden:
+				spots.append(tuft_at)
 	var tuft_col: Color = Color(grass_col.r * 0.8, grass_col.g * 0.8, grass_col.b * 0.8).lerp(def["leaf"], 0.2)
 	if snowy:
 		tuft_col = Color(0.55, 0.68, 0.6)

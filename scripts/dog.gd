@@ -41,6 +41,7 @@ var extras: Node3D = null
 
 # Deckhands reuse this script: they follow Max in rows and take the same orders.
 var is_helper: bool = false
+static var ring_said: bool = false
 var helper_index: int = 0
 const TALENTS: Array = ["Swift (teal coat): lands blows faster", "Tough (purple): takes five knocks before resting", "Strong (green): carries treasure faster",
 	"Lucky (yellow): shakes coins loose in a fight", "Brave (red): hits bosses twice as hard", "Swift (blue): lands blows faster"]
@@ -593,8 +594,24 @@ func _do_fight(delta: float) -> void:
 		target = null
 		state = "follow"
 		return
-	var d: float = _go(target.global_position, RUN_SPEED, 1.4, delta)
-	if d <= 1.8 and attack_timer <= 0.0:
+	var d: float = 0.0
+	if is_helper:
+		# each deckhand takes a place of their own round the creature, so they do not all stand in one spot
+		var place: float = float(helper_index) * 1.047 + 0.5
+		var flat: Vector3 = target.global_position - global_position
+		flat.y = 0.0
+		d = flat.length()
+		var spot: Vector3 = target.global_position + Vector3(cos(place), 0.0, sin(place)) * 1.35
+		if d > 1.9 or Vector2(spot.x - global_position.x, spot.z - global_position.z).length() > 0.9:
+			_go(spot, RUN_SPEED, 0.3, delta)
+		else:
+			_go(target.global_position, 0.0, 0.3, delta)  # in place: just face the creature
+		if not ring_said:
+			ring_said = true
+			print("FIGHT deckhands take places round the creature")
+	else:
+		d = _go(target.global_position, RUN_SPEED, 1.4, delta)
+	if d <= (2.1 if is_helper else 1.8) and attack_timer <= 0.0:
 		attack_timer = 0.7
 		var blow: int = 1
 		if is_helper:
