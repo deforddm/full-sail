@@ -304,7 +304,7 @@ static func islands() -> Array:
 			"creatures": [
 				["ember", Vector3(-8, 0, 33)], ["ember", Vector3(30, 0, 21)], ["thorn", Vector3(-34, 0, 9)],
 				["ember", Vector3(36, 0, -1)], ["storm", Vector3(-20, 0, -19)], ["ember", Vector3(32, 0, -31)],
-				["thorn", Vector3(-36, 0, -27)], ["ember", Vector3(-4, 0, 6)], ["drake", Vector3(2, 0, -46)],
+				["thorn", Vector3(-36, 0, -27)], ["ember", Vector3(20, 0, -8)], ["drake", Vector3(2, 0, -46)],
 			],
 			"signs": [[Vector3(6, 0, 44), "DRAGONSPINE ISLE\nThe Lava Drake sleeps on\na dragon's hoard.\nKeep out of the lava.\nBring 6 deckhands for the chest."]],
 			"stone_rings": [Vector3(38, 0, -4)],

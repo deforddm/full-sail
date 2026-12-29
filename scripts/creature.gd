@@ -161,7 +161,7 @@ func _ready() -> void:
 		model.scale = Vector3(0.6, 0.6, 0.6)
 	elif kind == "gummy":
 		# The Gummy King of Lollipop Lagoon: a huge wobbly jelly bear with a crown
-		hp = 90
+		hp = 112
 		speed = 5.5
 		damage = 2
 		hit_range = 3.0
