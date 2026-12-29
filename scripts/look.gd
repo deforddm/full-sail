@@ -1033,7 +1033,10 @@ static func rainbow(radius: float) -> MeshInstance3D:
 			var a1: float = PI * float(i + 1) / 48.0
 			var q: Array = [Vector3(cos(a0) * r0, sin(a0) * r0, 0), Vector3(cos(a0) * r1, sin(a0) * r1, 0), Vector3(cos(a1) * r1, sin(a1) * r1, 0), Vector3(cos(a1) * r0, sin(a1) * r0, 0)]
 			for v in [q[0], q[1], q[2], q[0], q[2], q[3]]:
-				st.set_color(bands[b])
+				# the feet of the bow melt away instead of stopping in a hard edge
+				var band: Color = bands[b]
+				band.a = smoothstep(0.0, 0.16, v.y / arc_r)
+				st.set_color(band)
 				st.add_vertex(v)
 	var bow: MeshInstance3D = MeshInstance3D.new()
 	bow.mesh = st.commit()
