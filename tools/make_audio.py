@@ -226,6 +226,16 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
                     tr.add(at + k * beat + j * 0.01, pluck(n, 0.45, 0.6), 0.13)
             for k in range(beats):
                 tr.add(at + k * beat, block(1500 if k == 0 else 1250), 0.06)
+        elif style == "spooky":
+            # a tiptoe waltz: one low note, then two soft plucks, a ticking woodblock and a far-off shiver
+            tr.add(at, bass(low + 12, beat * 0.7), 0.42)
+            for k in range(1, beats):
+                for j, n in enumerate(triad):
+                    tr.add(at + k * beat + j * 0.008, pluck(n, 0.22, 0.5), 0.12)
+            tr.add(at + 2 * beat, block(700), 0.07)
+            if b % 4 == 3 and not last:
+                tr.add(at, pad(triad[0] - 12, bar), 0.28)
+                tr.add(at + 2.5 * beat, shaker(1.2), 0.1)
         elif style == "dino":
             # stomping drums, a walking bass and a hollow marimba, like big feet on old ground
             for k in range(beats):
@@ -268,6 +278,9 @@ def song(bpm, bars, beats, chords, melody, root, scale, style):
                 tr.add(when, pluck(n + 12, length * beat + 0.25, 0.45), 0.42)
                 tr.add(when, block(440.0 * 2.0 ** ((n + 12 - 69) / 12.0)), 0.16)
                 tr.add(when, flute(n, length * beat * 0.9), 0.22)
+            elif style == "spooky":
+                tr.add(when, bell(n + 12, length * beat + 0.7), 0.3)
+                tr.add(when, flute(n + 12, length * beat * 0.95, 1.6), 0.2)
             elif style == "toy":
                 tr.add(when, bell(n + 24, length * beat + 0.9), 0.3)
                 tr.add(when, pluck(n + 12, length * beat + 0.2, 1.0), 0.12)
@@ -776,6 +789,26 @@ def dunes():
     save("music_dino", finish(reverb(x, 0.25, 1.2), n + 1.5, 0.3, 1.5, 0.8), "64k")
 
 
+def hollow():
+    """Pumpkin Hollow: a friendly-spooky tiptoe waltz in A minor, three beats to the bar."""
+    h1 = [(0, 1, 0), (1, 1, 2), (2, 1, 4)]
+    h2 = [(0, 2, 5), (2, 1, 4)]
+    h3 = [(0, 1, 3), (1, 0.5, 2), (1.5, 0.5, 1), (2, 1, 2)]
+    h4 = [(0, 3, 0)]
+    h5 = [(0, 1, 4), (1, 1, 6), (2, 1, 7)]
+    h6 = [(0, 1, 8), (1, 1, 7), (2, 1, 5)]
+    h7 = [(0, 1, 6), (1, 0.5, 4), (1.5, 0.5, 3), (2, 1, 1)]
+    h8 = [(0, 2, 0), (2, 1, -1)]
+    k1 = [(0, 0.5, 7), (0.5, 0.5, 7), (1, 1, 9), (2, 1, 7)]
+    k2 = [(0, 1, 6), (1, 1, 4), (2, 1, 6)]
+    k3 = [(0, 1, 5), (1, 0.5, 4), (1.5, 0.5, 5), (2, 1, 3)]
+    k4 = [(0, 2, 4), (2, 0.5, 2), (2.5, 0.5, 3)]
+    chords = [0, 3, 4, 0, 0, 5, 3, 4, 0, 5, 3, 4, 0, 3, 4, 0, 0, 5, 3, 4, 0, 3, 4, 0]
+    tune = [h1, h2, h3, h4, h5, h6, h7, h8, k1, k2, k3, k4, h1, h2, h3, h4, h5, h6, h7, h8, k1, k2, h7, h4]
+    x, n = song(132, 24, 3, chords, tune, 57, MINOR, "spooky")
+    save("music_spooky", finish(reverb(x, 0.35, 1.8), n + 1.5, 0.3, 1.5, 0.8), "64k")
+
+
 def flier():
     """A pterosaur's call over Fossil Dunes: a raspy cry that rises and falls, then a short echo of it."""
     def screech(dur, top):
@@ -816,6 +849,8 @@ if __name__ == "__main__":
         dunes()
     if "flier" in what:
         flier()
+    if "hollow" in what:
+        hollow()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:

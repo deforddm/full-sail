@@ -751,8 +751,8 @@ static func bat(parent: Node) -> Node3D:
 		var pivot: Node3D = Node3D.new()
 		pivot.position = Vector3(0.12 * side, 0.04, 0.0)
 		bird.add_child(pivot)
-		U.mesh(pivot, U.box(Vector3(0.55, 0.03, 0.5)), skin, Vector3(0.3 * side, 0, 0.0), Vector3.ZERO, 0.25)
-		U.mesh(pivot, U.box(Vector3(0.45, 0.03, 0.36)), skin, Vector3(0.75 * side, 0, -0.03), Vector3.ZERO, 0.25)
+		U.mesh(pivot, U.box(Vector3(0.55, 0.03, 0.5)), skin, Vector3(0.3 * side, 0, 0.0), Vector3.ZERO, 0.12)
+		U.mesh(pivot, U.box(Vector3(0.45, 0.03, 0.36)), skin, Vector3(0.75 * side, 0, -0.03), Vector3.ZERO, 0.12)
 		# three points along the back edge make the wing look scalloped
 		for k in range(3):
 			U.mesh(pivot, U.cyl_low(0.0, 0.11, 0.22, 4), skin, Vector3((0.2 + 0.3 * float(k)) * side, 0, 0.3 - 0.05 * float(k)), Vector3(90, 0, 0)).scale = Vector3(1.0, 1.0, 0.2)
