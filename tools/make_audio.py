@@ -834,6 +834,18 @@ def cat():
     tone = np.sin(pp) + (0.25 + 0.5 * open_up) * np.sin(2 * pp) + 0.45 * open_up * np.sin(3 * pp) + 0.2 * open_up * np.sin(5 * pp)
     env = np.minimum(1.0, u * 9.0) * (1.0 - u) ** 0.6
     save("meow", one(tone * env, 0.55, 0.12))
+    # the Pumpkin King's cackle when his sprouts roll out: five falling "heh" barks, low and hollow, friendly-spooky
+    parts = []
+    for k in range(5):
+        d = 0.15
+        t = tline(d)
+        f0 = 250.0 - 22.0 * k
+        ff = f0 * (1.12 - 0.3 * t / d)
+        ph = 2 * np.pi * np.cumsum(ff) / SR
+        voice = np.sin(ph) + 0.6 * np.sin(2 * ph) + 0.35 * np.sin(3 * ph) + shape_noise(len(t), 600, 2400) * 0.2
+        parts.append(voice * np.sin(np.pi * t / d) ** 0.5 * (1.0 - 0.1 * k))
+        parts.append(np.zeros(int(0.07 * SR)))
+    save("cackle", one(lowpass(np.concatenate(parts), 2600), 0.6, 0.3))
     # a contented purr: a low rattle that swells and fades twice, like breathing in and out
     dur = 1.5
     tt = tline(dur)

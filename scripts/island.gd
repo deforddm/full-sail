@@ -422,7 +422,7 @@ func _process(_delta: float) -> void:
 			if gull_cries == 1:
 				print("ISLAND gull cry")
 	# and at night an owl hoots somewhere among the trees
-	if main.daylight < 0.3 and main.mode == "island" and ["cove", "jungle", "garden", "marsh", "frost"].has(main.island_id):
+	if main.daylight < 0.3 and main.mode == "island" and ["cove", "jungle", "garden", "marsh", "frost", "spooky"].has(main.island_id):
 		owl_hoot -= _delta
 		if owl_hoot <= 0.0:
 			owl_hoot = randf_range(22.0, 45.0)

@@ -852,7 +852,8 @@ func take_hit(amount: int, attacker = null) -> void:
 					print("GUMMY cubs out 2")
 				else:
 					main.hud.message_hold("Half way there! 3 snacks drop, and two Pumpkin Sprouts roll out of the King!", 5.0, 3.0)
-					print("PUMPKING sprouts out 2")
+					main.sfx.play("cackle")
+					print("PUMPKING sprouts out 2, cackle")
 	hp -= amount
 	model.scale = model.scale * 1.15
 	_hit_spark()
