@@ -271,6 +271,8 @@ void fragment() {
 		// cracks narrow to a point where a patch ends
 		// (and some stretches close up, so the cracks do not join into a net)
 		float wide = mix(0.2, 1.0, patchy) * smoothstep(0.3, 0.5, vnoise(p * 0.3 + 90.0));
+		keep *= step(0.06, wide);
+		wide = max(wide, 0.05);
 		col *= 1.0 - 0.6 * (1.0 - smoothstep(0.015 * wide, 0.16 * wide, seam)) * keep * patchy;
 		float glow = (1.0 - smoothstep(0.012 * wide, 0.032 * wide, seam)) * keep;
 		EMISSION = vec3(1.0, 0.15, 0.01) * glow * (1.0 + 0.3 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
