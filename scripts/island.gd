@@ -123,14 +123,20 @@ func _build_hazards() -> void:
 			cone.append([U.rock_mesh(float(k) * 1.7, 0.35), Color(0.13, 0.11, 0.12).lightened(0.05 * float(k % 3)), U.xf(Vector3(cos(a) * r, y, sin(a) * r), Vector3(0, float(k) * 50.0, 0), Vector3(big, big * 1.3, big))])
 		U.baked(self, U.merge(cone), center).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var smoke: CPUParticles3D = CPUParticles3D.new()
-		smoke.mesh = U.ball(1.0, 7)
+		var puff_quad: QuadMesh = QuadMesh.new()
+		puff_quad.size = Vector2(4.0, 4.0)
+		smoke.mesh = puff_quad
 		var smoke_mat: StandardMaterial3D = StandardMaterial3D.new()
-		smoke_mat.albedo_color = Color(0.3, 0.27, 0.28, 0.5)
+		smoke_mat.albedo_texture = Look.soft_dot()
+		smoke_mat.albedo_color = Color(0.2, 0.17, 0.17, 0.8)
+		smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		smoke_mat.billboard_keep_scale = true
+		smoke_mat.disable_fog = true
 		smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		smoke_mat.vertex_color_use_as_albedo = true
 		smoke.material_override = smoke_mat
-		smoke.amount = 14
+		smoke.amount = 34
 		smoke.lifetime = 9.0
 		smoke.preprocess = 9.0
 		smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -144,11 +150,11 @@ func _build_hazards() -> void:
 		smoke.scale_amount_max = 2.0
 		var grow: Curve = Curve.new()
 		grow.add_point(Vector2(0.0, 0.5))
-		grow.add_point(Vector2(1.0, 2.2))
+		grow.add_point(Vector2(1.0, 2.6))
 		smoke.scale_amount_curve = grow
 		var fade: Gradient = Gradient.new()
 		fade.set_color(0, Color(1, 1, 1, 0.0))
-		fade.add_point(0.15, Color(1, 1, 1, 1.0))
+		fade.add_point(0.12, Color(1, 1, 1, 1.0))
 		fade.set_color(2, Color(1, 1, 1, 0.0))
 		smoke.color_ramp = fade
 		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
