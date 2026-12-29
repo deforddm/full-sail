@@ -1112,7 +1112,7 @@ func _scallop(tone: Color, glow: float) -> ArrayMesh:
 		var lean: float = float(k) * 16.0  # close together: the ridges join into one fan with a scalloped edge
 		var out: Vector3 = Vector3(sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
 		var reach: float = 0.27 - 0.012 * absf(float(k))
-		parts.append([U.ball(1.0, 6), tone if k % 2 == 0 else pale, U.xf(out * reach * 0.82) * U.xf(Vector3.ZERO, Vector3(0, 0, -lean)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.075, reach, 0.06)), glow])
+		parts.append([U.ball(1.0, 10), tone if k % 2 == 0 else pale, U.xf(out * reach * 0.82) * U.xf(Vector3.ZERO, Vector3(0, 0, -lean)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.075, reach, 0.06)), glow])
 	var m: ArrayMesh = U.merge(parts)
 	_scallops[key] = m
 	return m
