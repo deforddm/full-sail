@@ -664,6 +664,16 @@ func _scatter_scenery() -> void:
 		reserved.append([pos2, 2.5])
 		placed += 1
 	var leaf: Color = def["leaf"]
+	# its own dice, so the new trimmings do not move anything that is placed after the bushes
+	var xrng: RandomNumberGenerator = RandomNumberGenerator.new()
+	xrng.seed = int(def["seed"]) + 900
+	var berry: Color = Color(0.9, 0.15, 0.2)
+	if def["id"] == "frost" or def["id"] == "sky":
+		berry = Color(0.3, 0.5, 1.0)
+	elif def["id"] == "spooky" or def["id"] == "ember" or def["id"] == "dragon":
+		berry = Color(1.0, 0.6, 0.1)
+	elif def["id"] == "candy" or def["id"] == "toy":
+		berry = Color(1.0, 0.95, 0.4)
 	for i in range(int(def["bushes"])):
 		var pos3: Vector3 = _random_spot(radius * 0.74) + Vector3(0, 0, -4.0)
 		if _is_free(pos3, 0.5):
@@ -674,7 +684,26 @@ func _scatter_scenery() -> void:
 				var off: Vector3 = Vector3(rng.randf_range(-0.45, 0.45), br * 0.55, rng.randf_range(-0.45, 0.45))
 				var tone: Color = leaf.lightened(0.16) if b % 2 == 0 else leaf.darkened(0.06)
 				decor.append([U.ball(br, 8), tone, U.xf(pos3 + off, Vector3.ZERO, Vector3(1.0, 0.78, 1.0))])
+				# a few leaf tips and berries break up the smooth lumps
+				for t in range(3):
+					var ta: float = xrng.randf_range(0.0, TAU)
+					var up: float = xrng.randf_range(0.25, 0.9)
+					var out: Vector3 = Vector3(cos(ta) * sqrt(1.0 - up * up), up * 0.78, sin(ta) * sqrt(1.0 - up * up))
+					if t == 0 and b < 2 and berry.a > 0.0:
+						decor.append([U.ball(0.075, 5), berry, U.xf(pos3 + off + out * br * 1.02)])
+					else:
+						decor.append([U.ball(1.0, 5), tone.lightened(0.12), U.xf(pos3 + off + out * br * 0.95, Vector3(xrng.randf_range(-40.0, 40.0), xrng.randf_range(0.0, 360.0), xrng.randf_range(-40.0, 40.0)), Vector3(0.16 * br, 0.05 * br, 0.34 * br))])
 	_scatter_decor()
+	if def["id"] == "jungle":
+		var more: int = 0
+		for i in range(60):
+			var ba: float = xrng.randf_range(0.0, TAU)
+			var bd: float = sqrt(xrng.randf()) * radius * 0.74
+			var bp: Vector3 = Vector3(cos(ba) * bd, 0.0, sin(ba) * bd - 4.0)
+			if _is_free(bp, 0.9):
+				_broadleaf(bp, xrng.randf_range(1.2, 2.3), xrng.randf())
+				more += 1
+		print("ISLAND jungle broad-leaf plants ", more)
 	_scatter_ferns()
 	_scatter_grass()
 	_build_far()
@@ -880,8 +909,10 @@ func _scatter_decor() -> void:
 				_lollipop(pos, size * 1.5, Color.from_hsv(floorf(pick * 10.0) / 6.0, 0.7, 1.0))
 			else:
 				_candy_cane(pos, size * 1.6)
-		elif id == "jungle" and pick < 0.3:
+		elif id == "jungle" and pick < 0.2:
 			_mushroom(pos, size, Color(0.9, 0.25, 0.2), 0.0)
+		elif id == "jungle" and pick < 0.78:
+			_broadleaf(pos, size * 1.5, pick)
 		else:
 			# Orange through blue only: pink is kept for the shells
 			_flower(pos, size, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
@@ -1022,6 +1053,27 @@ func _candy_cane(pos: Vector3, size: float) -> void:
 		var t: float = PI * float(k) / 8.0
 		var bead: Vector3 = pos + Vector3((0.2 - 0.2 * cos(t)) * size, (1.0 + 0.2 * sin(t)) * size, 0)
 		decor.append([U.ball(0.088 * size, 8), white if (k / 2) % 2 == 0 else red, U.xf(bead)])
+
+
+# Tangle Jungle: a big plant of broad arching leaves, some with a red flower spike in the middle.
+func _broadleaf(pos: Vector3, size: float, pick: float) -> void:
+	var green: Color = Color(0.1, 0.5, 0.2).lerp(Color(0.25, 0.68, 0.22), fmod(pick * 7.0, 1.0))
+	var leaves: int = 6 + int(pick * 40.0) % 3
+	for k in range(leaves):
+		var yaw: float = 360.0 * float(k) / float(leaves) + pick * 300.0
+		var inner: bool = k % 2 == 0
+		var long: float = (1.25 if inner else 0.95) * size
+		var lift: float = -62.0 if inner else -30.0
+		var base: Transform3D = U.xf(pos + Vector3(0, 0.06, 0), Vector3(0, yaw, 0)) * U.xf(Vector3.ZERO, Vector3(lift, 0, 0)) * U.xf(Vector3(0, 0, long * 0.5))
+		decor.append([U.ball(1.0, 8), green if inner else green.darkened(0.14), base * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.3 * size, 0.035 * size, long * 0.5))])
+		decor.append([U.ball(1.0, 5), green.lightened(0.3), base * U.xf(Vector3(0, 0.02 * size, 0), Vector3.ZERO, Vector3(0.035 * size, 0.035 * size, long * 0.47))])
+		# the tip droops
+		decor.append([U.ball(1.0, 6), green.darkened(0.05), base * U.xf(Vector3(0, 0, long * 0.42), Vector3(38, 0, 0)) * U.xf(Vector3(0, 0, long * 0.2), Vector3.ZERO, Vector3(0.2 * size, 0.03 * size, long * 0.26))])
+	if pick > 0.55:
+		decor.append([U.cyl_low(0.03 * size, 0.04 * size, 1.0 * size, 5), green.darkened(0.2), U.xf(pos + Vector3(0, 0.5 * size, 0))])
+		for k in range(4):
+			var side: float = 1.0 if k % 2 == 0 else -1.0
+			decor.append([U.cyl_low(0.0, 0.09 * size, 0.3 * size, 4), Color(0.95, 0.2, 0.12) if k < 2 else Color(1.0, 0.6, 0.1), U.xf(pos + Vector3(0.09 * size * side, (0.62 + 0.13 * float(k)) * size, 0), Vector3(0, pick * 200.0, -60.0 * side)), 0.25])
 
 
 func _flower(pos: Vector3, size: float, petal: Color) -> void:

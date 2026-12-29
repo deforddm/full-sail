@@ -323,7 +323,7 @@ static func ship(parent: Node, rig: int = 1) -> Node3D:
 	# hull, gold stripe and deck edge all run to one tip at deck height
 	mesh(root, prow_mesh(4.6, 1.2, 2.5, 1.25, 0.8), wood, Vector3(-7.0, 0.4, 0))
 	mesh(root, prow_mesh(4.66, 0.1, 2.52, 0.42), gold, Vector3(-7.0, 1.2, 0))
-	mesh(root, prow_mesh(4.72, 0.15, 2.6, 0.0), dark_wood, Vector3(-7.0, 1.7, 0))
+	mesh(root, prow_mesh(4.64, 0.15, 2.6, -0.06), dark_wood, Vector3(-7.0, 1.7, 0))
 	if rig >= 2:
 		_extra_mast(root, -4.5, 8.6, 5.0, 4.3, dark_wood)
 	if rig >= 3:
