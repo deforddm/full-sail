@@ -595,14 +595,19 @@ func _do_fight(delta: float) -> void:
 		state = "follow"
 		return
 	var d: float = 0.0
+	var fight_reach: float = 1.8
 	if is_helper:
 		# each deckhand takes a place of their own round the creature, so they do not all stand in one spot
 		var place: float = float(helper_index) * 1.047 + 0.5
 		var flat: Vector3 = target.global_position - global_position
 		flat.y = 0.0
 		d = flat.length()
-		var spot: Vector3 = target.global_position + Vector3(cos(place), 0.0, sin(place)) * 1.35
-		if d > 1.9 or Vector2(spot.x - global_position.x, spot.z - global_position.z).length() > 0.9:
+		var ring: float = 1.35
+		if target.get("big") != null and float(target.get("big")) > 1.5:
+			ring = 0.3 + 0.95 * float(target.get("big"))  # wide creatures: stand outside the body
+		var spot: Vector3 = target.global_position + Vector3(cos(place), 0.0, sin(place)) * ring
+		fight_reach = ring + 0.9
+		if d > ring + 0.55 or Vector2(spot.x - global_position.x, spot.z - global_position.z).length() > 0.9:
 			_go(spot, RUN_SPEED, 0.3, delta)
 		else:
 			_go(target.global_position, 0.0, 0.3, delta)  # in place: just face the creature
@@ -611,7 +616,7 @@ func _do_fight(delta: float) -> void:
 			print("FIGHT deckhands take places round the creature")
 	else:
 		d = _go(target.global_position, RUN_SPEED, 1.4, delta)
-	if d <= (2.1 if is_helper else 1.8) and attack_timer <= 0.0:
+	if d <= fight_reach and attack_timer <= 0.0:
 		attack_timer = 0.7
 		var blow: int = 1
 		if is_helper:
