@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "43.5"
+const VERSION = "43.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3764,8 +3764,9 @@ func _apply_sail() -> void:
 		# One emblem on each half of the sail, clear of the mast
 		var emblem_mesh: ArrayMesh = U.merge(parts)
 		for half in [-1.0, 1.0]:
-			var mark: MeshInstance3D = U.baked(node, emblem_mesh, Vector3(1.95 * half, 0.1, U.sail_belly(7.0, 5.5, 0.6, 1.95 * half, 0.1)))
-			mark.scale = Vector3(0.74, 0.74, 1.8)
+			var mark: MeshInstance3D = U.baked(node, emblem_mesh, Vector3(1.95 * half, 0.1, U.sail_belly(7.0, 5.8, 0.8, 1.95 * half, 0.1)))
+			mark.scale = Vector3(0.74, 0.74, 1.15)
+			mark.rotation.y = -atan(0.8 * PI / 7.0 * sin(1.95 / 7.0 * PI)) * half  # lie along the curve of the cloth
 			mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

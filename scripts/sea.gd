@@ -56,6 +56,8 @@ var crate_wait: float = 0.0
 var gates: Array = []  # race gates, in order; gate 0 is the start
 var race_next: int = -1  # next gate to sail through, or -1 when no race is on
 var race_time: float = 0.0
+var ship_shot: int = 0
+var ship_shot_time: float = 0.0
 const RACE_LIMIT = 100.0
 const WALL = 560.0  # how far the home sea reaches; the Storm Wall stands just outside
 const FAR_EDGE = 1000.0  # the outer edge of the Far Sea
@@ -775,6 +777,18 @@ func _build_island_model(def: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if main._arg("--shipshot") and visible and main.mode == "sea":
+		# test hook: pictures of the ship from the front quarter and from behind, from further out
+		ship_shot_time += delta
+		if ship_shot == 0 and ship_shot_time > 4.0:
+			ship_shot = 1
+			main.test_view("ship_front", boat.global_position + boat.global_basis * Vector3(15, 9, -24), boat.global_position + Vector3(0, 8, 0), 0.0)
+		elif ship_shot == 1 and ship_shot_time > 7.0:
+			ship_shot = 2
+			main.test_view("ship_back", boat.global_position + boat.global_basis * Vector3(-12, 10, 24), boat.global_position + Vector3(0, 8, 0), 0.0)
+		elif ship_shot == 2 and ship_shot_time > 10.0:
+			ship_shot = 3
+			main.test_view("ship_side", boat.global_position + boat.global_basis * Vector3(26, 7, -3), boat.global_position + Vector3(0, 8, 0), 0.0)
 	bob += delta
 	if lighthouse_beam != null:
 		lighthouse_beam.visible = main.daylight < 0.5

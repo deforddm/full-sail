@@ -246,7 +246,7 @@ static func sail_mesh(w: float, h: float, depth: float) -> ArrayMesh:
 		for i in range(nx + 1):
 			var u: float = float(i) / float(nx) - 0.5
 			var across: float = cos(u * PI)
-			var foot: float = 0.07 * h * across * (1.0 - v)  # the bottom edge arcs up in the middle
+			var foot: float = 0.04 * h * across * (1.0 - v)  # the bottom edge arcs up in the middle
 			var y: float = -h * 0.5 + foot + (h - foot) * v
 			var z: float = -depth * across * sin(clampf(0.12 + v * 0.88, 0.0, 1.0) * PI * 0.92)
 			row.append(Vector3(u * w, y, z))
@@ -258,7 +258,7 @@ static func sail_mesh(w: float, h: float, depth: float) -> ArrayMesh:
 				var b: Vector3 = pts[j][i + 1]
 				var c: Vector3 = pts[j + 1][i + 1]
 				var d: Vector3 = pts[j + 1][i]
-				var off: Vector3 = Vector3(0, 0, 0.02 * face)
+				var off: Vector3 = Vector3.ZERO
 				var quad: Array = [a, b, c, a, c, d] if face > 0.0 else [a, c, b, a, d, c]
 				for q in quad:
 					st.add_vertex(q + off)
@@ -289,7 +289,7 @@ static func ship(parent: Node) -> Node3D:
 	mesh(root, sphere(0.3), gold, Vector3(-11.1, 2.5, 0))
 	# Plank seams along the hull
 	for seam_y in [-0.35, 0.15, 0.65]:
-		mesh(root, box(Vector3(14.03, 0.05, 5.03)), dark_wood, Vector3(0, seam_y, 0))
+		mesh(root, box(Vector3(13.9, 0.05, 5.03)), dark_wood, Vector3(0, seam_y, 0))
 	# A gold stripe all the way round
 	mesh(root, box(Vector3(14.25, 0.2, 5.3)), gold, Vector3(0, 1.2, 0))
 	# The captain's cabin at the stern, with lit windows
@@ -321,9 +321,9 @@ static func ship(parent: Node) -> Node3D:
 	var rope: Color = Color(0.75, 0.68, 0.5)
 	mesh(root, cyl_low(0.035, 0.035, 15.6, 5), rope, Vector3(-5.5, 9.0, 0), Vector3(0, 0, -45))
 	mesh(root, cyl_low(0.035, 0.035, 12.9, 5), rope, Vector3(3.75, 9.25, 0), Vector3(0, 0, 35.5))
-	var sail: MeshInstance3D = mesh(root, sail_mesh(7.0, 5.5, 0.6), Color(0.97, 0.95, 0.88), Vector3(-0.4, 8.4, 0), Vector3(0, 90, 0))
+	var sail: MeshInstance3D = mesh(root, sail_mesh(7.0, 5.8, 0.8), Color(0.97, 0.95, 0.88), Vector3(-0.4, 8.4, 0), Vector3(0, 90, 0))
 	sail.add_to_group("sail")
-	var top_sail: MeshInstance3D = mesh(root, sail_mesh(4.4, 1.9, 0.3), Color(0.97, 0.95, 0.88), Vector3(-0.35, 13.6, 0), Vector3(0, 90, 0))
+	var top_sail: MeshInstance3D = mesh(root, sail_mesh(4.4, 1.9, 0.45), Color(0.97, 0.95, 0.88), Vector3(-0.35, 13.6, 0), Vector3(0, 90, 0))
 	top_sail.add_to_group("sail")
 	mesh(root, box(Vector3(1.7, 1.0, 0.08)), Color(0.85, 0.1, 0.1), Vector3(0.95, 14.9, 0))
 	mesh(root, cyl_low(0.06, 0.06, 1.4, 6), dark_wood, Vector3(0, 15.0, 0))
