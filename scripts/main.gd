@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.9"
+const VERSION = "40.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1448,8 +1448,8 @@ func _place_critters() -> void:
 			parts.append([U.ball(1.0, 10), coat, U.xf(Vector3(0, 0.2, 0.05), Vector3.ZERO, Vector3(0.15, 0.2, 0.19))])
 			parts.append([U.ball(1.0, 10), coat, U.xf(Vector3(0, 0.47, -0.08), Vector3.ZERO, Vector3(0.15, 0.13, 0.14))])
 			parts.append([U.ball(0.018, 5), Color(1.0, 0.6, 0.7), U.xf(Vector3(0, 0.45, -0.22))])
-			parts.append([U.cyl_low(0.02, 0.035, 0.36, 5), coat, U.xf(Vector3(0.05, 0.36, 0.26), Vector3(-18, 0, 0))])
-			parts.append([U.ball(0.035, 6), socks, U.xf(Vector3(0.05, 0.55, 0.2))])
+			parts.append([U.cyl_low(0.022, 0.04, 0.42, 5), coat, U.xf(Vector3(0.04, 0.33, 0.2), Vector3(12, 0, 0))])
+			parts.append([U.ball(0.035, 6), socks, U.xf(Vector3(0.04, 0.545, 0.245))])
 			for side in [-1.0, 1.0]:
 				parts.append([U.cyl_low(0.0, 0.055, 0.12, 4), coat, U.xf(Vector3(0.09 * side, 0.61, -0.07))])
 				parts.append([U.ball(0.042, 8), Color(1.0, 0.88, 0.25), U.xf(Vector3(0.06 * side, 0.49, -0.195)), 0.7])
