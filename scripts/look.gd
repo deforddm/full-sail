@@ -734,6 +734,34 @@ static func gull(parent: Node) -> Node3D:
 
 # A pterosaur for Fossil Dunes: a leathery flier with a long beak and a head crest. Same shape of
 # node as the gull (wings in meta "wings"), so the island flies it the same way.
+# A bat for Pumpkin Hollow: round dark body, big ears, scalloped wings. Same shape of node as the gull.
+static func bat(parent: Node) -> Node3D:
+	var bird: Node3D = Node3D.new()
+	parent.add_child(bird)
+	var fur: Color = Color(0.2, 0.15, 0.28)
+	var skin: Color = Color(0.36, 0.24, 0.45)
+	var body: MeshInstance3D = U.mesh(bird, U.ball(0.2, 8), fur, Vector3.ZERO)
+	body.scale = Vector3(0.9, 0.85, 1.3)
+	U.mesh(bird, U.ball(0.14, 8), fur, Vector3(0, 0.06, -0.26))
+	for side in [-1.0, 1.0]:
+		U.mesh(bird, U.cyl_low(0.0, 0.06, 0.18, 4), fur, Vector3(0.08 * side, 0.22, -0.26), Vector3(0, 0, -14.0 * side))
+		U.mesh(bird, U.ball(0.03, 6), Color(1.0, 0.85, 0.3), Vector3(0.06 * side, 0.08, -0.38), Vector3.ZERO, 1.0)
+	var wings: Array = []
+	for side in [-1.0, 1.0]:
+		var pivot: Node3D = Node3D.new()
+		pivot.position = Vector3(0.12 * side, 0.04, 0.0)
+		bird.add_child(pivot)
+		U.mesh(pivot, U.box(Vector3(0.55, 0.03, 0.5)), skin, Vector3(0.3 * side, 0, 0.0))
+		U.mesh(pivot, U.box(Vector3(0.45, 0.03, 0.36)), skin, Vector3(0.75 * side, 0, -0.03))
+		# three points along the back edge make the wing look scalloped
+		for k in range(3):
+			U.mesh(pivot, U.cyl_low(0.0, 0.11, 0.22, 4), skin, Vector3((0.2 + 0.3 * float(k)) * side, 0, 0.3 - 0.05 * float(k)), Vector3(90, 0, 0)).scale = Vector3(1.0, 1.0, 0.2)
+		U.mesh(pivot, U.box(Vector3(1.0, 0.04, 0.06)), fur, Vector3(0.5 * side, 0.01, -0.22))
+		wings.append(pivot)
+	bird.set_meta("wings", wings)
+	return bird
+
+
 static func ptero(parent: Node) -> Node3D:
 	var bird: Node3D = Node3D.new()
 	parent.add_child(bird)

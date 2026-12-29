@@ -402,17 +402,20 @@ func _process(_delta: float) -> void:
 	# A few gulls wheel high over the island by day
 	if not sky_birds_made:
 		sky_birds_made = true
-		for g in range(4):
-			var bird: Node3D = Look.ptero(self) if main.island_id == "dino" else Look.gull(self)
-			bird.scale = Vector3(4.4, 4.4, 4.4) if main.island_id == "dino" else Vector3(2.4, 2.4, 2.4)
+		var batty: bool = main.island_id == "spooky"
+		for g in range(6 if batty else 4):
+			var bird: Node3D = Look.bat(self) if batty else (Look.ptero(self) if main.island_id == "dino" else Look.gull(self))
+			bird.scale = Vector3(4.4, 4.4, 4.4) if main.island_id == "dino" else (Vector3(1.9, 1.9, 1.9) if batty else Vector3(2.4, 2.4, 2.4))
 			sky_birds.append(bird)
-		print("ISLAND gulls ", sky_birds.size(), " pterosaurs ", main.island_id == "dino")
+		print("ISLAND gulls ", sky_birds.size(), " pterosaurs ", main.island_id == "dino", " bats ", batty)
 	# now and then one of them calls
-	if main.daylight > 0.5 and main.mode == "island":
+	if (main.daylight > 0.5 or main.island_id == "spooky") and main.mode == "island":
 		gull_cry -= _delta
 		if gull_cry <= 0.0:
 			gull_cry = randf_range(18.0, 40.0)
-			main.sfx.play("screech" if main.island_id == "dino" else "gull", 0.05)
+			main.sfx.play("screech" if main.island_id == "dino" else ("squeak" if main.island_id == "spooky" else "gull"), 0.05)
+			if main.island_id == "spooky" and gull_cries == 0:
+				print("ISLAND bat squeak")
 			if main.island_id == "dino" and gull_cries == 0:
 				print("ISLAND pterosaur screech")
 			gull_cries += 1
@@ -431,11 +434,16 @@ func _process(_delta: float) -> void:
 		ptero_wait += _delta
 	for g in range(sky_birds.size()):
 		var gull: Node3D = sky_birds[g]
-		gull.visible = main.daylight > 0.5
+		var batty: bool = main.island_id == "spooky"
+		gull.visible = main.daylight > 0.5 or batty  # bats fly by day and by night
 		if not gull.visible:
 			continue
 		var turn: float = now * (0.22 + float(g) * 0.03) + float(g) * 1.7
 		var wide: float = radius * (0.95 + float(g) * 0.14)
+		if batty:
+			# bats flit low over the pumpkins in wobbly loops
+			turn = now * (0.5 + float(g) * 0.07) * (1.0 if g % 2 == 0 else -1.0) + float(g) * 1.1
+			wide = radius * (0.25 + float(g) * 0.1) + sin(now * 1.7 + float(g) * 2.0) * 3.0
 		if main.island_id == "dino":
 			# the pterosaurs wheel lower and right over the island, and once a day one drops Max a present
 			wide = radius * (0.4 + float(g) * 0.15)
@@ -451,7 +459,11 @@ func _process(_delta: float) -> void:
 				print("PTERO gift gold ", main.gold, " from flier ", g)
 		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
 		gull.rotation.y = -turn
-		var flap: float = sin(now * (2.6 if main.island_id == "dino" else 5.0) + float(g) * 1.3) * 0.5
+		if batty:
+			gull.position.y = 5.0 + float(g) * 0.9 + sin(now * 2.3 + float(g) * 1.9) * 1.2
+			if g % 2 == 1:
+				gull.rotation.y = -turn + PI  # the ones circling the other way face the other way
+		var flap: float = sin(now * (11.0 if batty else (2.6 if main.island_id == "dino" else 5.0)) + float(g) * 1.3) * (0.7 if batty else 0.5)
 		var wings: Array = gull.get_meta("wings")
 		wings[0].rotation.z = flap
 		wings[1].rotation.z = -flap

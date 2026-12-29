@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.5"
+const VERSION = "39.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -580,7 +580,7 @@ func _update_look(delta: float) -> void:
 	gull_time += delta
 	for i in range(gulls.size()):
 		var bird: Node3D = gulls[i]
-		bird.visible = daylight > 0.35 and rain_amount < 0.5 and not (mode == "island" and island_id == "dino")
+		bird.visible = daylight > 0.35 and rain_amount < 0.5 and not (mode == "island" and island_id in ["dino", "spooky"])
 		if not bird.visible:
 			continue
 		var f: float = float(i)
@@ -2732,7 +2732,7 @@ const NEWS: Array = [
 	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!",
 	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!",
 	"NEW on Starfall Atoll: five FALLEN STARS land in new places every day. Biscuit can sniff them out. Find all five for fireworks!",
-	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. Pumpkins, candles and grinning lanterns that glow at night!"]
+	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!"]
 
 
 func _show_news() -> void:
@@ -2836,7 +2836,8 @@ const HAZARDS: Dictionary = {
 	"shoals": ["deep rock pool", 5, "SWIMMER (blue coat)", "dives in and hauls the chest up"],
 	"thunder": ["crackling spark fence", 0, "SWIFT deckhand (teal coat)", "darts between the sparks"],
 	"marsh": ["sticky mud bog", 3, "LUCKY deckhand (yellow coat)", "finds the one dry path across the mud"],
-	"dino": ["cage of giant ribs", 2, "STRONG deckhand (green coat)", "bends the giant ribs apart"]}
+	"dino": ["cage of giant ribs", 2, "STRONG deckhand (green coat)", "bends the giant ribs apart"],
+	"spooky": ["giant spider web", 0, "SWIFT deckhand (teal coat)", "slips through the sticky web"]}
 var hazard: Node3D = null
 var hazard_hint: float = 0.0
 var hazard_hero = null
@@ -2960,6 +2961,23 @@ func _place_hazard() -> void:
 			parts.append([U.ball(0.13, 6), rib, U.xf(out * 1.9 + Vector3(0, 1.25, 0))])
 			parts.append([U.cyl_low(0.03, 0.1, 1.3, 6), rib, U.xf(out * 1.44 + Vector3(0, 1.7, 0), Vector3(0, -rad_to_deg(ga), 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, 45))])
 			parts.append([U.ball(0.2, 6), rib.darkened(0.12), U.xf(out * 1.9 + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))])
+	elif what == "giant spider web":
+		# a tent of web over the chest: eight strands up to a point, two rings round them, and a friendly spider on top
+		var silk: Color = Color(0.93, 0.93, 0.97)
+		for k in range(8):
+			var wa: float = float(k) * TAU / 8.0
+			var w_out: Vector3 = Vector3(cos(wa), 0, sin(wa))
+			parts.append([U.cyl_low(0.035, 0.035, 3.1, 5), silk, U.xf(w_out * 1.1 + Vector3(0, 1.1, 0), Vector3(0, -rad_to_deg(wa), 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, 45))])
+			parts.append([U.ball(0.09, 6), silk, U.xf(w_out * 2.2 + Vector3(0, 0.04, 0))])
+		parts.append([_ring(1.47, 1.54), silk, U.xf(Vector3(0, 0.7, 0))])
+		parts.append([_ring(0.77, 0.84), silk, U.xf(Vector3(0, 1.4, 0))])
+		var spider: Color = Color(0.16, 0.13, 0.2)
+		parts.append([U.ball(0.26, 8), spider, U.xf(Vector3(0, 2.35, 0))])
+		parts.append([U.ball(0.17, 8), spider, U.xf(Vector3(0, 2.42, -0.3))])
+		for eye_side in [-1.0, 1.0]:
+			parts.append([U.ball(0.05, 6), Color(1.0, 0.85, 0.3), U.xf(Vector3(0.07 * eye_side, 2.47, -0.45)), 1.0])
+			for leg in range(4):
+				parts.append([U.cyl_low(0.02, 0.025, 0.5, 4), spider, U.xf(Vector3(0.36 * eye_side, 2.25, -0.2 + 0.14 * float(leg)), Vector3(0, 0, 55.0 * eye_side))])
 	elif what == "sticky mud bog":
 		parts.append([U.cyl_low(2.5, 3.6, 1.0, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
 		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.5, 0))])
