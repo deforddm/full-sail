@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.6"
+const VERSION = "40.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2166,8 +2166,9 @@ func _update_eggs() -> void:
 		egg.remove_from_group("shard")
 		egg.queue_free()
 		eggs_got += 1
-		gold += 5
-		float_text(here + Vector3(0, 1.3, 0), "+5")
+		var worth: int = 10 if island_id == "spooky" and is_night else 5  # trick or treat: sweets found after dark count double
+		gold += worth
+		float_text(here + Vector3(0, 1.3, 0), "+" + str(worth))
 		U.sparkle(self, here + Vector3(0, 0.6, 0), Color(1.0, 0.95, 0.7))
 		sfx.play("chime", 0.05)
 		if eggs.is_empty():
@@ -2203,13 +2204,14 @@ func _update_eggs() -> void:
 				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
 			elif won < CLUTCHES_FOR_HAT:
 				more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days to win the eggshell cap (" + str(won) + " so far)."
-			hud.forget(["Find them all!", " of " + str(EGG_TOTAL) + "!  +5 gold", "tail is wagging"])  # older hunt banners must not follow the last one
+			hud.forget(["Find them all!", " of " + str(EGG_TOTAL) + "!  +", "tail is wagging"])  # older hunt banners must not follow the last one
 			hud.message_hold("All " + str(EGG_TOTAL) + " " + str(hunt["things"]) + " found!  +40 gold  " + more, 8.0, 5.0)
+			hud.forget(["Find them all!"])  # the banner it interrupted went back into the queue
 			save_game()
 		elif eggs_got == 1:
-			hud.message_hold(a_thing + "!  +5 gold  " + str(EGG_TOTAL) + " lie about " + str(hunt["place"]) + " today. Find them all!", 5.0, 3.0)
+			hud.message_hold(a_thing + "!  +" + str(worth) + " gold  " + ("(double after dark!)  " if worth > 5 else "") + str(EGG_TOTAL) + " lie about " + str(hunt["place"]) + " today. Find them all!", 5.0, 3.0)
 		else:
-			hud.message(thing.left(1).to_upper() + thing.substr(1) + " " + str(eggs_got) + " of " + str(EGG_TOTAL) + "!  +5 gold", 3.0)
+			hud.message(thing.left(1).to_upper() + thing.substr(1) + " " + str(eggs_got) + " of " + str(EGG_TOTAL) + "!  +" + str(worth) + " gold", 3.0)
 		print("EGGS found ", eggs_got, " of ", EGG_TOTAL, " gold ", gold, " ", thing, " days ", int(deeds.get(str(hunt["count"]), 0)))
 		return
 
