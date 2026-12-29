@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.3"
+const VERSION = "40.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4085,7 +4085,7 @@ func _update_log() -> void:
 	if int(deeds.get("sweet_days", 0)) > 0:
 		pair.append("Lost sweet days:  " + str(int(deeds["sweet_days"])))
 	if int(deeds.get("clutch", 0)) > 0:
-		pair.append("Dinosaur egg days:  " + str(int(deeds["clutch"])) + (" (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT else ""))
+		pair.append("Dinosaur egg days:  " + str(int(deeds["clutch"])) + (" (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT and int(deeds.get("sweet_days", 0)) == 0 else ""))  # the hint gives way to the sweets count: the line is full
 	if pair.size() > 0:
 		tally += "     ".join(pair) + "\n"
 	if things_built() > 0:
