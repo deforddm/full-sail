@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.8"
+const VERSION = "39.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -170,8 +170,8 @@ const DASH_SECS: float = 60.0
 var critter_walk: float = 0.0  # how far the little animals have walked, for the test log
 var critter_runs: int = 0
 var critters: Array = []  # harmless little animals: [node, home, target, wait, phase, kind]
-const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab", "hatchling"]
-const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "spooky": ["frog", 5], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
+const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "crab", "hatchling", "cat"]
+const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "spooky": ["cat", 5], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3}
@@ -1441,6 +1441,21 @@ func _place_critters() -> void:
 				parts.append([U.ball(0.015, 5), hide.darkened(0.4), U.xf(Vector3(0.04 * side, 0.49, -0.365))])
 				parts.append([U.ball(1.0, 6), hide.darkened(0.15), U.xf(Vector3(0.1 * side, 0.05, -0.02), Vector3.ZERO, Vector3(0.07, 0.05, 0.12))])
 				parts.append([U.cyl_low(0.02, 0.025, 0.1, 5), hide, U.xf(Vector3(0.13 * side, 0.3, -0.14), Vector3(60, 0, 0))])
+		elif kind == "cat":
+			# the black cats of Pumpkin Hollow: sitting up, pointed ears, bright yellow eyes, tail curled up behind
+			var coat: Color = [Color(0.13, 0.12, 0.16), Color(0.2, 0.19, 0.24), Color(0.13, 0.12, 0.16)][i % 3]
+			var socks: Color = Color(0.95, 0.95, 0.95) if i % 3 == 2 else coat
+			parts.append([U.ball(1.0, 10), coat, U.xf(Vector3(0, 0.2, 0.05), Vector3.ZERO, Vector3(0.15, 0.2, 0.19))])
+			parts.append([U.ball(1.0, 10), coat, U.xf(Vector3(0, 0.47, -0.08), Vector3.ZERO, Vector3(0.15, 0.13, 0.14))])
+			parts.append([U.ball(0.018, 5), Color(1.0, 0.6, 0.7), U.xf(Vector3(0, 0.45, -0.22))])
+			parts.append([U.cyl_low(0.02, 0.035, 0.36, 5), coat, U.xf(Vector3(0.05, 0.36, 0.26), Vector3(-18, 0, 0))])
+			parts.append([U.ball(0.035, 6), socks, U.xf(Vector3(0.05, 0.55, 0.2))])
+			for side in [-1.0, 1.0]:
+				parts.append([U.cyl_low(0.0, 0.055, 0.12, 4), coat, U.xf(Vector3(0.09 * side, 0.61, -0.07))])
+				parts.append([U.ball(0.042, 8), Color(1.0, 0.88, 0.25), U.xf(Vector3(0.06 * side, 0.49, -0.195)), 0.7])
+				parts.append([U.ball(1.0, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0.06 * side, 0.49, -0.232), Vector3.ZERO, Vector3(0.01, 0.03, 0.01))])
+				parts.append([U.ball(1.0, 6), socks, U.xf(Vector3(0.07 * side, 0.05, -0.1), Vector3.ZERO, Vector3(0.05, 0.05, 0.08))])
+				parts.append([U.cyl_low(0.004, 0.004, 0.16, 3), Color(0.9, 0.9, 0.9), U.xf(Vector3(0.12 * side, 0.44, -0.2), Vector3(0, 0, 80.0 * side))])
 		elif kind == "crab":
 			# little beach crabs with eyes on stalks and two raised claws
 			var shell: Color = [Color(0.95, 0.4, 0.25), Color(1.0, 0.6, 0.2), Color(0.35, 0.6, 0.9)][i % 3]
@@ -1662,7 +1677,7 @@ func _update_critters(delta: float) -> void:
 
 
 func _animal_name(kind: String) -> String:
-	return "baby dinosaur" if kind == "hatchling" else kind
+	return "baby dinosaur" if kind == "hatchling" else ("black cat" if kind == "cat" else kind)
 
 
 # Bouncy mushrooms: step on the cap and Max is thrown high into the air, where a few coins float.
