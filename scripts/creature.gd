@@ -179,6 +179,24 @@ func _ready() -> void:
 		_build_tinbot()
 		big = 2.5
 		model.scale = Vector3(2.5, 2.5, 2.5)
+	elif kind == "sprout":
+		# Pumpkin Sprouts: little hopping pumpkins that roll out of the Pumpkin King half way through the fight
+		hp = 4
+		speed = 5.0
+		damage = 1
+		_build_pumpking()
+		big = 0.55
+		model.scale = Vector3(0.55, 0.55, 0.55)
+	elif kind == "pumpking":
+		# The Pumpkin King of Pumpkin Hollow: a huge grinning lantern on stubby legs, with a crown of vines
+		hp = 115
+		speed = 5.6
+		damage = 2
+		hit_range = 3.0
+		stop_range = 2.3
+		_build_pumpking()
+		big = 2.4
+		model.scale = Vector3(2.4, 2.4, 2.4)
 	elif kind == "rex":
 		# Old Thunderjaw of the Fossil Dunes: the last great thunder lizard, guarding the giant skull
 		hp = 125
@@ -432,6 +450,35 @@ func _build_rex() -> void:
 		_p(U.cyl_low(0.0, tall * 0.5, tall, 4), dark, Vector3(0, row[0] + tall * 0.5 - 0.06, row[1]), Vector3(12, 0, 0), Vector3(0.45, 1.0, 1.0))
 
 
+func _build_pumpking() -> void:
+	var orange: Color = Color(0.96, 0.5, 0.1)
+	var dark: Color = Color(0.82, 0.38, 0.06)
+	var vine: Color = Color(0.3, 0.5, 0.2)
+	var glow: Color = Color(1.0, 0.85, 0.3)
+	# a fat ribbed pumpkin for a body: five slices turned round the middle
+	for k in range(5):
+		_p(U.sphere(0.62), orange if k % 2 == 0 else dark, Vector3(0, 0.82, 0), Vector3(0, float(k) * 36.0, 0), Vector3(1.0, 0.86, 0.66))
+	# the carved face looks forward (-z): two slanted eyes, a nose and a wide zigzag grin, all glowing
+	for side in [-1.0, 1.0]:
+		_p(U.cyl_low(0.0, 0.13, 0.17, 3), glow, Vector3(0.22 * side, 1.0, -0.52), Vector3(0, 0, -18.0 * side), Vector3.ONE, 1.3)
+	_p(U.cyl_low(0.0, 0.06, 0.09, 3), glow, Vector3(0, 0.84, -0.6), Vector3.ZERO, Vector3.ONE, 1.3)
+	for tooth in range(7):
+		var along: float = (float(tooth) - 3.0) * 0.1
+		_p(U.sphere(0.055), glow, Vector3(along, 0.6 + absf(along) * 0.45, -0.57 + absf(along) * 0.25), Vector3.ZERO, Vector3(1.0, 1.3 if tooth % 2 == 0 else 0.8, 0.6), 1.3)
+	# stubby legs and curly vine arms
+	for side in [-1.0, 1.0]:
+		_p(U.sphere(0.2), dark, Vector3(0.26 * side, 0.16, -0.02), Vector3.ZERO, Vector3(0.9, 0.8, 1.25))
+		_p(U.cyl_low(0.05, 0.07, 0.5, 6), vine, Vector3(0.68 * side, 0.92, -0.05), Vector3(0, 0, -55.0 * side))
+		_p(U.sphere(0.1), vine, Vector3(0.9 * side, 1.08, -0.05))
+		_p(U.sphere(0.16), vine, Vector3(0.3 * side, 1.36, 0.0), Vector3(0, 0, 25.0 * side), Vector3(1.5, 0.12, 0.9))
+	# a thick stalk with a little golden crown round it
+	_p(U.cyl_low(0.07, 0.12, 0.3, 7), vine, Vector3(0, 1.46, 0), Vector3(0, 0, 8))
+	_p(U.cyl_low(0.2, 0.18, 0.09, 10), Color(1.0, 0.85, 0.3), Vector3(0, 1.38, 0), Vector3.ZERO, Vector3.ONE, 0.5)
+	for k in range(5):
+		var ca: float = TAU * float(k) / 5.0
+		_p(U.cyl_low(0.0, 0.045, 0.13, 5), Color(1.0, 0.85, 0.3), Vector3(cos(ca) * 0.17, 1.48, sin(ca) * 0.17), Vector3.ZERO, Vector3.ONE, 0.5)
+
+
 func _build_gummy() -> void:
 	var jelly: Color = Color(0.95, 0.2, 0.3)
 	var shine: Color = Color(1.0, 0.55, 0.6)
@@ -580,6 +627,10 @@ func display_name() -> String:
 		return "the Gummy King"
 	if kind == "gumcub":
 		return "Gummy Cub"
+	if kind == "pumpking":
+		return "the Pumpkin King"
+	if kind == "sprout":
+		return "Pumpkin Sprout"
 	if kind == "tinbot":
 		return "the Tin Titan"
 	if kind == "rex":
@@ -594,7 +645,7 @@ func display_name() -> String:
 func is_awake() -> bool:
 	if kind == "crab":
 		return not main.is_night
-	if kind == "gumcub" or kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot" or kind == "rex":
+	if kind == "gumcub" or kind == "thorn" or kind == "ember" or kind == "boss" or kind == "frost" or kind == "alpha" or kind == "storm" or kind == "stormking" or kind == "goldbug" or kind == "starboss" or kind == "queen" or kind == "drake" or kind == "gummy" or kind == "tinbot" or kind == "rex" or kind == "pumpking" or kind == "sprout":
 		return true
 	return main.is_night
 
@@ -782,20 +833,24 @@ func take_hit(amount: int, attacker = null) -> void:
 			# Half way: the boss stumbles and drops food, so a long fight cannot run Max out of snacks
 			gave_snacks = true
 			main.snacks = mini(main.max_snacks, main.snacks + 3)
-			if kind != "gummy":
+			if kind != "gummy" and kind != "pumpking":
 				main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
-			if kind == "gummy":
-				# two Gummy Cubs tumble out of the King
-				for k in range(2):
+			if kind == "gummy" or kind == "pumpking":
+				# two Gummy Cubs tumble out of the King (or three Pumpkin Sprouts out of the Pumpkin King)
+				for k in range(2 if kind == "gummy" else 3):
 					var cub = get_script().new()
 					cub.main = main
-					cub.kind = "gumcub"
-					var out: Vector3 = Vector3(cos(float(k) * 3.1 + 0.8), 0, sin(float(k) * 3.1 + 0.8)) * 3.5
+					cub.kind = "gumcub" if kind == "gummy" else "sprout"
+					var out: Vector3 = Vector3(cos(float(k) * (3.1 if kind == "gummy" else 2.1) + 0.8), 0, sin(float(k) * (3.1 if kind == "gummy" else 2.1) + 0.8)) * 3.5
 					cub.home = position + out
 					cub.position = position + out + Vector3(0, 0.6, 0)
 					get_parent().call_deferred("add_child", cub)
-				main.hud.message_hold("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0, 3.0)
-				print("GUMMY cubs out 2")
+				if kind == "gummy":
+					main.hud.message_hold("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0, 3.0)
+					print("GUMMY cubs out 2")
+				else:
+					main.hud.message_hold("Half way there! 3 snacks drop, and three Pumpkin Sprouts roll out of the King!", 5.0, 3.0)
+					print("PUMPKING sprouts out 3")
 	hp -= amount
 	model.scale = model.scale * 1.15
 	_hit_spark()
