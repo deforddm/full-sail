@@ -20,6 +20,8 @@ var parts: Array = []
 var display: bool = false  # a trophy on a stand: just for show, it cannot be picked up
 
 
+static var crack_said: bool = false
+
 func _ready() -> void:
 	gem = Node3D.new()
 	add_child(gem)
@@ -69,9 +71,48 @@ func _ready() -> void:
 		add_child(cover_node)
 		var rock: MeshInstance3D = U.mesh(cover_node, U.rock_mesh(5.0, 0.16), Color(0.5, 0.5, 0.55), Vector3(0, 0.9, 0))
 		rock.scale = Vector3(1.3, 1.17, 1.3)
-		# Dark cracks so it reads as breakable
-		U.mesh(cover_node, U.box(Vector3(0.08, 1.4, 0.08)), Color(0.1, 0.1, 0.1), Vector3(0.3, 1.0, 1.2), Vector3(0, 0, 25))
-		U.mesh(cover_node, U.box(Vector3(0.08, 0.9, 0.08)), Color(0.1, 0.1, 0.1), Vector3(-0.2, 1.2, 1.22), Vector3(0, 0, -35))
+		# Dark cracks so it reads as breakable: they run down the rock's own edges from the top, on every side
+		var faces: PackedVector3Array = rock.mesh.get_faces()
+		var near: Dictionary = {}
+		var top: Vector3 = faces[0]
+		for t in range(faces.size() / 3):
+			for k in range(3):
+				var a: Vector3 = faces[t * 3 + k].snapped(Vector3(0.001, 0.001, 0.001))
+				var b: Vector3 = faces[t * 3 + (k + 1) % 3].snapped(Vector3(0.001, 0.001, 0.001))
+				if a.y > top.y:
+					top = a
+				if not near.has(a):
+					near[a] = []
+				if not near.has(b):
+					near[b] = []
+				if a != b and not near[a].has(b):
+					near[a].append(b)
+				if a != b and not near[b].has(a):
+					near[b].append(a)
+		var cracks: int = 0
+		for walk in range(5):
+			var cur: Vector3 = top
+			for step in range(4):
+				var lower: Array = []
+				for nb in near.get(cur, []):
+					if nb.y < cur.y - 0.08:
+						lower.append(nb)
+				if lower.is_empty():
+					break
+				var nxt: Vector3 = lower[(walk * 2 + step * (1 + walk % 2)) % lower.size()]
+				var p1: Vector3 = Vector3(cur.x * 1.3, cur.y * 1.17, cur.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
+				var p2: Vector3 = Vector3(nxt.x * 1.3, nxt.y * 1.17, nxt.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
+				cur = nxt
+				if p2.y < 0.25 or p1.distance_to(p2) < 0.05:
+					break
+				var line: MeshInstance3D = U.mesh(cover_node, U.box(Vector3(0.09 - 0.012 * float(step), 0.09 - 0.012 * float(step), p1.distance_to(p2) + 0.04)), Color(0.07, 0.06, 0.07), (p1 + p2) * 0.5)
+				var dir: Vector3 = (p2 - p1).normalized()
+				line.transform = Transform3D(Basis.looking_at(dir, (Vector3(dir.z, 0.0, -dir.x) + Vector3(0.3, 0.0, 0.1)).normalized()), (p1 + p2) * 0.5)
+				line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				cracks += 1
+		if not crack_said:
+			crack_said = true
+			print("BOULDER cracks ", cracks)
 		var shape: CylinderShape3D = CylinderShape3D.new()
 		shape.radius = 1.2
 		shape.height = 3.0
