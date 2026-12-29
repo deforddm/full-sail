@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "44.6"
+const VERSION = "44.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2436,7 +2436,7 @@ func _place_snowman() -> void:
 				[U.cyl_low(0.05, 0.05, 1.9, 6), Color(0.45, 0.3, 0.15), U.xf(Vector3(0, 0.95, 0), Vector3(0, 0, 8))],
 				[U.cyl_low(0.5, 0.5, 0.04, 4), Color(0.98, 0.96, 0.9), U.xf(Vector3(0.3, 1.15, 0), Vector3(90, 0, 8), Vector3(0.75, 1.0, 1.7))]]))
 		elif what == "seashell arch":
-			var shell: Color = [Color(1.0, 0.42, 0.58), Color(1.0, 0.58, 0.1), Color(0.6, 0.48, 1.0)][k]
+			var shell: Color = [Color(1.0, 0.42, 0.58), Color(1.0, 0.42, 0.04), Color(0.6, 0.48, 1.0)][k]
 			# a big ridged scallop shell, like the little ones on the beach
 			var big_shell: MeshInstance3D = U.baked(ball, island._scallop(shell, 0.04, 0.2), Vector3(0, 0.06, 0), Vector3(-24, 0, 0))
 			big_shell.scale = Vector3(3.6, 3.6, 3.6)

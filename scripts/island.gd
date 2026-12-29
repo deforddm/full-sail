@@ -721,8 +721,8 @@ func _scatter_scenery() -> void:
 			pools += 1
 			var lie: Transform3D = U.xf(pp, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.72))
 			decor.append([U.cyl_low(pr + 0.25, pr + 0.25, 0.02, 18), Color(0.2, 0.17, 0.12), lie * U.xf(Vector3(0, 0.012, 0))])
-			decor.append([U.cyl_low(pr, pr, 0.02, 18), Color(0.1, 0.3, 0.38), lie * U.xf(Vector3(0, 0.024, 0)), 0.12])
-			decor.append([U.cyl_low(pr * 0.6, pr * 0.6, 0.02, 14), Color(0.16, 0.42, 0.5), lie * U.xf(Vector3(pr * 0.12, 0.034, -pr * 0.1)), 0.18])
+			decor.append([U.cyl_low(pr, pr, 0.02, 18), Color(0.06, 0.2, 0.25), lie * U.xf(Vector3(0, 0.024, 0)), 0.1])
+			decor.append([U.cyl_low(pr * 0.6, pr * 0.6, 0.02, 14), Color(0.09, 0.27, 0.32), lie * U.xf(Vector3(pr * 0.12, 0.034, -pr * 0.1)), 0.12])
 			for l in range(lilies):
 				var la: float = TAU * float(l) / float(lilies) + turn
 				var lp: Vector3 = Vector3(cos(la) * pr * 0.45, 0.05, sin(la) * pr * 0.45)
@@ -1275,7 +1275,7 @@ func _rock(pos: Vector3, size: float) -> void:
 	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
 	rock.scale = Vector3(size, size * 0.8, size)
 	if def["id"] == "frost":
-		decor.append([U.ball(1.0, 9), Color(0.97, 0.98, 1.0), U.xf(pos + Vector3(0, size * 0.78, 0), Vector3.ZERO, Vector3(size * 0.72, size * 0.24, size * 0.72))])  # a cap of snow
+		decor.append([U.ball(1.0, 10), Color(0.92, 0.95, 1.0), U.xf(pos + Vector3(0, size * 0.86, 0), Vector3.ZERO, Vector3(size * 0.74, size * 0.4, size * 0.74))])  # a cap of snow
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
