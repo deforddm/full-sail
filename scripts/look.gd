@@ -554,8 +554,8 @@ static func butterflies(parent: Node) -> CPUParticles3D:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var white: Color = Color(1, 1, 1)
-	var edge: Color = Color(0.5, 0.5, 0.5)
-	var low: Color = Color(0.8, 0.8, 0.8)
+	var edge: Color = Color(0.3, 0.3, 0.34)
+	var low: Color = Color(0.85, 0.85, 0.85)
 	var dark: Color = Color(0.12, 0.09, 0.09)
 	for side in [1.0, -1.0]:
 		var pts: Array = [
@@ -593,9 +593,9 @@ void fragment() {
 	m.shader = sh
 	p.material_override = m
 	var hues: Gradient = Gradient.new()
-	hues.set_color(0, Color(1.0, 0.85, 0.2))
-	hues.set_color(1, Color(0.4, 0.75, 1.0))
-	hues.add_point(0.35, Color(1.0, 0.45, 0.7))
+	hues.set_color(0, Color(1.0, 0.72, 0.05))
+	hues.set_color(1, Color(0.2, 0.55, 1.0))
+	hues.add_point(0.35, Color(1.0, 0.25, 0.55))
 	hues.add_point(0.7, Color(1.0, 1.0, 1.0))
 	p.color_initial_ramp = hues
 	p.amount = 16
@@ -625,6 +625,7 @@ void fragment() {
 # Things that drift in the air around Max: "snow", "embers" or "leaves".
 static func drift(parent: Node, kind: String) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
+	var leaf_shape: Mesh = null
 	var bit: BoxMesh = BoxMesh.new()
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -684,7 +685,17 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 		p.angular_velocity_min = -300.0
 		p.angular_velocity_max = 300.0
 	else:
-		bit.size = Vector3(0.34, 0.015, 0.18)
+		# a real leaf shape: a pointed oval folded a little along its middle, with a darker rib
+		var lt: SurfaceTool = SurfaceTool.new()
+		lt.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rim: Array = [Vector3(-0.2, 0, 0), Vector3(-0.08, 0.035, 0.08), Vector3(0.07, 0.03, 0.072), Vector3(0.2, 0, 0), Vector3(0.07, 0.03, -0.072), Vector3(-0.08, 0.035, -0.08)]
+		for k in range(6):
+			var a: Vector3 = rim[k]
+			var b: Vector3 = rim[(k + 1) % 6]
+			for v in [Vector3(0, 0, 0), a, b]:
+				lt.set_color(Color(0.62, 0.62, 0.62) if absf(v.z) < 0.01 else Color(1, 1, 1))
+				lt.add_vertex(v)
+		leaf_shape = lt.commit()
 		hues.set_color(0, Color(0.3, 0.75, 0.2))
 		hues.set_color(1, Color(0.95, 0.6, 0.15))
 		hues.add_point(0.6, Color(0.6, 0.85, 0.25))
@@ -698,7 +709,7 @@ static func drift(parent: Node, kind: String) -> CPUParticles3D:
 		p.gravity = Vector3.ZERO
 		p.angular_velocity_min = -260.0
 		p.angular_velocity_max = 260.0
-	p.mesh = bit
+	p.mesh = leaf_shape if leaf_shape != null else bit
 	p.material_override = m
 	p.color_initial_ramp = hues
 	var fade: Curve = Curve.new()
