@@ -823,6 +823,19 @@ def flier():
     save("screech", one(seq([screech(0.45, 1700), np.zeros(int(0.12 * SR)), screech(0.28, 1500) * 0.6]), 0.5, 0.25))
 
 
+def cat():
+    """A black cat's meow on Pumpkin Hollow: a small voice that slides up, opens out and falls away."""
+    dur = 0.55
+    tt = tline(dur)
+    u = tt / dur
+    ff = 520 + 330 * np.sin(np.pi * np.minimum(1.0, u * 1.25)) ** 0.8 - 140 * u
+    pp = 2 * np.pi * np.cumsum(ff) / SR
+    open_up = np.sin(np.pi * u) ** 0.6  # the mouth opens in the middle: more of the bright partials there
+    tone = np.sin(pp) + (0.25 + 0.5 * open_up) * np.sin(2 * pp) + 0.45 * open_up * np.sin(3 * pp) + 0.2 * open_up * np.sin(5 * pp)
+    env = np.minimum(1.0, u * 9.0) * (1.0 - u) ** 0.6
+    save("meow", one(tone * env, 0.55, 0.12))
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["music", "ambience", "effects"]
     if "music" in what:
@@ -851,6 +864,8 @@ if __name__ == "__main__":
         flier()
     if "hollow" in what:
         hollow()
+    if "cat" in what:
+        cat()
     if "lava" in what:
         lava()
     if "extra" in what or len(sys.argv) == 1:

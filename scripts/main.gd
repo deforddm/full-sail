@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.2"
+const VERSION = "40.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1652,7 +1652,7 @@ func _update_critters(delta: float) -> void:
 			critter_runs += 1
 			if not c[0].has_meta("squeaked"):
 				c[0].set_meta("squeaked", true)
-				sfx.play("croak" if str(c[5]) == "frog" else "squeak")
+				sfx.play("croak" if str(c[5]) == "frog" else ("meow" if str(c[5]) == "cat" else "squeak"))
 				tip("shy", "shy animals run from Max. Stand still near one for a moment and it may come over to make friends.")
 		elif c[0].has_meta("squeaked") and away.length() > 9.0:
 			c[0].remove_meta("squeaked")
@@ -1738,17 +1738,22 @@ func _place_bouncers() -> void:
 			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.62, 0.3, 0.62))]]
 		if gourd:
 			# a squashy ribbed pumpkin with a curly green stalk
-			cap_parts = [[U.ball(1.0, 12), Color(0.96, 0.52, 0.1), U.xf(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(0.95, 0.6, 0.95))]]
+			cap_parts = [[U.ball(1.0, 14), Color(0.98, 0.55, 0.1), U.xf(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.0, 0.64, 1.0))]]
 			for k in range(8):
 				var ra: float = TAU * float(k) / 8.0
-				cap_parts.append([U.ball(1.0, 8), Color(1.0, 0.6, 0.16), U.xf(Vector3(cos(ra) * 0.72, 0.1, sin(ra) * 0.72), Vector3.ZERO, Vector3(0.38, 0.58, 0.38))])
-			cap_parts.append([U.cyl_low(0.06, 0.1, 0.3, 6), Color(0.3, 0.5, 0.2), U.xf(Vector3(0, 0.78, 0), Vector3(0, 0, 14))])
+				cap_parts.append([U.ball(1.0, 10), Color(1.0, 0.62, 0.16), U.xf(Vector3(cos(ra) * 0.74, 0.1, sin(ra) * 0.74), Vector3.ZERO, Vector3(0.34, 0.6, 0.34))])
+			cap_parts.append([U.cyl_low(0.09, 0.15, 0.42, 6), Color(0.3, 0.5, 0.2), U.xf(Vector3(0, 0.86, 0), Vector3(0, 0, 14))])
 		for k in range(0 if geyser or gourd else 6):
 			var sa: float = TAU * float(k) / 6.0
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
 		if not geyser and not gourd:
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
 		U.baked(cap, U.merge(cap_parts))
+		if gourd:
+			# the ribs overlap, and their shadows on each other came out as brown blotches
+			for part in cap.get_children():
+				if part is GeometryInstance3D:
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if geyser:
 			# the low puff is see-through, and wisps of steam drift up out of it
 			for part in cap.get_children():
@@ -4077,6 +4082,8 @@ func _update_log() -> void:
 	if hazards_done() > 0 or int(deeds.get("golden", 0)) > 0:
 		pair.append("Hazard chests opened:  " + str(hazards_done()) + " of " + str(HAZARDS.size()))
 		pair.append("Golden star friends:  " + str(int(deeds.get("golden", 0))))
+	if int(deeds.get("sweet_days", 0)) > 0:
+		pair.append("Lost sweet days:  " + str(int(deeds["sweet_days"])))
 	if int(deeds.get("clutch", 0)) > 0:
 		pair.append("Dinosaur egg days:  " + str(int(deeds["clutch"])) + (" (" + str(CLUTCHES_FOR_HAT) + " win the eggshell cap)" if int(deeds["clutch"]) < CLUTCHES_FOR_HAT else ""))
 	if pair.size() > 0:
@@ -5550,6 +5557,7 @@ func _autoplay() -> void:
 		deeds["dash_cove"] = 12
 		deeds["clutch"] = 2
 		deeds["star_days"] = 2
+		deeds["sweet_days"] = 2
 		deeds["bone_cove"] = 1
 		deeds["wish"] = 3
 		print("FULLLOG hazards ", hazards_done(), " built ", things_built(), " golden ", deeds["golden"])
