@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.6"
+const VERSION = "39.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2972,12 +2972,19 @@ func _place_hazard() -> void:
 		parts.append([_ring(1.47, 1.54), silk, U.xf(Vector3(0, 0.7, 0))])
 		parts.append([_ring(0.77, 0.84), silk, U.xf(Vector3(0, 1.4, 0))])
 		var spider: Color = Color(0.16, 0.13, 0.2)
-		parts.append([U.ball(0.26, 8), spider, U.xf(Vector3(0, 2.35, 0))])
-		parts.append([U.ball(0.17, 8), spider, U.xf(Vector3(0, 2.42, -0.3))])
-		for eye_side in [-1.0, 1.0]:
-			parts.append([U.ball(0.05, 6), Color(1.0, 0.85, 0.3), U.xf(Vector3(0.07 * eye_side, 2.47, -0.45)), 1.0])
-			for leg in range(4):
-				parts.append([U.cyl_low(0.02, 0.025, 0.5, 4), spider, U.xf(Vector3(0.36 * eye_side, 2.25, -0.2 + 0.14 * float(leg)), Vector3(0, 0, 55.0 * eye_side))])
+		parts.append([U.ball(0.36, 10), spider, U.xf(Vector3(0, 2.45, 0))])
+		# big friendly eyes all the way round, so the spider looks at Max from any side
+		for look in range(4):
+			var la: float = float(look) * TAU / 4.0
+			var l_out: Vector3 = Vector3(cos(la), 0, sin(la))
+			var l_side: Vector3 = Vector3(-l_out.z, 0, l_out.x)
+			for eye_side in [-1.0, 1.0]:
+				parts.append([U.ball(0.1, 8), Color(1.0, 1.0, 0.96), U.xf(Vector3(0, 2.55, 0) + l_out * 0.3 + l_side * 0.12 * eye_side)])
+				parts.append([U.ball(0.05, 6), Color(0.05, 0.05, 0.08), U.xf(Vector3(0, 2.55, 0) + l_out * 0.38 + l_side * 0.12 * eye_side)])
+		for leg in range(8):
+			var leg_a: float = float(leg) * TAU / 8.0 + 0.39
+			var leg_out: Vector3 = Vector3(cos(leg_a), 0, sin(leg_a))
+			parts.append([U.cyl_low(0.03, 0.035, 0.6, 4), spider, U.xf(leg_out * 0.5 + Vector3(0, 2.3, 0), Vector3(0, -rad_to_deg(leg_a), 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -60))])
 	elif what == "sticky mud bog":
 		parts.append([U.cyl_low(2.5, 3.6, 1.0, 20), Color(0.33, 0.22, 0.12), U.xf(Vector3(0, 0.0, 0))])
 		parts.append([U.cyl_low(2.2, 2.2, 0.05, 18), Color(0.24, 0.15, 0.08), U.xf(Vector3(0, 0.5, 0))])
@@ -3047,7 +3054,7 @@ func _update_hazard() -> void:
 		print("HAZARD hero runs, deckhand ", int(row[1]) + 1)
 	elif hazard_hint <= 0.0 and helpers.size() <= int(row[1]):
 		hazard_hint = 25.0
-		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + " deckhands in the crew.", 7.0)
+		hud.message("A chest behind a " + str(row[0]) + "!  Only a " + str(row[2]) + " can get it. Max needs " + str(int(row[1]) + 1) + (" deckhand" if int(row[1]) == 0 else " deckhands") + " in the crew.", 7.0)
 		print("HAZARD blocked ", row[0], " helpers ", helpers.size())
 
 
