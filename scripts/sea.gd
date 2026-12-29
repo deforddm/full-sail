@@ -699,6 +699,8 @@ func _build_island_model(def: Dictionary) -> void:
 	land_mesh.mesh = land
 	land_mesh.position = center + Vector3(0, -2.0, 0)
 	land_mesh.material_override = Look.ground_material(def["sand"], def["grass"], r * 0.75, r)
+	if ["ember", "dragon"].has(str(def["id"])):
+		land_mesh.material_override.set_shader_parameter("ember", 1.0)
 	add_child(land_mesh)
 	var beach: CylinderMesh = U.cyl(r + 2.6, r + 22.0, 1.6)
 	beach.radial_segments = 96
@@ -716,7 +718,7 @@ func _build_island_model(def: Dictionary) -> void:
 	if str(def["id"]) == "kraken":
 		# the kraken's arms show from far off
 		for k in range(7):
-			var around: float = TAU * float(k) / 7.0 + 0.45
+			var around: float = TAU * float(k) / 7.0 + 0.25
 			if absf(angle_difference(around, PI * 0.5)) < 0.75:
 				continue  # none on the landing side, as ashore
 			var arm_tall: float = 1.4 + 0.6 * absf(sin(float(k) * 2.3))

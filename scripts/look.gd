@@ -179,6 +179,7 @@ uniform float grass_gain = 0.62;
 uniform float grass_radius = 40.0;
 uniform float isle_radius = 57.0;
 uniform vec2 grass_center = vec2(0.0, -4.0);
+uniform float ember = 0.0;
 varying vec3 lpos;
 """ + NOISE_CODE + """
 void vertex() {
@@ -233,6 +234,15 @@ void fragment() {
 	float shade = smoothstep(0.4, 0.62, fbm(p * 0.035 + vec2(TIME * 0.02, TIME * 0.012)));
 	col *= mix(1.0, 0.74, shade);
 	float top = step(0.6, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	if (ember > 0.0) {
+		// Volcano islands: thin glowing cracks wander through the scorched ground
+		float seam = abs(vnoise(p * 0.4 + 50.0) - 0.5);
+		float patchy = smoothstep(0.35, 0.6, vnoise(p * 0.07 + 20.0));
+		float keep = g * patchy * (1.0 - trail) * top * ember;
+		col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.09, seam)) * keep;
+		float glow = (1.0 - smoothstep(0.0, 0.028, seam)) * keep;
+		EMISSION = vec3(1.0, 0.36, 0.04) * glow * (1.5 + 0.5 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
+	}
 	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
@@ -1035,7 +1045,7 @@ static func rainbow(radius: float) -> MeshInstance3D:
 			for v in [q[0], q[1], q[2], q[0], q[2], q[3]]:
 				# the feet of the bow melt away instead of stopping in a hard edge
 				var band: Color = bands[b]
-				band.a = smoothstep(0.0, 0.16, v.y / arc_r)
+				band.a = smoothstep(0.0, 0.4, v.y / arc_r)
 				st.set_color(band)
 				st.add_vertex(v)
 	var bow: MeshInstance3D = MeshInstance3D.new()

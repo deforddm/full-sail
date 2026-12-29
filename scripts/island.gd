@@ -80,6 +80,9 @@ func _build_ground() -> void:
 	ground_mesh.mesh = land
 	ground_mesh.position = Vector3(0, -2.0, 0)
 	ground_mesh.material_override = Look.ground_material(def["sand"], def["grass"], radius * 0.75, radius)
+	if ["ember", "dragon"].has(str(def["id"])):
+		ground_mesh.material_override.set_shader_parameter("ember", 1.0)
+		print("ISLAND glowing cracks in the ground")
 	add_child(ground_mesh)
 	# The beach slopes gently into the sea, so waves and foam have somewhere to roll
 	var beach: CylinderMesh = U.cyl(radius + 2.6, radius + 22.0, 1.6)
