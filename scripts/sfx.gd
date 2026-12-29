@@ -218,13 +218,13 @@ func _make(notes: Array) -> AudioStreamWAV:
 	return stream
 
 
-func play(sound_name: String, vary: float = 0.0) -> void:
+func play(sound_name: String, vary: float = 0.0, quieter: float = 0.0) -> void:
 	if not sounds.has(sound_name):
 		return
 	var p: AudioStreamPlayer = players[next_player]
 	next_player = (next_player + 1) % players.size()
 	p.stream = sounds[sound_name]
-	p.volume_db = float(loud.get(sound_name, -8.0))
+	p.volume_db = float(loud.get(sound_name, -8.0)) - quieter
 	p.pitch_scale = 1.0 + rng.randf_range(-vary, vary)
 	p.play()
 

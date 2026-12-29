@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.7"
+const VERSION = "38.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -154,6 +154,8 @@ var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has
 var bone_hint: bool = false
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
+var star_chime: float = 0.0
+var star_chimes: int = 0
 var day_found0: int = -1  # treasure, creatures and friends counted when the day began, for the report at nightfall
 var day_defeated0: int = 0
 var day_friends0: int = 0
@@ -2083,6 +2085,19 @@ func _update_eggs() -> void:
 	var hunt: Dictionary = HUNTS.get(island_id, HUNTS["dino"])
 	var thing: String = str(hunt["thing"])
 	var a_thing: String = "A " + thing
+	if island_id == "starfall":
+		# a fallen star chimes: faster and louder the nearer Max comes, so he can hunt by ear
+		var nearest: float = 999.0
+		for star in eggs:
+			if star != null and is_instance_valid(star):
+				nearest = minf(nearest, star.global_position.distance_to(player.global_position))
+		star_chime -= get_process_delta_time()
+		if nearest < 11.0 and star_chime <= 0.0 and boss_near <= 0.0:
+			star_chime = 0.45 + nearest * 0.22
+			sfx.play("sparkle", 0.04, 4.0 + nearest * 1.3)
+			star_chimes += 1
+			if star_chimes <= 4:
+				print("STAR chime ", star_chimes, " at ", snappedf(nearest, 0.1), " m, next in ", snappedf(star_chime, 0.01), " s")
 	for egg in eggs:
 		if egg == null or not is_instance_valid(egg):
 			continue
