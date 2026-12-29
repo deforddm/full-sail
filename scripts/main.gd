@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.7"
+const VERSION = "40.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1597,6 +1597,19 @@ func _update_critters(delta: float) -> void:
 				hud.message("A " + _animal_name(str(c[5])) + " made friends with Max!  +5 gold", 4.0)  # no running total: queued messages showed it out of order
 				print("CRITTER friend ", c[5], " total ", deeds["friends"])
 				wish_event("pal")
+				# every animal on the island befriended in one visit: the whole gang parades after Max (a present once a day)
+				var pals: int = 0
+				for other in critters:
+					if other[0] != null and is_instance_valid(other[0]) and other[0].has_meta("friend"):
+						pals += 1
+				if pals == critters.size() and critters.size() >= 3 and int(deeds.get("gang_day", 0)) != day_number:
+					deeds["gang_day"] = day_number
+					deeds["gangs"] = int(deeds.get("gangs", 0)) + 1
+					gold += 20
+					fireworks_left = maxf(fireworks_left, 3.0)
+					sfx.play("cheer")
+					hud.message_hold("The WHOLE GANG!  All " + str(pals) + " animals here are Max's friends.  +20 gold", 6.0, 4.0)
+					print("CRITTER whole gang ", pals, " ", c[5], " gold ", gold)
 				if node.has_meta("golden"):
 					node.remove_meta("golden")
 					deeds["golden_day"] = day_number
