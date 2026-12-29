@@ -685,16 +685,16 @@ func _scatter_scenery() -> void:
 				var tone: Color = leaf.lightened(0.16) if b % 2 == 0 else leaf.darkened(0.06)
 				decor.append([U.ball(br, 8), tone, U.xf(pos3 + off, Vector3.ZERO, Vector3(1.0, 0.78, 1.0))])
 				# a few leaf tips and berries break up the smooth lumps
-				for t in range(7):
+				for t in range(13):
 					var ta: float = xrng.randf_range(0.0, TAU)
-					var up: float = xrng.randf_range(0.25, 0.9)
+					var up: float = xrng.randf_range(-0.05, 0.95)
 					var out: Vector3 = Vector3(cos(ta) * sqrt(1.0 - up * up), up * 0.78, sin(ta) * sqrt(1.0 - up * up))
 					if t == 0 and b < 3:
 						decor.append([U.ball(0.075, 5), berry, U.xf(pos3 + off + out * br * 1.02)])
 					else:
 						# a leaf that points out of the lump, so the outline is ragged
 						var lean: Vector3 = (out + Vector3(xrng.randf_range(-0.3, 0.3), xrng.randf_range(-0.1, 0.4), xrng.randf_range(-0.3, 0.3))).normalized()
-						decor.append([U.ball(1.0, 5), tone.lightened(0.1) if t % 2 == 0 else tone.darkened(0.08), Transform3D(Basis.looking_at(lean, Vector3.UP) * Basis.from_scale(Vector3(0.24 * br, 0.07 * br, 0.5 * br)), pos3 + off + out * br * 0.98)])
+						decor.append([U.ball(1.0, 5), tone.lightened(0.07) if t % 2 == 0 else tone.darkened(0.1), Transform3D(Basis.looking_at(lean, Vector3.UP) * Basis.from_scale(Vector3(0.2 * br, 0.045 * br, 0.34 * br)), pos3 + off + out * br * 0.98)])
 	_scatter_decor()
 	if def["id"] == "jungle":
 		var more: int = 0
@@ -1075,7 +1075,7 @@ func _broadleaf(pos: Vector3, size: float, pick: float) -> void:
 		decor.append([U.cyl_low(0.03 * size, 0.04 * size, 1.0 * size, 5), green.darkened(0.2), U.xf(pos + Vector3(0, 0.5 * size, 0))])
 		for k in range(4):
 			var side: float = 1.0 if k % 2 == 0 else -1.0
-			decor.append([U.cyl_low(0.0, 0.09 * size, 0.3 * size, 4), Color(0.95, 0.2, 0.12) if k < 2 else Color(1.0, 0.6, 0.1), U.xf(pos + Vector3(0.09 * size * side, (0.62 + 0.13 * float(k)) * size, 0), Vector3(0, pick * 200.0, -60.0 * side)), 0.25])
+			decor.append([U.cyl_low(0.0, 0.09 * size, 0.3 * size, 4), Color(0.95, 0.2, 0.12) if k < 2 else Color(1.0, 0.6, 0.1), U.xf(pos + Vector3(0, (0.55 + 0.13 * float(k)) * size, 0), Vector3(0, pick * 200.0, 0)) * U.xf(Vector3(0.12 * size * side, 0.07 * size, 0), Vector3(0, 0, -60.0 * side)), 0.25])
 
 
 func _flower(pos: Vector3, size: float, petal: Color) -> void:
