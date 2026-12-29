@@ -410,6 +410,8 @@ static func person(parent: Node, coat: Color) -> Node3D:
 		mesh(limbs[i], sphere(0.12), skin, Vector3(0, -0.6, 0))
 	root.set_meta("limbs", limbs)
 	mesh(root, box(Vector3(0.8, 0.76, 0.48)), coat, Vector3(0, 1.03, 0))
+	for sx in [-1.0, 1.0]:
+		mesh(root, sphere(0.16), coat, Vector3(0.48 * sx, 1.33, 0))  # round shoulders, like Max's
 	# Striped sailor shirt showing at the front, and a belt
 	mesh(root, box(Vector3(0.34, 0.5, 0.06)), Color(0.96, 0.95, 0.9), Vector3(0, 1.1, -0.23))
 	mesh(root, box(Vector3(0.345, 0.07, 0.065)), coat.darkened(0.35), Vector3(0, 1.2, -0.232))

@@ -1227,7 +1227,7 @@ func _palm(pos: Vector3) -> void:
 
 
 func _rock(pos: Vector3, size: float) -> void:
-	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], Color(0.56, 0.55, 0.57).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
+	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
 	rock.scale = Vector3(size, size * 0.8, size)
 	# A couple of small stones at its foot
 	for k in range(2):
