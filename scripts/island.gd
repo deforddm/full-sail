@@ -1299,6 +1299,16 @@ func _make_tree_meshes() -> void:
 				parts.append([U.cyl_low(0.0, wide * 0.55, h * 0.2, 9), Color(0.97, 0.98, 1.0), U.xf(Vector3(0, y + h * 0.11, 0), Vector3(0, f * 23.0, 0))])
 			pine_meshes.append(U.merge(parts))
 		return
+	# Not every island grows palms: leafy round trees, toy trees and bare gnarled trees too
+	var tree_kind: String = "palm"
+	var tid: String = str(def["id"])
+	if ["garden", "sky", "candy"].has(tid):
+		tree_kind = "round"
+	elif tid == "toy":
+		tree_kind = "cone"
+	elif ["spooky", "thunder", "ember", "dragon"].has(tid):
+		tree_kind = "bare"
+	print("ISLAND trees are ", tree_kind)
 	for k in range(3):
 		var trunk_h: float = 4.3 + float(k) * 1.0
 		# A trunk that leans and curves, in ringed segments
@@ -1307,15 +1317,56 @@ func _make_tree_meshes() -> void:
 		var seg: float = trunk_h / 7.0
 		for i in range(7):
 			var lean: float = 5.5 - float(i) * 0.6 + float(k)
+			if tree_kind != "palm":
+				lean = 1.2 if tree_kind == "bare" else 0.4
 			at = at * U.xf(Vector3.ZERO, Vector3(0, 0, -lean))
 			var wide: float = 0.34 - float(i) * 0.022
 			var bark: Color = Color(0.56, 0.41, 0.23) if i % 2 == 0 else Color(0.49, 0.35, 0.19)
+			if tree_kind == "round":
+				wide *= 1.35
+				bark = Color(0.45, 0.3, 0.17) if i % 2 == 0 else Color(0.41, 0.27, 0.15)
+			elif tree_kind == "bare":
+				bark = Color(0.2, 0.16, 0.16) if i % 2 == 0 else Color(0.17, 0.13, 0.14)
+			elif tree_kind == "cone":
+				bark = Color(0.78, 0.5, 0.25)
 			trunk.append([U.cyl_low(wide - 0.03, wide, seg * 1.04, 8), bark, at * U.xf(Vector3(0, seg * 0.5, 0))])
 			at = at * U.xf(Vector3(0, seg, 0))
 		palm_trunks.append(U.merge(trunk))
 		palm_tops.append(at.origin)
 		# The crown: drooping fronds in two greens, and a few coconuts
 		var crown: Array = []
+		if tree_kind == "round":
+			crown.append([U.ball(1.55, 10), leaf, U.xf(Vector3(0, 0.7, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0))])
+			for i in range(5):
+				var ra: float = TAU * float(i) / 5.0 + float(k)
+				crown.append([U.ball(1.05, 9), leaf.lightened(0.12) if i % 2 == 0 else leaf.darkened(0.12), U.xf(Vector3(cos(ra) * 1.15, 0.25 + 0.3 * float(i % 2), sin(ra) * 1.15))])
+			crown.append([U.ball(0.9, 9), leaf.lightened(0.2), U.xf(Vector3(0.3, 1.75, 0.1))])
+			palm_crowns.append(U.merge(crown))
+			continue
+		if tree_kind == "cone":
+			for i in range(3):
+				crown.append([U.cyl_low(0.0, 1.7 - 0.45 * float(i), 1.6, 10), Color(0.15, 0.62, 0.3).lightened(0.08 * float(i)), U.xf(Vector3(0, 0.3 + 1.0 * float(i), 0))])
+			crown.append([U.ball(0.26, 8), Color(1.0, 0.82, 0.15), U.xf(Vector3(0, 3.2, 0)), 0.3])
+			for i in range(5):
+				var ba: float = TAU * float(i) / 5.0
+				crown.append([U.ball(0.16, 6), [Color(0.95, 0.2, 0.2), Color(0.2, 0.45, 0.95), Color(1.0, 0.8, 0.1)][i % 3], U.xf(Vector3(cos(ba) * 1.25, -0.25, sin(ba) * 1.25))])
+			palm_crowns.append(U.merge(crown))
+			continue
+		if tree_kind == "bare":
+			var wood: Color = Color(0.2, 0.16, 0.16)
+			for i in range(6):
+				var limb: Transform3D = U.xf(Vector3(0, -0.2, 0), Vector3(0, 60.0 * float(i) + float(k) * 20.0, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -(38.0 + 14.0 * float(i % 3))))
+				var reach: float = 1.5 + 0.3 * float(i % 2)
+				crown.append([U.cyl_low(0.04, 0.13, reach, 6), wood, limb * U.xf(Vector3(0, reach * 0.5, 0))])
+				var twig: Transform3D = limb * U.xf(Vector3(0, reach * 0.95, 0), Vector3(0, 0, 42.0 if i % 2 == 0 else -40.0))
+				crown.append([U.cyl_low(0.02, 0.05, 0.9, 5), wood, twig * U.xf(Vector3(0, 0.45, 0))])
+				var twig2: Transform3D = limb * U.xf(Vector3(0, reach * 0.55, 0), Vector3(50, 0, 30))
+				crown.append([U.cyl_low(0.02, 0.045, 0.7, 5), wood, twig2 * U.xf(Vector3(0, 0.35, 0))])
+				if tid == "spooky" and i % 2 == 0:
+					crown.append([U.ball(0.36, 7), leaf if i % 4 == 0 else leaf.darkened(0.2), twig * U.xf(Vector3(0, 0.85, 0))])  # the last autumn leaves
+			crown.append([U.ball(0.2, 7), wood, U.xf(Vector3(0, -0.1, 0))])
+			palm_crowns.append(U.merge(crown))
+			continue
 		for i in range(9):
 			var yaw: float = 40.0 * float(i) + float(k) * 13.0
 			var cur: Transform3D = U.xf(Vector3.ZERO, Vector3(0, yaw, 0))
