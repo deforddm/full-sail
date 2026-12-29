@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.8"
+const VERSION = "40.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1609,7 +1609,9 @@ func _update_critters(delta: float) -> void:
 					fireworks_left = maxf(fireworks_left, 3.0)
 					sfx.play("cheer")
 					hud.message_hold("The WHOLE GANG!  All " + str(pals) + " animals here are Max's friends.  +20 gold", 6.0, 4.0)
+					hud.forget(["made friends with Max"])  # the single-friend banners still waiting would only come after the big one
 					print("CRITTER whole gang ", pals, " ", c[5], " gold ", gold)
+					wish_event("gang")
 				if node.has_meta("golden"):
 					node.remove_meta("golden")
 					deeds["golden_day"] = day_number
@@ -4792,6 +4794,8 @@ func wish_text() -> String:
 			kinds.append(["ptero", 1])
 		if found.has("starfall") and int(deeds.get("stars_day", 0)) != day_number:
 			kinds.append(["starhunt", 1])
+		if int(deeds.get("friends", 0)) >= 3 and int(deeds.get("gang_day", 0)) != day_number:
+			kinds.append(["gang", 1])
 		if found.has("spooky") and int(deeds.get("sweets_day", 0)) != day_number:
 			kinds.append(["sweethunt", 1])
 		if crew.has("fisher"):
@@ -4822,6 +4826,8 @@ func wish_text() -> String:
 			what = "catch a pterosaur's present on Fossil Dunes"
 		"starhunt":
 			what = "find all five fallen stars on Starfall Atoll"
+		"gang":
+			what = "make friends with every animal on one island in a single visit"
 		"sweethunt":
 			what = "find all five lost sweets on Pumpkin Hollow"
 		"creature":
