@@ -60,6 +60,8 @@ func _ready() -> void:
 	_build_hazards()
 	if def["id"] == "kraken":
 		_kraken_arms()
+	if def["id"] == "sky":
+		_sky_dress()
 	_build_ship()
 	_spawn_treasures()
 	_spawn_creatures()
@@ -99,6 +101,51 @@ func _build_ground() -> void:
 	ground.height = 4.0
 	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
 	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into
+
+
+# Skyreach Isle: a bank of clouds all round the shore, so the island seems to float, and a rainbow over it.
+func _sky_dress() -> void:
+	var puffs: Array = []
+	for k in range(46):
+		var around: float = TAU * float(k) / 46.0
+		if absf(angle_difference(around, PI * 0.5)) < 0.3:
+			continue  # a gap where the ship lies
+		var out: float = radius + 9.0 + 7.0 * absf(sin(float(k) * 1.9))
+		var mid: Vector3 = Vector3(cos(around) * out, 0.2, sin(around) * out)
+		for j in range(4):
+			var r: float = 2.4 + 1.5 * absf(sin(float(k * 3 + j) * 1.3))
+			var off: Vector3 = Vector3(sin(float(k + j) * 2.1) * 3.2, 0.5 * float(j % 2), cos(float(k * 2 + j) * 1.7) * 3.2)
+			puffs.append([U.ball(1.0, 10), Color(1.0, 1.0, 1.0) if j % 2 == 0 else Color(0.9, 0.94, 1.0), U.xf(mid + off, Vector3.ZERO, Vector3(r, r * 0.62, r)), 0.25])
+	var bank: MeshInstance3D = U.baked(self, U.merge(puffs))
+	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the rainbow: seven ribbons in a half circle, standing across the island behind the meadow
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands: Array = [Color(0.95, 0.2, 0.2), Color(1.0, 0.55, 0.1), Color(1.0, 0.9, 0.2), Color(0.25, 0.8, 0.3), Color(0.2, 0.6, 1.0), Color(0.3, 0.3, 0.85), Color(0.6, 0.3, 0.85)]
+	var arc_r: float = radius * 0.72
+	for b in range(7):
+		var r1: float = arc_r - 1.1 * float(b)
+		var r0: float = r1 - 1.1
+		for i in range(48):
+			var a0: float = PI * float(i) / 48.0
+			var a1: float = PI * float(i + 1) / 48.0
+			var q: Array = [Vector3(cos(a0) * r0, sin(a0) * r0, 0), Vector3(cos(a0) * r1, sin(a0) * r1, 0), Vector3(cos(a1) * r1, sin(a1) * r1, 0), Vector3(cos(a1) * r0, sin(a1) * r0, 0)]
+			for v in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+				st.set_color(bands[b])
+				st.add_vertex(v)
+	var bow: MeshInstance3D = MeshInstance3D.new()
+	bow.mesh = st.commit()
+	var bm: StandardMaterial3D = StandardMaterial3D.new()
+	bm.vertex_color_use_as_albedo = true
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_color = Color(1, 1, 1, 0.55)
+	bow.material_override = bm
+	bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bow.position = Vector3(0, -1.5, -radius * 0.35)
+	add_child(bow)
+	print("ISLAND sky clouds ", puffs.size(), " and a rainbow")
 
 
 # Kraken's Rest: the sleeping kraken's arms rise out of the shallows all round the island and sway.
