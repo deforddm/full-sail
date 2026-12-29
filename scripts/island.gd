@@ -50,6 +50,7 @@ var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
 var lighthouse_beam: Node3D = null
 var kraken_arms: Array = []  # [arm, phase, yaw]
+var sky_bow: StandardMaterial3D = null
 
 func _ready() -> void:
 	radius = def["radius"]
@@ -116,6 +117,10 @@ func _sky_dress() -> void:
 			var r: float = 2.4 + 1.5 * absf(sin(float(k * 3 + j) * 1.3))
 			var off: Vector3 = Vector3(sin(float(k + j) * 2.1) * 3.2, 0.5 * float(j % 2), cos(float(k * 2 + j) * 1.7) * 3.2)
 			puffs.append([U.ball(1.0, 10), Color(1.0, 1.0, 1.0) if j % 2 == 0 else Color(0.9, 0.94, 1.0), U.xf(mid + off, Vector3.ZERO, Vector3(r, r * 0.62, r)), 0.25])
+			# smaller billows on top, so it reads as cloud and not as a snowdrift
+			for b in range(2):
+				var br: float = r * (0.5 - 0.12 * float(b))
+				puffs.append([U.ball(1.0, 8), Color(1.0, 1.0, 1.0), U.xf(mid + off + Vector3(sin(float(j + b) * 2.6) * r * 0.5, r * 0.5 + br * 0.3, cos(float(k + b) * 1.9) * r * 0.5), Vector3.ZERO, Vector3(br, br * 0.8, br)), 0.25])
 	var bank: MeshInstance3D = U.baked(self, U.merge(puffs))
 	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the rainbow: seven ribbons in a half circle, standing across the island behind the meadow
@@ -140,7 +145,10 @@ func _sky_dress() -> void:
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.albedo_color = Color(1, 1, 1, 0.55)
+	bm.albedo_color = Color(1, 1, 1, 0.7)
+	bm.disable_fog = true  # the haze washed the colours out to cream
+	bm.render_priority = 2  # after the sea, which otherwise painted over it at the horizon
+	sky_bow = bm
 	bow.material_override = bm
 	bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bow.position = Vector3(0, -1.5, -radius * 0.35)
@@ -473,6 +481,10 @@ func _sign(pos: Vector3, text: String) -> void:
 func _process(_delta: float) -> void:
 	# Palm crowns nod in the wind
 	var now: float = float(Time.get_ticks_msec()) * 0.001
+	if sky_bow != null:
+		# bright by day, a faint moonbow at night
+		var lit: float = lerpf(0.22, 1.0, main.daylight)
+		sky_bow.albedo_color = Color(lit, lit, lit, lerpf(0.28, 0.72, main.daylight))
 	for arm in kraken_arms:
 		arm[0].rotation = Vector3(sin(now * 0.5 + arm[1]) * 0.1, arm[2], cos(now * 0.37 + arm[1]) * 0.13)
 	if lighthouse_beam != null:
