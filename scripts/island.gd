@@ -49,6 +49,7 @@ var veils: Array = []  # [trunk, crown or null, middle of the tree on the ground
 var crowns: Array = []  # [crown node, yaw, phase] of every palm, for the wind
 
 var lighthouse_beam: Node3D = null
+var kraken_arms: Array = []  # [arm, phase, yaw]
 
 func _ready() -> void:
 	radius = def["radius"]
@@ -57,6 +58,8 @@ func _ready() -> void:
 	spawn_pos = Vector3(0, 0.3, radius - 16.0)
 	_build_ground()
 	_build_hazards()
+	if def["id"] == "kraken":
+		_kraken_arms()
 	_build_ship()
 	_spawn_treasures()
 	_spawn_creatures()
@@ -96,6 +99,40 @@ func _build_ground() -> void:
 	ground.height = 4.0
 	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
 	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into
+
+
+# Kraken's Rest: the sleeping kraken's arms rise out of the shallows all round the island and sway.
+func _kraken_arms() -> void:
+	var skin: Color = Color(0.5, 0.14, 0.3)
+	var count: int = 0
+	for k in range(7):
+		var around: float = TAU * float(k) / 7.0 + 0.25
+		if absf(angle_difference(around, PI * 0.5)) < 0.75:
+			continue  # none in front of the landing
+		var tall: float = 0.75 + 0.35 * absf(sin(float(k) * 2.3))
+		var parts: Array = []
+		var at: Vector3 = Vector3(0, -1.2, 0)
+		var lean: float = 0.0
+		for j in range(17):
+			var t: float = float(j) / 16.0
+			var thick: float = lerpf(1.0, 0.16, pow(t, 0.8)) * tall
+			var tone: Color = skin.darkened(0.12 * float(j % 2))
+			parts.append([U.ball(1.0, 10), tone, U.xf(at, Vector3(0, 0, -rad_to_deg(lean)), Vector3(thick, thick * 1.25, thick))])
+			if j > 2:
+				# pale suckers down the inside of the curl
+				var inward: Vector3 = Vector3(cos(lean), -sin(lean), 0.0)
+				for side in [-1.0, 1.0]:
+					parts.append([U.ball(thick * 0.3, 6), Color(0.95, 0.72, 0.78), U.xf(at + inward * thick * 0.88 + Vector3(0, 0, side * thick * 0.33), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))])
+			lean += 0.02 + 0.3 * t * t * 1.9
+			at += Vector3(sin(lean), cos(lean), 0.0) * thick * 0.95
+		var arm: MeshInstance3D = U.baked(self, U.merge(parts), Vector3(cos(around), 0.0, sin(around)) * (radius + 9.0 + 3.0 * float(k % 2)), Vector3(0, -rad_to_deg(around) + 180.0 + 35.0 * sin(float(k) * 1.7), 0))
+		kraken_arms.append([arm, float(k) * 1.9, arm.rotation.y])
+		count += 1
+	print("ISLAND kraken arms ", count)
+	if main != null and main._arg("--arms") and not kraken_arms.is_empty():
+		var first: Vector3 = kraken_arms[0][0].position
+		main.test_view("kraken_arms", first * 0.55 + Vector3(0, 5.0, 0), first + Vector3(0, 3.0, 0), 6.0)
+		main.test_view("kraken_far", Vector3(0, 14.0, radius * 0.2), kraken_arms[kraken_arms.size() / 2][0].position + Vector3(0, 2.0, 0), 9.0)
 
 
 func _build_hazards() -> void:
@@ -389,6 +426,8 @@ func _sign(pos: Vector3, text: String) -> void:
 func _process(_delta: float) -> void:
 	# Palm crowns nod in the wind
 	var now: float = float(Time.get_ticks_msec()) * 0.001
+	for arm in kraken_arms:
+		arm[0].rotation = Vector3(sin(now * 0.5 + arm[1]) * 0.1, arm[2], cos(now * 0.37 + arm[1]) * 0.13)
 	if lighthouse_beam != null:
 		lighthouse_beam.visible = main.daylight < 0.5
 		lighthouse_beam.rotation.y = now * 0.7
@@ -1343,7 +1382,7 @@ func _rock(pos: Vector3, size: float) -> void:
 			var turn: Transform3D = U.xf(Vector3.ZERO, Vector3(0, 90.0 * float(face), 0))
 			var plate: MeshInstance3D = U.mesh(rock, U.box(Vector3(side * 0.66, side * 0.66, 0.04)), paint.lightened(0.5), Vector3.ZERO)
 			plate.transform = turn * U.xf(Vector3(0, 0, side * 0.5))
-			var dot: MeshInstance3D = U.mesh(rock, U.cyl_low(side * 0.16, side * 0.16, 0.05, 14), paints[(which + 1 + face) % 4], Vector3.ZERO)
+			var dot: MeshInstance3D = U.mesh(rock, U.cyl_low(side * 0.16, side * 0.16, 0.05, 14), paints[(which + 1 + face % 3) % 4], Vector3.ZERO)
 			dot.transform = turn * U.xf(Vector3(0, 0, side * 0.5 + 0.02), Vector3(90, 0, 0))
 		var lid: MeshInstance3D = U.mesh(rock, U.box(Vector3(side * 0.66, 0.04, side * 0.66)), paint.lightened(0.5), Vector3(0, side * 0.5, 0))
 		lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
