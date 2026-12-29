@@ -1332,7 +1332,7 @@ func _rock(pos: Vector3, size: float) -> void:
 			var faces: PackedVector3Array = _rock_peaks[which].get_faces()
 			for k in range(5):
 				var at: Vector3 = skin * faces[(k * 7 + int(absf(pos.x) * 3.0)) % faces.size()]
-				if at.y - pos.y > size * 0.85:
+				if at.y - pos.y > size * 0.8:
 					decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(at - Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
 	# A couple of small stones at its foot
 	for k in range(2):

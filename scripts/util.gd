@@ -169,22 +169,26 @@ static func rock_mesh(seed_value: float, bump: float = 0.3) -> ArrayMesh:
 
 # A skin over the top of a rock mesh (snow or moss): the rock's own upper faces, lifted a little,
 # so it follows the rock's shape exactly and can never hang out over the side.
-static func rock_cap(rock: ArrayMesh, from_y: float = 0.62, lift: float = 0.09) -> ArrayMesh:
+static func rock_cap(rock: ArrayMesh, from_y: float = 0.45, lift: float = 0.06) -> ArrayMesh:
 	var faces: PackedVector3Array = rock.get_faces()
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var used: int = 0
 	for t in range(faces.size() / 3):
-		var high: int = 0
+		# cut each face off at one level, so the lower edge is a clean line round the rock
+		var poly: Array = []
 		for k in range(3):
-			if faces[t * 3 + k].y > from_y:
-				high += 1
-		if high < 2:
-			continue
-		for k in range(3):
-			var v: Vector3 = faces[t * 3 + k]
-			st.add_vertex(v + v.normalized() * (lift if v.y > from_y else 0.012))
-		used += 1
+			var a: Vector3 = faces[t * 3 + k]
+			var b: Vector3 = faces[t * 3 + (k + 1) % 3]
+			if a.y >= from_y:
+				poly.append(a)
+			if (a.y >= from_y) != (b.y >= from_y):
+				poly.append(a.lerp(b, (from_y - a.y) / (b.y - a.y)))
+		for k in range(1, poly.size() - 1):
+			for v in [poly[0], poly[k], poly[k + 1]]:
+				var out: Vector3 = Vector3(v.x, v.y * 0.5, v.z).normalized()
+				st.add_vertex(v + out * lift * (0.35 + 0.65 * clampf((v.y - from_y) * 4.0, 0.0, 1.0)))
+			used += 1
 	if used == 0:
 		return rock
 	st.generate_normals()
