@@ -783,6 +783,13 @@ func _scatter_decor() -> void:
 				_mushroom(pos, size * 4.0, Color(0.9, 0.25, 0.2) if pick < 0.15 else Color(0.95, 0.6, 0.15), 0.0)
 			else:
 				_flower(pos, size * 4.5, Color.from_hsv(0.07 + floorf(pick * 6.0) / 6.0 * 0.58, 0.75, 1.0))
+		elif id == "spooky":
+			if pick < 0.5:
+				_pumpkin(pos, size * (1.0 + pick * 2.0), false)
+			elif pick < 0.8:
+				_pumpkin(pos, size * 1.6, true)
+			else:
+				_candle(pos, size * 1.3)
 		elif id == "dino":
 			if pick < 0.35:
 				_rib_cage(pos, size * 1.5, pick)
@@ -845,6 +852,39 @@ func _big_bone(pos: Vector3, size: float, pick: float) -> void:
 	for end in [-1.0, 1.0]:
 		for side in [-1.0, 1.0]:
 			fossils.append([U.ball(0.14 * size, 8), bone, U.xf(pos + along * end * half + across * side * 0.1 * size + Vector3(0, 0.13 * size, 0))])
+
+
+# Pumpkin Hollow: a ribbed pumpkin with a stalk; a lantern one has a glowing grin that faces the landing side
+func _pumpkin(pos: Vector3, size: float, lantern: bool) -> void:
+	var orange: Color = Color(0.95, 0.5, 0.1)
+	var r: float = 0.42 * size
+	var mid: Vector3 = pos + Vector3(0, r * 0.72, 0)
+	for k in range(5):
+		var turn: float = float(k) * 36.0
+		decor.append([U.ball(r, 10), orange if k % 2 == 0 else orange.darkened(0.1), U.xf(mid, Vector3(0, turn, 0), Vector3(1.0, 0.8, 0.62))])
+	decor.append([U.cyl_low(0.05 * size, 0.08 * size, 0.2 * size, 6), Color(0.3, 0.45, 0.2), U.xf(mid + Vector3(0, r * 0.85, 0), Vector3(0, 0, 12))])
+	if not lantern:
+		return
+	# the face looks toward whoever comes up from the beach: outward from the island's middle
+	var face: Vector3 = Vector3(pos.x, 0, pos.z).normalized()
+	if face.length() < 0.5:
+		face = Vector3(0, 0, 1)
+	var side: Vector3 = Vector3(-face.z, 0, face.x)
+	var glow: Color = Color(1.0, 0.85, 0.3)
+	var front: Vector3 = mid + face * r * 0.97
+	for eye in [-1.0, 1.0]:
+		decor.append([U.cyl_low(0.0, 0.11 * size, 0.14 * size, 3), glow, U.xf(front + side * eye * r * 0.36 + Vector3(0, r * 0.22, 0) - face * r * 0.1), 1.2])
+	for tooth in range(5):
+		var along: float = (float(tooth) - 2.0) * 0.2
+		decor.append([U.ball(0.06 * size, 6), glow, U.xf(front + side * along * r + Vector3(0, -r * 0.2 - absf(along) * -r * 0.5, 0) - face * (absf(along) * r * 0.22)), 1.2])
+
+
+# A fat candle with a glowing flame, standing in a puddle of wax
+func _candle(pos: Vector3, size: float) -> void:
+	var wax: Color = Color(0.95, 0.92, 0.82)
+	decor.append([U.cyl_low(0.2 * size, 0.24 * size, 0.06 * size, 8), wax, U.xf(pos + Vector3(0, 0.03 * size, 0))])
+	decor.append([U.cyl_low(0.1 * size, 0.12 * size, 0.7 * size, 8), wax, U.xf(pos + Vector3(0, 0.35 * size, 0))])
+	decor.append([U.ball(0.09 * size, 6), Color(1.0, 0.75, 0.25), U.xf(pos + Vector3(0, 0.82 * size, 0), Vector3.ZERO, Vector3(0.8, 1.5, 0.8)), 1.5])
 
 
 func _cactus(pos: Vector3, size: float) -> void:

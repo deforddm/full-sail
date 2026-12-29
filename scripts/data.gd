@@ -383,6 +383,31 @@ static func islands() -> Array:
 			"stone_rings": [Vector3(-34, 0, 9)],
 			"recruits": [],
 		},
+		{
+			# Pumpkin Hollow: a friendly-spooky island of pumpkins and lanterns at the south edge of the Far Sea
+			"id": "spooky", "name": "Pumpkin Hollow", "sea_pos": Vector2(-40, 790), "radius": 64.0,
+			"locked": false, "ship": 3, "far": true, "seed": 3131, "trees": 16, "rocks": 22, "bushes": 34, "shells": 30,
+			"sand": Color(0.45, 0.36, 0.4), "grass": Color(0.36, 0.42, 0.3), "leaf": Color(0.92, 0.5, 0.14),
+			"treasures": [
+				["Candy Corn Tooth", Vector3(-12, 0, 36), "none", false, Color(1.0, 0.75, 0.2)],
+				["Black Cat's Bell", Vector3(26, 0, 25), "mound", false, Color(1.0, 0.85, 0.3)],
+				["Witch's Tea Kettle", Vector3(-34, 0, 9), "none", true, Color(0.45, 0.3, 0.6)],
+				["Giggling Skull Mug", Vector3(37, 0, 1), "boulder", false, Color(0.95, 0.93, 0.85)],
+				["Bat Wing Kite", Vector3(5, 0, -7), "none", false, Color(0.35, 0.25, 0.5)],
+				["Friendly Ghost's Bedsheet", Vector3(-26, 0, -23), "mound", false, Color(0.92, 0.95, 1.0)],
+				["Spider Silk Hammock", Vector3(30, 0, -29), "none", false, Color(0.85, 0.85, 0.9)],
+				["The Great Pumpkin Crown", Vector3(0, 0, -50), "none", false, Color(1.0, 0.55, 0.1), 5],
+				["Midnight Lollipop", Vector3(-42, 0, -11), "mound", false, Color(0.7, 0.3, 0.9), 0, "bottle"],
+			],
+			"creatures": [
+				["wisp", Vector3(-10, 0, 33)], ["thorn", Vector3(28, 0, 22)], ["wisp", Vector3(35, 0, 4)],
+				["storm", Vector3(7, 0, -4)], ["thorn", Vector3(-24, 0, -20)], ["wisp", Vector3(28, 0, -26)],
+				["thorn", Vector3(-8, 0, -42)], ["storm", Vector3(6, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
+			],
+			"signs": [[Vector3(7, 0, 43), "PUMPKIN HOLLOW\nSpooky, but friendly!\nThe lanterns glow at night.\nThe great crown needs\n5 deckhands."]],
+			"stone_rings": [Vector3(-34, 0, 9)],
+			"recruits": [],
+		},
 	]
 
 
@@ -486,6 +511,15 @@ static func lore(treasure_name: String) -> String:
 		"Sabre Cat's Golden Fang": "The cat was huge. So was its toothache.",
 		"The Great Thunder Lizard Skull": "Biscuit thinks it is the best bone in the whole world.",
 		"Tiny Dino Footprint": "The smallest step of a very big family.",
+		"Candy Corn Tooth": "Somebody very big has a very sweet tooth.",
+		"Black Cat's Bell": "It rings whenever someone tells a fib.",
+		"Witch's Tea Kettle": "It whistles a spooky tune when the tea is ready.",
+		"Giggling Skull Mug": "Hot chocolate tastes funnier out of it.",
+		"Bat Wing Kite": "It only flies after sunset.",
+		"Friendly Ghost's Bedsheet": "Freshly washed. He was very shy without it.",
+		"Spider Silk Hammock": "Soft as a cloud and strong as a ship's rope.",
+		"The Great Pumpkin Crown": "Worn by the biggest pumpkin that ever grew.",
+		"Midnight Lollipop": "It changes flavour when the clock strikes twelve.",
 		"Chocolate Coin Chest": "Real gold outside, real chocolate inside.",
 		"Peppermint Compass": "The needle always points to dessert.",
 		"Sugarplum Night Lamp": "It glows brightest at bedtime.",
