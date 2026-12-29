@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.3"
+const VERSION = "38.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2047,7 +2047,7 @@ func _place_eggs() -> void:
 		if starry:
 			# a fallen star: it glows in a little scorched hollow, standing on two points
 			var gold_star: Color = Color(1.0, 0.86, 0.3)
-			var star_parts: Array = [[_ring(0.34, 0.6), Color(0.2, 0.18, 0.24), U.xf(Vector3(0, 0.05, 0))],
+			var star_parts: Array = [[_ring(0.34, 0.6), Color(0.2, 0.18, 0.24), U.xf(Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.0, 0.35, 1.0))],
 				[U.ball(0.16, 8), gold_star, U.xf(Vector3(0, 0.5, 0)), 1.0]]
 			for point in range(5):
 				var lean: float = float(point) * 72.0
@@ -2109,6 +2109,7 @@ func _update_eggs() -> void:
 			var more: String = str(hunt["done"])
 			if island_id != "dino":
 				fireworks_left = maxf(fireworks_left, 5.0)
+				wish_event("starhunt")
 			elif won == CLUTCHES_FOR_HAT:
 				more = "That is " + str(won) + " days of eggs: Max wins the EGGSHELL CAP!  ([J] in the ship menu)"
 				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
@@ -2666,7 +2667,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 357
+const NEWS_ID: int = 384
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -2675,14 +2676,15 @@ const NEWS: Array = [
 	"NEW: one animal a day wears a GOLDEN STAR. And the fame board on Pup's Cove counts Max's fame stars!",
 	"NEW ISLAND: FOSSIL DUNES has appeared on the chart of the Far Sea. Giant bones, and Old Thunderjaw guards the great skull!",
 	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!",
-	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!"]
+	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!",
+	"NEW on Starfall Atoll: five FALLEN STARS land in new places every day. Biscuit can sniff them out. Find all five for fireworks!"]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
 	var seen: int = int(deeds.get("news", 0))
-	var first: int = NEWS.size() - 1 if seen >= 343 else (NEWS.size() - 2 if seen >= 325 else (NEWS.size() - 3 if seen >= 267 else (NEWS.size() - 4 if seen >= 248 else (NEWS.size() - 5 if seen >= 244 else 0))))  # seen the older lines already
+	var first: int = NEWS.size() - 1 if seen >= 357 else (NEWS.size() - 2 if seen >= 343 else (NEWS.size() - 3 if seen >= 325 else (NEWS.size() - 4 if seen >= 267 else (NEWS.size() - 5 if seen >= 248 else (NEWS.size() - 6 if seen >= 244 else 0)))))  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
@@ -3951,7 +3953,9 @@ func _update_log() -> void:
 	if pair.size() > 0:
 		tally += "     ".join(pair) + "\n"
 	if things_built() > 0:
-		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (14 win the builder's hard hat)" if things_built() < 14 else "") + "\n"
+		tally += "Things built by the landing:  " + str(things_built()) + " of " + str(BUILDS.size()) + ("   (14 win the builder's hard hat)" if things_built() < 14 else "") + ("     Fallen star days:  " + str(int(deeds["star_days"])) if int(deeds.get("star_days", 0)) > 0 else "") + "\n"
+	elif int(deeds.get("star_days", 0)) > 0:
+		tally += "Fallen star days:  " + str(int(deeds["star_days"])) + "\n"
 	if tally != "":
 		text += "\n" + tally
 	text += "\nFame:  " + str(fame()) + " stars   (see the fame board on Pup's Cove)\n"
@@ -4621,6 +4625,8 @@ func wish_text() -> String:
 			kinds.append(["longneck", 1])
 		if far_ready() and int(deeds.get("ptero_day", 0)) != day_number:
 			kinds.append(["ptero", 1])
+		if found.has("starfall") and int(deeds.get("stars_day", 0)) != day_number:
+			kinds.append(["starhunt", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -4647,6 +4653,8 @@ func wish_text() -> String:
 			what = "visit Longneck the sea dinosaur in the Far Sea"
 		"ptero":
 			what = "catch a pterosaur's present on Fossil Dunes"
+		"starhunt":
+			what = "find all five fallen stars on Starfall Atoll"
 		"creature":
 			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
 		"treasure":
@@ -5406,6 +5414,7 @@ func _autoplay() -> void:
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
 		deeds["clutch"] = 2
+		deeds["star_days"] = 2
 		deeds["bone_cove"] = 1
 		deeds["wish"] = 3
 		print("FULLLOG hazards ", hazards_done(), " built ", things_built(), " golden ", deeds["golden"])
