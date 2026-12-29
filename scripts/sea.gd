@@ -43,6 +43,8 @@ var longneck_time: float = 0.0
 var longneck_dive: float = 0.0
 var longneck_chase: bool = false
 var lighthouse_beam: Node3D = null
+var sea_bow: StandardMaterial3D = null
+var isle_shots: bool = false
 var island_labels: Array = []
 var bottle_nodes: Array = []  # each: [node, island def]
 var serpents: Array = []  # each: [node, centre, circle radius, phase]
@@ -711,6 +713,21 @@ func _build_island_model(def: Dictionary) -> void:
 		# Home's lighthouse: its beam sweeps the sea at night so Max can always find Pup's Cove
 		var house: Node3D = Look.lighthouse(self, center + Vector3(-0.6, 0, -0.8) * (r + 6.0))
 		lighthouse_beam = house.get_node("beam")
+	if str(def["id"]) == "kraken":
+		# the kraken's arms show from far off
+		for k in range(7):
+			var around: float = TAU * float(k) / 7.0 + 0.45
+			var arm_tall: float = 1.4 + 0.6 * absf(sin(float(k) * 2.3))
+			U.baked(self, Look.tentacle(arm_tall), center + Vector3(cos(around), 0.0, sin(around)) * (r + 11.5 + 3.0 * float(k % 2)), Vector3(0, -rad_to_deg(around) + 180.0 + 35.0 * sin(float(k) * 1.7), 0))
+	if str(def["id"]) == "sky":
+		# Skyreach floats on its cloud bank under its rainbow, from the sea too
+		var bank: MeshInstance3D = U.baked(self, Look.cloud_bank(r), center)
+		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var bow: MeshInstance3D = Look.rainbow(r)
+		bow.position += center
+		sea_bow = bow.material_override
+		add_child(bow)
+	print("SEA island ", def["id"], " trees ", str(def.get("trees", 0)))
 	var title: String = def["name"]
 	if def.has("volcano"):
 		U.mesh(self, U.cyl(4.0, 13.0, 30.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 15.0, -12.0))
@@ -726,6 +743,13 @@ func _build_island_model(def: Dictionary) -> void:
 		var leaf2: Color = leaf.lightened(0.14)
 		var bark: Color = Color(0.53, 0.38, 0.21)
 		var snowy: bool = def["id"] == "frost"
+		var shape: String = "palm"
+		if ["garden", "sky", "candy"].has(str(def["id"])):
+			shape = "round"
+		elif def["id"] == "toy":
+			shape = "cone"
+		elif ["spooky", "thunder", "ember", "dragon"].has(str(def["id"])):
+			shape = "bare"
 		for i in range(int(def.get("trees", 0))):
 			var a: float = trng.randf_range(0.0, TAU)
 			var d: float = sqrt(trng.randf()) * r * 0.8
@@ -738,6 +762,31 @@ func _build_island_model(def: Dictionary) -> void:
 					var f: float = float(layer)
 					parts.append([U.cyl_low(0.0, 2.0 - f * 0.5, tall * 0.42, 7), Color(0.1, 0.38, 0.3), U.xf(p + Vector3(0, 1.4 + tall * 0.2 + f * tall * 0.22, 0))])
 					parts.append([U.cyl_low(0.0, 1.1 - f * 0.28, tall * 0.2, 7), Color(0.97, 0.98, 1.0), U.xf(p + Vector3(0, 1.5 + tall * 0.31 + f * tall * 0.22, 0))])
+				continue
+			# each island's own kind of tree, as ashore, so islands can be told apart from the ship
+			if shape == "round":
+				parts.append([U.cyl_low(0.26, 0.36, tall * 0.6, 6), bark, U.xf(p + Vector3(0, tall * 0.3, 0))])
+				var crown: Color = leaf if def["id"] == "candy" else Color(0.28, 0.6, 0.24)
+				parts.append([U.ball(1.0, 8), crown, U.xf(p + Vector3(0, tall * 0.78, 0), Vector3(0, turn, 0), Vector3(2.3, 1.9, 2.3))])
+				parts.append([U.ball(1.0, 6), leaf.lightened(0.1), U.xf(p + Vector3(1.1, tall * 0.95, 0.6), Vector3.ZERO, Vector3(1.2, 1.0, 1.2))])
+				parts.append([U.ball(1.0, 6), leaf.lightened(0.1), U.xf(p + Vector3(-1.0, tall * 0.7, -0.9), Vector3.ZERO, Vector3(1.1, 0.9, 1.1))])
+				continue
+			if shape == "cone":
+				parts.append([U.cyl_low(0.24, 0.3, 1.2, 6), bark, U.xf(p + Vector3(0, 0.6, 0))])
+				for layer in range(3):
+					var lf: float = float(layer)
+					parts.append([U.cyl_low(0.0, 2.1 - lf * 0.55, tall * 0.42, 8), Color(0.13, 0.55, 0.3), U.xf(p + Vector3(0, 1.2 + tall * 0.2 + lf * tall * 0.22, 0))])
+				parts.append([U.ball(0.3, 6), Color(1.0, 0.8, 0.15), U.xf(p + Vector3(0, 1.45 + tall * 0.86, 0))])
+				continue
+			if shape == "bare":
+				var dark: Color = Color(0.2, 0.16, 0.15)
+				var stem: Transform3D = U.xf(p, Vector3(0, turn, 0))
+				parts.append([U.cyl_low(0.14, 0.34, tall, 6), dark, stem * U.xf(Vector3(0, tall * 0.5, 0))])
+				for bk in range(4):
+					var limb: Transform3D = stem * U.xf(Vector3(0, tall * (0.55 + 0.11 * float(bk)), 0), Vector3(0, 95.0 * float(bk), 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -52.0))
+					parts.append([U.cyl_low(0.05, 0.12, tall * 0.42, 5), dark, limb * U.xf(Vector3(0, tall * 0.21, 0))])
+					if def["id"] == "spooky":
+						parts.append([U.ball(1.0, 6), Color(0.9, 0.45, 0.08), limb * U.xf(Vector3(0, tall * 0.42, 0), Vector3.ZERO, Vector3(0.8, 0.3, 0.8))])
 				continue
 			var base: Transform3D = U.xf(p, Vector3(0, turn, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, -9.0))
 			parts.append([U.cyl_low(0.2, 0.32, tall, 6), bark, base * U.xf(Vector3(0, tall * 0.5, 0))])
@@ -778,6 +827,16 @@ func _build_island_model(def: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not isle_shots and main._arg("--isles") and visible and main.mode == "sea":
+		# test hook: a picture of each island with its own look, as seen from a ship lying off it
+		isle_shots = true
+		var turn_no: int = 0
+		for def in main.open_islands():
+			if ["garden", "sky", "candy", "toy", "spooky", "ember", "kraken", "thunder"].has(str(def["id"])):
+				var c: Vector3 = Vector3(def["sea_pos"].x, 0, def["sea_pos"].y)
+				main.test_view("isle_" + str(def["id"]), c + Vector3(30.0, 20.0, float(def["radius"]) + 80.0), c + Vector3(0, 8.0, 0), 3.0 + 1.3 * float(turn_no))
+				turn_no += 1
+		print("SEA isle pictures ", turn_no)
 	if main._arg("--shipshot") and visible and main.mode == "sea":
 		# test hook: pictures of the ship from the front quarter and from behind, from further out
 		ship_shot_time += delta
@@ -792,6 +851,9 @@ func _physics_process(delta: float) -> void:
 			ship_shot = 3
 			main.test_view("ship_side", boat.global_position + boat.global_basis * Vector3(26, 7, -3) * ship_far, boat.global_position + Vector3(0, 8, 0), 0.0)
 	bob += delta
+	if sea_bow != null:
+		var bow_lit: float = lerpf(0.22, 1.0, main.daylight)
+		sea_bow.albedo_color = Color(bow_lit, bow_lit, bow_lit, lerpf(0.28, 0.72, main.daylight))
 	if lighthouse_beam != null:
 		lighthouse_beam.visible = main.daylight < 0.5
 		lighthouse_beam.rotation.y = bob * 0.7

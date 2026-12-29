@@ -976,3 +976,76 @@ static func set_aurora(root: Node3D, strength: float) -> void:
 	root.visible = strength > 0.01
 	for mi in root.get_children():
 		mi.material_override.set_shader_parameter("strength", strength)
+
+
+# One of the kraken's arms rising out of the sea (also shown round the island from the ship)
+static func tentacle(tall: float) -> Mesh:
+	var skin: Color = Color(0.42, 0.1, 0.22)
+	var parts: Array = []
+	var at: Vector3 = Vector3(0, -1.6, 0)
+	var lean: float = 0.0
+	for j in range(17):
+		var t: float = float(j) / 16.0
+		var thick: float = lerpf(1.0, 0.16, pow(t, 0.8)) * tall
+		var tone: Color = skin.darkened(0.12 * float(j % 2))
+		parts.append([U.ball(1.0, 10), tone, U.xf(at, Vector3(0, 0, -rad_to_deg(lean)), Vector3(thick, thick * 1.25, thick))])
+		if j > 2:
+			# pale suckers down the inside of the curl
+			var inward: Vector3 = Vector3(cos(lean), -sin(lean), 0.0)
+			for side in [-1.0, 1.0]:
+				parts.append([U.ball(thick * 0.3, 6), Color(0.95, 0.72, 0.78), U.xf(at + inward * thick * 0.88 + Vector3(0, 0, side * thick * 0.33), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))])
+		lean += 0.02 + 0.3 * t * t * 1.9
+		at += Vector3(sin(lean), cos(lean), 0.0) * thick * 0.95
+	return U.merge(parts)
+
+
+# The ring of cloud that Skyreach Isle floats on, with a gap where the ship lies
+static func cloud_bank(radius: float) -> Mesh:
+	var puffs: Array = []
+	for k in range(46):
+		var around: float = TAU * float(k) / 46.0
+		if absf(angle_difference(around, PI * 0.5)) < 0.3:
+			continue  # a gap where the ship lies
+		var out: float = radius + 9.0 + 7.0 * absf(sin(float(k) * 1.9))
+		var mid: Vector3 = Vector3(cos(around) * out, 0.2, sin(around) * out)
+		for j in range(4):
+			var r: float = 2.4 + 1.5 * absf(sin(float(k * 3 + j) * 1.3))
+			var off: Vector3 = Vector3(sin(float(k + j) * 2.1) * 3.2, 0.5 * float(j % 2), cos(float(k * 2 + j) * 1.7) * 3.2)
+			puffs.append([U.ball(1.0, 10), Color(1.0, 1.0, 1.0) if j % 2 == 0 else Color(0.9, 0.94, 1.0), U.xf(mid + off, Vector3.ZERO, Vector3(r, r * 0.62, r)), 0.25])
+			# smaller billows on top, so it reads as cloud and not as a snowdrift
+			for b in range(2):
+				var br: float = r * (0.5 - 0.12 * float(b))
+				puffs.append([U.ball(1.0, 8), Color(1.0, 1.0, 1.0), U.xf(mid + off + Vector3(sin(float(j + b) * 2.6) * r * 0.5, r * 0.5 + br * 0.3, cos(float(k + b) * 1.9) * r * 0.5), Vector3.ZERO, Vector3(br, br * 0.8, br)), 0.25])
+	return U.merge(puffs)
+
+
+static func rainbow(radius: float) -> MeshInstance3D:
+	# the rainbow: seven ribbons in a half circle, standing across the island behind the meadow
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands: Array = [Color(0.95, 0.2, 0.2), Color(1.0, 0.55, 0.1), Color(1.0, 0.9, 0.2), Color(0.25, 0.8, 0.3), Color(0.2, 0.6, 1.0), Color(0.3, 0.3, 0.85), Color(0.6, 0.3, 0.85)]
+	var arc_r: float = radius * 0.72
+	for b in range(7):
+		var r1: float = arc_r - 1.1 * float(b)
+		var r0: float = r1 - 1.1
+		for i in range(48):
+			var a0: float = PI * float(i) / 48.0
+			var a1: float = PI * float(i + 1) / 48.0
+			var q: Array = [Vector3(cos(a0) * r0, sin(a0) * r0, 0), Vector3(cos(a0) * r1, sin(a0) * r1, 0), Vector3(cos(a1) * r1, sin(a1) * r1, 0), Vector3(cos(a1) * r0, sin(a1) * r0, 0)]
+			for v in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+				st.set_color(bands[b])
+				st.add_vertex(v)
+	var bow: MeshInstance3D = MeshInstance3D.new()
+	bow.mesh = st.commit()
+	var bm: StandardMaterial3D = StandardMaterial3D.new()
+	bm.vertex_color_use_as_albedo = true
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_color = Color(1, 1, 1, 0.7)
+	bm.disable_fog = true  # the haze washed the colours out to cream
+	bm.render_priority = 2  # after the sea, which otherwise painted over it at the horizon
+	bow.material_override = bm
+	bow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bow.position = Vector3(0, -1.5, -radius * 0.35)
+	return bow
