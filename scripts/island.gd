@@ -706,6 +706,38 @@ func _scatter_scenery() -> void:
 				_broadleaf(bp, xrng.randf_range(1.2, 2.3), xrng.randf())
 				more += 1
 		print("ISLAND jungle broad-leaf plants ", more)
+	if def["id"] == "marsh":
+		# pools of still water with lily pads, and clumps of cattail reeds, so the marsh reads as a marsh
+		var pools: int = 0
+		for i in range(40):
+			var pa: float = xrng.randf_range(0.0, TAU)
+			var pd: float = sqrt(xrng.randf()) * radius * 0.7
+			var pp: Vector3 = Vector3(cos(pa) * pd, 0.0, sin(pa) * pd - 4.0)
+			var pr: float = xrng.randf_range(1.3, 2.8)
+			var lilies: int = xrng.randi_range(1, 3)
+			var turn: float = xrng.randf_range(0.0, 360.0)
+			if pools >= 16 or not _is_free(pp, pr + 0.6) or _in_landing_lane(pp):
+				continue
+			pools += 1
+			var lie: Transform3D = U.xf(pp, Vector3(0, turn, 0), Vector3(1.0, 1.0, 0.72))
+			decor.append([U.cyl_low(pr + 0.25, pr + 0.25, 0.02, 18), Color(0.2, 0.17, 0.12), lie * U.xf(Vector3(0, 0.012, 0))])
+			decor.append([U.cyl_low(pr, pr, 0.02, 18), Color(0.1, 0.3, 0.38), lie * U.xf(Vector3(0, 0.024, 0)), 0.12])
+			decor.append([U.cyl_low(pr * 0.6, pr * 0.6, 0.02, 14), Color(0.16, 0.42, 0.5), lie * U.xf(Vector3(pr * 0.12, 0.034, -pr * 0.1)), 0.18])
+			for l in range(lilies):
+				var la: float = TAU * float(l) / float(lilies) + turn
+				var lp: Vector3 = Vector3(cos(la) * pr * 0.45, 0.05, sin(la) * pr * 0.45)
+				decor.append([U.cyl_low(0.3, 0.3, 0.02, 9), Color(0.22, 0.6, 0.25), lie * U.xf(lp)])
+				if l == 0:
+					decor.append([U.ball(0.11, 6), Color(1.0, 0.75, 0.9), lie * U.xf(lp + Vector3(0, 0.08, 0)), 0.3])
+			for c in range(2):
+				_reeds(pp + Vector3(cos(turn + float(c) * 2.4), 0, sin(turn + float(c) * 2.4) * 0.72) * (pr + 0.35), xrng)
+		for i in range(26):
+			var ra: float = xrng.randf_range(0.0, TAU)
+			var rd: float = sqrt(xrng.randf()) * radius * 0.72
+			var rp: Vector3 = Vector3(cos(ra) * rd, 0.0, sin(ra) * rd - 4.0)
+			if _is_free(rp, 0.6) and not _in_landing_lane(rp):
+				_reeds(rp, xrng)
+		print("ISLAND marsh pools ", pools)
 	_scatter_ferns()
 	_scatter_grass()
 	_build_far()
@@ -1057,6 +1089,19 @@ func _candy_cane(pos: Vector3, size: float) -> void:
 		decor.append([U.ball(0.088 * size, 8), white if (k / 2) % 2 == 0 else red, U.xf(bead)])
 
 
+# Moonlit Marsh: a clump of cattail reeds.
+func _reeds(pos: Vector3, dice: RandomNumberGenerator) -> void:
+	for k in range(dice.randi_range(4, 7)):
+		var tall: float = dice.randf_range(1.0, 1.9)
+		var at: Vector3 = pos + Vector3(dice.randf_range(-0.3, 0.3), 0, dice.randf_range(-0.3, 0.3))
+		var lean: Transform3D = U.xf(at, Vector3(dice.randf_range(-9.0, 9.0), 0, dice.randf_range(-9.0, 9.0)))
+		decor.append([U.cyl_low(0.018, 0.03, tall, 4), Color(0.35, 0.5, 0.22), lean * U.xf(Vector3(0, tall * 0.5, 0))])
+		if k % 3 != 2:
+			decor.append([U.cyl_low(0.06, 0.06, 0.3, 6), Color(0.36, 0.2, 0.1), lean * U.xf(Vector3(0, tall * 0.86, 0))])
+		else:
+			decor.append([U.ball(1.0, 5), Color(0.3, 0.55, 0.25), lean * U.xf(Vector3(0.12, tall * 0.5, 0), Vector3(0, 0, -14), Vector3(0.05, tall * 0.4, 0.02))])
+
+
 # Tangle Jungle: a big plant of broad arching leaves, some with a red flower spike in the middle.
 func _broadleaf(pos: Vector3, size: float, pick: float) -> void:
 	var green: Color = Color(0.1, 0.5, 0.2).lerp(Color(0.25, 0.68, 0.22), fmod(pick * 7.0, 1.0))
@@ -1229,6 +1274,8 @@ func _palm(pos: Vector3) -> void:
 func _rock(pos: Vector3, size: float) -> void:
 	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
 	rock.scale = Vector3(size, size * 0.8, size)
+	if def["id"] == "frost":
+		decor.append([U.ball(1.0, 9), Color(0.97, 0.98, 1.0), U.xf(pos + Vector3(0, size * 0.78, 0), Vector3.ZERO, Vector3(size * 0.72, size * 0.24, size * 0.72))])  # a cap of snow
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
@@ -1242,11 +1289,11 @@ func _rock(pos: Vector3, size: float) -> void:
 
 
 var _scallops: Dictionary = {}
-func _scallop(tone: Color, glow: float) -> ArrayMesh:
-	var key: String = tone.to_html()
+func _scallop(tone: Color, glow: float, soft: float = 0.45) -> ArrayMesh:
+	var key: String = tone.to_html() + str(soft)
 	if _scallops.has(key):
 		return _scallops[key]
-	var pale: Color = tone.lightened(0.45 if tone.b > 0.3 else 0.22)  # gold stays gold: at 0.45 it washed out to white
+	var pale: Color = tone.lightened(soft if tone.b > 0.3 else minf(soft, 0.22))  # gold stays gold: at 0.45 it washed out to white
 	var parts: Array = [[U.ball(0.085, 6), Color(1.0, 0.96, 0.97), U.xf(Vector3(0, 0.02, 0)), 0.3],
 		[U.ball(1.0, 10), tone, U.xf(Vector3(0, 0.13, 0.012), Vector3.ZERO, Vector3(0.2, 0.16, 0.035)), glow]]  # the back of the shell
 	for k in range(-3, 4):
