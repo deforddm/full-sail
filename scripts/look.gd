@@ -510,7 +510,20 @@ static func stars(parent: Node) -> Array:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.disable_fog = true
-	m.albedo_texture = soft_dot()  # round, soft-edged stars instead of little squares
+	# round stars with a small bright heart and a faint glow round it, instead of little squares
+	var sg: Gradient = Gradient.new()
+	sg.set_color(0, Color(1, 1, 1, 1))
+	sg.set_color(1, Color(1, 1, 1, 0))
+	sg.add_point(0.2, Color(1, 1, 1, 0.85))
+	sg.add_point(0.42, Color(1, 1, 1, 0.16))
+	var star_tex: GradientTexture2D = GradientTexture2D.new()
+	star_tex.gradient = sg
+	star_tex.width = 32
+	star_tex.height = 32
+	star_tex.fill = GradientTexture2D.FILL_RADIAL
+	star_tex.fill_from = Vector2(0.5, 0.5)
+	star_tex.fill_to = Vector2(1.0, 0.5)
+	m.albedo_texture = star_tex
 	quad.material = m
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -522,9 +535,9 @@ static func stars(parent: Node) -> Array:
 	rng.seed = 2024
 	for i in range(count):
 		var dir: Vector3 = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.08, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
-		var s: float = rng.randf_range(12.0, 21.0)
+		var s: float = rng.randf_range(12.0, 20.0)
 		if rng.randf() < 0.08:
-			s = rng.randf_range(28.0, 40.0)
+			s = rng.randf_range(24.0, 30.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), dir * 1400.0))
 		var tint: float = rng.randf()
 		mm.set_instance_color(i, Color(1.0, 0.92 + tint * 0.08, 0.8 + tint * 0.2))
