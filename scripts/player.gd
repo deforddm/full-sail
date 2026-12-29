@@ -279,9 +279,9 @@ func _build_model() -> void:
 	band_ring.outer_radius = 0.375
 	band_ring.rings = 24
 	band_ring.ring_segments = 8
-	U.mesh(starband, band_ring, Color(0.16, 0.2, 0.5), Vector3(0, -0.04, 0)).scale = Vector3(1.0, 1.7, 1.0)
+	U.mesh(starband, band_ring, Color(0.16, 0.2, 0.5), Vector3(0, 0.03, 0)).scale = Vector3(1.0, 1.7, 1.0)
 	var star_gold: Color = Color(1.0, 0.86, 0.3)
-	var star_at: Vector3 = Vector3(0, 0.1, -0.37)
+	var star_at: Vector3 = Vector3(0, 0.17, -0.37)
 	U.mesh(starband, U.sphere(0.06), star_gold, star_at, Vector3.ZERO, 1.0)
 	for k in range(5):
 		var lean: float = float(k) * 72.0
@@ -291,7 +291,7 @@ func _build_model() -> void:
 		var dot_a: float = float(k) * TAU / 7.0 + 0.45
 		if sin(dot_a) < -0.7:
 			continue
-		U.mesh(starband, U.sphere(0.025), Color(1.0, 0.95, 0.7), Vector3(cos(dot_a) * 0.385, -0.04, sin(dot_a) * 0.385), Vector3.ZERO, 1.0)
+		U.mesh(starband, U.sphere(0.025), Color(1.0, 0.95, 0.7), Vector3(cos(dot_a) * 0.385, 0.03, sin(dot_a) * 0.385), Vector3.ZERO, 1.0)
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)
