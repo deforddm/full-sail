@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.9"
+const VERSION = "39.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5901,11 +5901,13 @@ func _selftest() -> void:
 	print("SELFTEST star guardian: ", guardian)
 	print("SELFTEST starfall island ", island_id, " targetable ", get_tree().get_nodes_in_group("targetable").size(), " total ", island_total())
 	var with_lore: int = 0
+	var lore_wanted: int = 0
 	for def in Data.islands():
 		for row in def["treasures"]:
+			lore_wanted += 1
 			if Data.lore(row[0]) != "":
 				with_lore += 1
-	print("SELFTEST treasure lore lines ", with_lore, " of 130")
+	print("SELFTEST treasure lore lines ", with_lore, " of ", lore_wanted)
 	gentle = true
 	player.invuln = 0.0
 	player.take_hit(0, player.global_position + Vector3(1, 0, 0))

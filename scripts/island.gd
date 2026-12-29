@@ -871,12 +871,13 @@ func _pumpkin(pos: Vector3, size: float, lantern: bool) -> void:
 		face = Vector3(0, 0, 1)
 	var side: Vector3 = Vector3(-face.z, 0, face.x)
 	var glow: Color = Color(1.0, 0.85, 0.3)
-	var front: Vector3 = mid + face * r * 0.97
+	var front: Vector3 = mid + face * r * 0.82
 	for eye in [-1.0, 1.0]:
-		decor.append([U.cyl_low(0.0, 0.11 * size, 0.14 * size, 3), glow, U.xf(front + side * eye * r * 0.36 + Vector3(0, r * 0.22, 0) - face * r * 0.1), 1.2])
+		decor.append([U.cyl_low(0.0, 0.085 * size, 0.11 * size, 3), glow, U.xf(front + side * eye * r * 0.36 + Vector3(0, r * 0.36, 0) - face * r * 0.12), 1.2])
+	# the grin sits well below the eyes and curls up at its ends
 	for tooth in range(5):
-		var along: float = (float(tooth) - 2.0) * 0.2
-		decor.append([U.ball(0.06 * size, 6), glow, U.xf(front + side * along * r + Vector3(0, -r * 0.2 - absf(along) * -r * 0.5, 0) - face * (absf(along) * r * 0.22)), 1.2])
+		var along: float = (float(tooth) - 2.0) * 0.19
+		decor.append([U.ball(0.05 * size, 6), glow, U.xf(front + side * along * r + Vector3(0, -r * 0.3 + absf(along) * r * 0.35, 0) + face * r * (0.06 - absf(along) * 0.3)), 1.2])
 
 
 # A fat candle with a glowing flame, standing in a puddle of wax
