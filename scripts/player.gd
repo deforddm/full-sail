@@ -272,6 +272,20 @@ func _build_model() -> void:
 		var spot_up: float = 0.08 + 0.07 * float(k % 3)
 		var spot_out: float = 0.355 * sqrt(maxf(0.05, 1.0 - pow(spot_up / 0.34, 2.0)))
 		U.mesh(eggcap, U.sphere(1.0), [Color(0.45, 0.7, 0.4), Color(0.85, 0.5, 0.3), Color(0.5, 0.6, 0.85)][k % 3], Vector3(cos(spot_a) * spot_out, 0.12 + spot_up, sin(spot_a) * spot_out)).scale = Vector3(0.04, 0.04, 0.04)
+	# The star catcher's headband: a night-blue band with a glowing star, for finding every fallen star on three days
+	var starband: Node3D = _new_hat()
+	U.mesh(starband, U.cyl(0.365, 0.365, 0.09), Color(0.16, 0.2, 0.5), Vector3(0, 0.1, 0))
+	var star_gold: Color = Color(1.0, 0.86, 0.3)
+	U.mesh(starband, U.sphere(0.075), star_gold, Vector3(0, 0.3, -0.34), Vector3.ZERO, 1.0)
+	for k in range(5):
+		var lean: float = float(k) * 72.0
+		var out: Vector3 = Vector3(-sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
+		U.mesh(starband, U.cyl(0.0, 0.06, 0.17), star_gold, Vector3(0, 0.3, -0.34) + out * 0.13, Vector3(0, 0, lean), 1.0)
+	for k in range(6):
+		var dot_a: float = float(k) * TAU / 6.0 + 0.5
+		if sin(dot_a) < -0.8:
+			continue
+		U.mesh(starband, U.sphere(0.025), Color(1.0, 0.95, 0.7), Vector3(cos(dot_a) * 0.37, 0.1, sin(dot_a) * 0.37), Vector3.ZERO, 1.0)
 	# A little lantern on Max's belt that glows warm when night falls
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.5)

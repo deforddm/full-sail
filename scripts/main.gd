@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "38.4"
+const VERSION = "38.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -130,14 +130,14 @@ var stars_seen: int = 0
 var lucky_coins: int = 0
 var critter_test: int = -1
 var critter_still: float = 0.0  # how long Max has stood still, for shy animals
-const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood", "eggshell cap"]
+const HATS: Array = ["captain's hat", "red bandana", "golden crown", "explorer's hat", "wizard's hat", "horned helmet", "Tin Titan's helmet", "Gummy King's ears", "Bumble Queen's antennae", "Lava Drake's horns", "bunny ears", "builder's hard hat", "Thunderjaw's dino hood", "eggshell cap", "star catcher's headband"]
 const FRIENDS_FOR_HAT: int = 10
 # Prize hats are won by beating a boss: hat number -> the boss kind
 # One thing to build per island: [what, the piece Max collects three of]
 # what each built thing gives once a day: [is it a snack, words]
 const BUILD_GIFTS: Dictionary = {"gingerbread house": [true, "a warm gingerbread cookie"], "windmill": [true, "a fresh bun from the mill"], "snowman": [true, "a spare carrot"], "scarecrow": [true, "an ear of sweet corn"], "sandcastle": [false, "a shiny shell in the moat"], "anchor monument": [false, "an old coin under the anchor"], "totem pole": [false, "a lucky charm"], "lantern tree": [false, "a coin tucked in a lantern"], "lightning rod": [false, "a spark-polished coin"]}
 const BUILDS: Dictionary = {"cove": ["sandcastle", "bucket of sand"], "frost": ["snowman", "big snowball"], "garden": ["scarecrow", "bundle of straw"], "candy": ["gingerbread house", "slab of gingerbread"], "toy": ["toy rocket", "big toy block"], "jungle": ["totem pole", "carved log"], "ember": ["campfire", "bundle of firewood"], "sky": ["windmill", "windmill sail"], "shoals": ["seashell arch", "giant seashell"], "marsh": ["lantern tree", "paper lantern"], "thunder": ["lightning rod", "copper ring"], "kraken": ["anchor monument", "piece of the old anchor"], "starfall": ["telescope", "telescope lens"], "dragon": ["dragon statue", "carved dragon stone"], "dino": ["dinosaur skeleton", "giant fossil bone"]}
-const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex", 13: "eggs"}
+const PRIZE_HATS: Dictionary = {6: "tinbot", 7: "gummy", 8: "queen", 9: "drake", 10: "friends", 11: "builder", 12: "rex", 13: "eggs", 14: "stars"}
 # A boss beaten before prize hats existed still counts once its treasure is aboard: boss kind -> [island, treasure]
 const PRIZE_PROOF: Dictionary = {
 	"tinbot": ["toy", "The Toymaker's Master Key"], "gummy": ["candy", "The Golden Gobstopper"],
@@ -1836,6 +1836,8 @@ func hat_owned(which: int) -> bool:
 		return int(deeds.get("friends", 0)) >= FRIENDS_FOR_HAT
 	if boss == "eggs":
 		return int(deeds.get("clutch", 0)) >= CLUTCHES_FOR_HAT
+	if boss == "stars":
+		return int(deeds.get("star_days", 0)) >= CLUTCHES_FOR_HAT
 	if boss == "builder":
 		return things_built() >= 14  # the hat was promised for 14 things, before Fossil Dunes came
 	if deeds.has("hat_" + boss):
@@ -2028,6 +2030,8 @@ func _place_eggs() -> void:
 		# test hook: the eggs lie at Max's feet, and this clutch is the one that wins the hat
 		if not starry:
 			deeds["clutch"] = CLUTCHES_FOR_HAT - 1
+		else:
+			deeds["star_days"] = CLUTCHES_FOR_HAT - 1
 		spots = []
 		for i in range(EGG_TOTAL):
 			spots.append(spawn_pos + Vector3(cos(float(i) * 1.26), 0, sin(float(i) * 1.26)) * 1.2)
@@ -2047,7 +2051,7 @@ func _place_eggs() -> void:
 		if starry:
 			# a fallen star: it glows in a little scorched hollow, standing on two points
 			var gold_star: Color = Color(1.0, 0.86, 0.3)
-			var star_parts: Array = [[_ring(0.34, 0.6), Color(0.2, 0.18, 0.24), U.xf(Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.0, 0.35, 1.0))],
+			var star_parts: Array = [[U.cyl_low(0.56, 0.62, 0.03, 12), Color(0.16, 0.14, 0.2), U.xf(Vector3(0, 0.02, 0))],
 				[U.ball(0.16, 8), gold_star, U.xf(Vector3(0, 0.5, 0)), 1.0]]
 			for point in range(5):
 				var lean: float = float(point) * 72.0
@@ -2110,6 +2114,11 @@ func _update_eggs() -> void:
 			if island_id != "dino":
 				fireworks_left = maxf(fireworks_left, 5.0)
 				wish_event("starhunt")
+				if won == CLUTCHES_FOR_HAT:
+					more = "That is " + str(won) + " days of stars: Max wins the STAR CATCHER'S HEADBAND!  ([J] in the ship menu)"
+					print("PRIZE hat won star catcher's headband, owned ", hat_owned(14))
+				elif won < CLUTCHES_FOR_HAT:
+					more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days to win the star catcher's headband (" + str(won) + " so far)."
 			elif won == CLUTCHES_FOR_HAT:
 				more = "That is " + str(won) + " days of eggs: Max wins the EGGSHELL CAP!  ([J] in the ship menu)"
 				print("PRIZE hat won eggshell cap, owned ", hat_owned(13))
