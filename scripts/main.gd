@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.4"
+const VERSION = "40.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2177,6 +2177,14 @@ func _update_eggs() -> void:
 			if island_id == "spooky":
 				# sweets for everyone: the snack bag is filled right up
 				fireworks_left = maxf(fireworks_left, 5.0)
+				if won == CLUTCHES_FOR_HAT and not deeds.has("sweet_bag"):
+					# three days of sweets: the snack bag grows by one for good
+					deeds["sweet_bag"] = 1
+					max_snacks += 1
+					more = "That is " + str(won) + " days of sweets: Max's SNACK BAG GROWS! It now holds " + str(max_snacks) + " snacks."
+					print("SWEETS bag grows, holds ", max_snacks)
+				elif won < CLUTCHES_FOR_HAT:
+					more = "Find them all on " + str(CLUTCHES_FOR_HAT) + " days and Max's snack bag grows (" + str(won) + " so far)."
 				snacks = max_snacks
 				wish_event("sweethunt")
 			elif island_id != "dino":
@@ -4510,6 +4518,8 @@ func _apply_upgrades() -> void:
 	max_snacks = 5
 	if upgrades.has("pouch"):
 		max_snacks = 8
+	if deeds.has("sweet_bag"):
+		max_snacks += 1  # the prize for three days of lost sweets on Pumpkin Hollow
 	dog.max_hp = dog.BASE_HP
 	if upgrades.has("train1"):
 		dog.max_hp = 8
