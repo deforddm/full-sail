@@ -197,7 +197,8 @@ void fragment() {
 	float clover = smoothstep(0.56, 0.7, fbm(p * 0.17 + 31.0));
 	gcol = mix(gcol, gbase * vec3(1.32, 1.2, 0.62), clover * 0.55);
 	// Dark tufty speckle and fine blade streaks
-	gcol *= mix(0.8, 1.1, vnoise(p * 2.7));
+	float speck = vnoise(p * 2.7);
+	gcol *= mix(0.8, 1.1, speck);
 	float streak = vnoise(vec2(p.x * 13.0 + vnoise(p * 1.9) * 4.0, p.y * 2.4));
 	gcol *= mix(0.88, 1.08, streak);
 	// Sand: soft dunes, ripples and grains
@@ -213,16 +214,18 @@ void fragment() {
 	float caus = vnoise(p * 0.9 + vec2(TIME * 0.35, TIME * 0.2)) * vnoise(p * 1.3 - vec2(TIME * 0.3, -TIME * 0.25));
 	scol += vec3(0.2, 0.26, 0.2) * (1.0 - abs(smoothstep(0.18, 0.34, caus) * 2.0 - 1.0)) * wet;
 	// Patches of bare earth in the meadow
-	vec3 soil = mix(sand, grass, 0.22) * 0.6 * mix(0.84, 1.1, vnoise(p * 5.0));
-	float bare = smoothstep(0.62, 0.76, vnoise(p * 0.09 + 70.0) * 0.62 + vnoise(p * 0.23 + 11.0) * 0.38);
+	// (these reuse noise already worked out above, to keep the ground cheap to draw)
+	float grit = mix(0.84, 1.1, vnoise(p * 5.0));
+	vec3 soil = mix(sand, grass, 0.22) * 0.6 * grit;
+	float bare = smoothstep(0.6, 0.72, dune * 0.62 + (1.0 - big) * 0.38);
 	gcol = mix(gcol, soil, bare * 0.55);
 	vec3 col = mix(scol, gcol, g);
 	// A trodden path winds from the landing to the middle of the island (island.gd on_path has the same wiggle)
 	float taper = 1.0 - smoothstep(isle_radius - 22.0, isle_radius - 6.0, p.y);
 	float pcx = (sin(p.y * 0.11) * 4.5 + sin(p.y * 0.045 + 1.3) * 3.0) * taper;
-	float pd = abs(p.x - pcx) + (vnoise(p * 0.8) - 0.5) * 0.9;
+	float pd = abs(p.x - pcx) + (speck - 0.5) * 0.7;
 	float trail = (1.0 - smoothstep(0.8, 1.5, pd)) * smoothstep(-8.0, -4.5, p.y) * (1.0 - smoothstep(isle_radius - 1.0, isle_radius + 2.0, p.y));
-	col = mix(col, sand * vec3(0.66, 0.58, 0.5) * mix(0.86, 1.08, vnoise(p * 5.0)), trail * 0.85 * g);
+	col = mix(col, sand * vec3(0.66, 0.58, 0.5) * grit, trail * 0.85 * g);
 	// A darker band of soil and dry grass where meadow meets sand
 	float band = smoothstep(0.0, 0.5, g) * (1.0 - smoothstep(0.5, 1.0, g));
 	col = mix(col, mix(scol, gcol, 0.5) * 0.7, band * 0.75);
