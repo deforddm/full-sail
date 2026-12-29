@@ -179,7 +179,7 @@ static func rock_cap(rock: ArrayMesh, from_y: float = 0.62, lift: float = 0.09) 
 		for k in range(3):
 			if faces[t * 3 + k].y > from_y:
 				high += 1
-		if high == 0:
+		if high < 2:
 			continue
 		for k in range(3):
 			var v: Vector3 = faces[t * 3 + k]

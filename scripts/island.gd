@@ -1322,7 +1322,7 @@ func _rock(pos: Vector3, size: float) -> void:
 	var skin: Transform3D = U.xf(pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(size, size * 0.8, size))
 	var rid: String = str(def["id"])
 	if rid == "frost":
-		decor.append([_rock_peaks[which], Color(0.92, 0.95, 1.0), skin])  # a cap of snow that follows the rock
+		decor.append([_rock_peaks[which], Color(0.84, 0.9, 1.0), skin])  # a cap of snow that follows the rock
 	if ["cove", "jungle", "garden", "marsh", "sky", "shoals"].has(rid) and size > 0.7:
 		# moss over the top (no dice here: nothing else may move)
 		var moss: Color = Color(0.2, 0.44, 0.4) if rid == "marsh" else Color(0.33, 0.56, 0.2)
@@ -1333,7 +1333,7 @@ func _rock(pos: Vector3, size: float) -> void:
 			for k in range(5):
 				var at: Vector3 = skin * faces[(k * 7 + int(absf(pos.x) * 3.0)) % faces.size()]
 				if at.y - pos.y > size * 0.85:
-					decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(at + Vector3(0, 0.03, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
+					decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(at - Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
