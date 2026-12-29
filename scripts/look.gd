@@ -274,7 +274,8 @@ void fragment() {
 		keep *= step(0.06, wide);
 		wide = max(wide, 0.05);
 		col *= 1.0 - 0.6 * (1.0 - smoothstep(0.015 * wide, 0.16 * wide, seam)) * keep * patchy;
-		float glow = (1.0 - smoothstep(0.012 * wide, 0.032 * wide, seam)) * keep;
+		float soft = fwidth(seam) * 1.5;  // a softer edge up close, where a hard one showed as saw teeth
+		float glow = (1.0 - smoothstep(0.012 * wide - soft, 0.032 * wide + soft, seam)) * keep;
 		EMISSION = vec3(1.0, 0.15, 0.01) * glow * (1.0 + 0.3 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
 	}
 	ALBEDO = mix(sand * 0.6, col, top);

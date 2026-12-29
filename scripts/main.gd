@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.0"
+const VERSION = "48.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -460,6 +460,14 @@ func _apply_gfx() -> void:
 	if best:
 		print("GFX sun angle ", sun.light_angular_distance, " blur ", sun.shadow_blur)
 	get_viewport().scaling_3d_scale = 1.0 if best else 0.72
+	# Smooth edges: without this every outline, shadow edge and thin line was stair-stepped
+	var smooth: int = 2 if best else 0
+	for aa_arg in OS.get_cmdline_user_args():
+		if aa_arg.begins_with("--msaa="):  # test hook: 0, 2, 4 or 8
+			smooth = int(aa_arg.substr(7))
+	get_viewport().msaa_3d = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}.get(smooth, Viewport.MSAA_2X)
+	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if _arg("--nofxaa") else Viewport.SCREEN_SPACE_AA_FXAA
+	print("GFX smooth edges msaa ", smooth, " fxaa ", not _arg("--nofxaa"))
 	if vignette != null:
 		vignette.visible = best
 	# Test hook --off=ssao,glow,shadows,soft,splits,fog,dof,grass: switch single effects off to measure their cost
