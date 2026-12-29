@@ -464,10 +464,10 @@ func _build_pumpking() -> void:
 	_p(U.cyl_low(0.0, 0.06, 0.09, 3), glow, Vector3(0, 0.84, -0.6), Vector3.ZERO, Vector3.ONE, 1.3)
 	for tooth in range(9):
 		var along: float = (float(tooth) - 4.0) * 0.062
-		_p(U.sphere(0.05), glow, Vector3(along, 0.6 + absf(along) * 0.32, -0.56 + absf(along) * 0.2), Vector3.ZERO, Vector3(1.0, 1.5 if tooth % 2 == 0 else 0.9, 0.6), 1.3)
+		_p(U.sphere(0.05), glow, Vector3(along, 0.6 + absf(along) * 0.32, -0.6 + absf(along) * 0.1), Vector3.ZERO, Vector3(1.0, 1.5 if tooth % 2 == 0 else 0.9, 0.6), 1.3)
 	# stubby legs and curly vine arms
 	for side in [-1.0, 1.0]:
-		_p(U.sphere(0.2), dark, Vector3(0.26 * side, 0.16, -0.02), Vector3.ZERO, Vector3(0.9, 0.8, 1.25))
+		_p(U.sphere(0.2), dark, Vector3(0.24 * side, 0.2, -0.02), Vector3.ZERO, Vector3(0.9, 0.95, 1.25))
 		_p(U.cyl_low(0.05, 0.07, 0.5, 6), vine, Vector3(0.68 * side, 0.92, -0.05), Vector3(0, 0, -55.0 * side))
 		_p(U.sphere(0.1), vine, Vector3(0.9 * side, 1.08, -0.05))
 		_p(U.sphere(0.16), vine, Vector3(0.3 * side, 1.36, 0.0), Vector3(0, 0, 25.0 * side), Vector3(1.5, 0.12, 0.9))
