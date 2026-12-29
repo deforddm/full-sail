@@ -236,21 +236,42 @@ void fragment() {
 	float top = step(0.6, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	if (ember > 0.0) {
 		// Volcano islands: thin glowing cracks wander through the scorched ground
-		// (the distance to the crack is worked out from the noise's slope, so every crack is the same width)
-		vec2 cp = p * 0.4 + 50.0;
-		float n0 = vnoise(cp) + 0.3 * vnoise(cp * 3.1);
-		float nx = vnoise(cp + vec2(0.04, 0.0)) + 0.3 * vnoise(cp * 3.1 + vec2(0.124, 0.0));
-		float ny = vnoise(cp + vec2(0.0, 0.04)) + 0.3 * vnoise(cp * 3.1 + vec2(0.0, 0.124));
-		float raw = length(vec2(nx - n0, ny - n0)) / 0.1;
-		float seam = abs(n0 - 0.65) / max(raw, 0.3);
-		// no cracks on the flat spots of the noise, where they would swell into pools
-		float firm = smoothstep(0.35, 0.8, raw);
-		float patchy = smoothstep(0.5, 0.66, vnoise(p * 0.07 + 20.0));
-		float keep = g * (1.0 - trail) * top * ember * firm * step(0.02, patchy);
+		// (the cracks run along the borders of uneven cells, so they are one width, meet in real forks and have corners)
+		vec2 cp = p * 0.3 + 50.0 + (vec2(speck, grit) - 0.5) * 0.12;
+		vec2 ci = floor(cp);
+		vec2 cf = fract(cp);
+		vec2 near_off = vec2(0.0);
+		vec2 near_to = vec2(0.0);
+		float best = 8.0;
+		for (int cy = -1; cy <= 1; cy++) {
+			for (int cx = -1; cx <= 1; cx++) {
+				vec2 off = vec2(float(cx), float(cy));
+				vec2 to = off + (ghash(ci + off) * 0.5 + 0.5) - cf;
+				float dd = dot(to, to);
+				if (dd < best) {
+					best = dd;
+					near_to = to;
+					near_off = off;
+				}
+			}
+		}
+		float seam = 8.0;
+		for (int cy = -2; cy <= 2; cy++) {
+			for (int cx = -2; cx <= 2; cx++) {
+				vec2 off = near_off + vec2(float(cx), float(cy));
+				vec2 to = off + (ghash(ci + off) * 0.5 + 0.5) - cf;
+				vec2 gap = to - near_to;
+				if (dot(gap, gap) > 0.0001) {
+					seam = min(seam, dot(0.5 * (near_to + to), normalize(gap)));
+				}
+			}
+		}
+		float patchy = smoothstep(0.42, 0.6, vnoise(p * 0.07 + 20.0));
+		float keep = g * (1.0 - trail) * top * ember * step(0.02, patchy);
 		// cracks narrow to a point where a patch ends
-		float wide = mix(0.25, 1.0, patchy);
-		col *= 1.0 - 0.68 * (1.0 - smoothstep(0.02 * wide, 0.3 * wide, seam)) * keep * patchy;
-		float glow = (1.0 - smoothstep(0.012 * wide, 0.04 * wide, seam)) * keep;
+		float wide = mix(0.2, 1.0, patchy);
+		col *= 1.0 - 0.6 * (1.0 - smoothstep(0.015 * wide, 0.16 * wide, seam)) * keep * patchy;
+		float glow = (1.0 - smoothstep(0.012 * wide, 0.032 * wide, seam)) * keep;
 		EMISSION = vec3(1.0, 0.2, 0.02) * glow * (1.2 + 0.4 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
 	}
 	ALBEDO = mix(sand * 0.6, col, top);
