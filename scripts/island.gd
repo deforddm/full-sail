@@ -1286,7 +1286,7 @@ func _ring_mesh(inner: float, outer: float) -> TorusMesh:
 func _make_tree_meshes() -> void:
 	pebble_mesh = U.rock_mesh(3.0, 0.2)
 	for k in range(4):
-		rock_meshes.append(U.rock_mesh(float(k) * 2.9 + float(int(def["seed"]) % 7), 0.3))
+		rock_meshes.append(U.rock_mesh(float(k) * 2.9 + float(int(def["seed"]) % 7), 0.3, true))
 	var leaf: Color = def["leaf"]
 	if def["id"] == "frost":
 		for k in range(3):
@@ -1424,6 +1424,7 @@ func _rock(pos: Vector3, size: float) -> void:
 	var shade: float = rng.randf_range(0.0, 0.18)
 	var yaw: float = rng.randf_range(0.0, 360.0)
 	var rock: MeshInstance3D = U.mesh(self, rock_meshes[which], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else (Color(0.36, 0.32, 0.42) if def["id"] == "spooky" else Color(0.56, 0.55, 0.57))).darkened(shade), pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0))
+	rock.material_override = U.rock_mat(rock.material_override.albedo_color)
 	rock.scale = Vector3(size, size * 0.8, size)
 	if def["id"] == "toy":
 		# Toybox Island: giant toy blocks instead of boulders

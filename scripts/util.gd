@@ -148,12 +148,12 @@ static func baked(parent: Node, m: Mesh, pos: Vector3 = Vector3.ZERO, rot_deg: V
 
 
 # A chunky, faceted boulder shape. Each seed gives a different rock.
-static func rock_mesh(seed_value: float, bump: float = 0.3) -> ArrayMesh:
+static func rock_mesh(seed_value: float, bump: float = 0.3, fine: bool = false) -> ArrayMesh:
 	var s: SphereMesh = SphereMesh.new()
 	s.radius = 1.0
 	s.height = 2.0
-	s.radial_segments = 9
-	s.rings = 5
+	s.radial_segments = 14 if fine else 9
+	s.rings = 8 if fine else 5
 	var arr: Array = s.get_mesh_arrays()
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -162,9 +162,34 @@ static func rock_mesh(seed_value: float, bump: float = 0.3) -> ArrayMesh:
 	for i in idx:
 		var v: Vector3 = verts[i]
 		var n: float = sin(v.x * 3.1 + seed_value) * cos(v.y * 2.7 + seed_value * 1.3) + sin(v.z * 3.7 + seed_value * 0.7) * 0.6
-		st.add_vertex(v * (1.0 + n * bump))
+		if fine:
+			# a boulder seen close up: small crags on the big lumps, and shading painted into the stone
+			# (dark at the foot and in the hollows, pale on the knobs, a few darker layers)
+			var crag: float = sin(v.x * 7.3 + seed_value * 2.1) * sin(v.y * 6.1 + seed_value) * sin(v.z * 8.2 + seed_value * 0.4)
+			var foot: float = lerpf(0.6, 1.0, smoothstep(-0.55, 0.5, v.y))
+			var hollow: float = lerpf(0.78, 1.0, clampf(n * 0.6 + crag * 0.5 + 0.55, 0.0, 1.0))
+			var layer: float = 0.9 if sin(v.y * 8.5 + seed_value + sin(v.x * 2.0 + v.z * 1.6) * 0.9) > 0.45 else 1.0
+			var tone: float = foot * hollow * layer
+			st.set_color(Color(tone, tone, tone * (1.0 + 0.04 * crag)))
+			st.add_vertex(v * (1.0 + n * bump + crag * bump * 0.28))
+		else:
+			st.add_vertex(v * (1.0 + n * bump))
 	st.generate_normals()
 	return st.commit()
+
+
+# Stone that shows the shading painted into a fine rock mesh.
+static func rock_mat(color: Color) -> StandardMaterial3D:
+	var key: String = "rock|" + color.to_html()
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(minf(color.r * 1.18, 1.0), minf(color.g * 1.18, 1.0), minf(color.b * 1.18, 1.0))
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.9
+	m.metallic_specular = 0.25
+	_mat_cache[key] = m
+	return m
 
 
 # A skin over the top of a rock mesh (snow or moss): the rock's own upper faces, lifted a little,

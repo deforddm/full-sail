@@ -717,6 +717,8 @@ func _build_island_model(def: Dictionary) -> void:
 		# the kraken's arms show from far off
 		for k in range(7):
 			var around: float = TAU * float(k) / 7.0 + 0.45
+			if absf(angle_difference(around, PI * 0.5)) < 0.75:
+				continue  # none on the landing side, as ashore
 			var arm_tall: float = 1.4 + 0.6 * absf(sin(float(k) * 2.3))
 			U.baked(self, Look.tentacle(arm_tall), center + Vector3(cos(around), 0.0, sin(around)) * (r + 11.5 + 3.0 * float(k % 2)), Vector3(0, -rad_to_deg(around) + 180.0 + 35.0 * sin(float(k) * 1.7), 0))
 	if str(def["id"]) == "sky":
