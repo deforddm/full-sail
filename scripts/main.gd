@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "42.1"
+const VERSION = "42.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1300,7 +1300,7 @@ func _start_dash() -> void:
 		coin.add_to_group("shard")
 		coin.set_meta("dash", true)
 		island.add_child(coin)
-		U.mesh(coin, U.cyl(0.42, 0.42, 0.09), Color(1.0, 0.82, 0.2), Vector3.ZERO, Vector3(90, 0, 0), 0.8)
+		U.baked(coin, _coin_mesh(0.42))
 		U.mesh(coin, U.cyl(0.04, 0.04, 9.0), Color(1.0, 0.9, 0.4, 0.3), Vector3(0, 4.5, 0), Vector3.ZERO, 1.2)
 		dash_coins.append(coin)
 	sfx.play("bell")
@@ -1819,7 +1819,7 @@ func _place_bouncers() -> void:
 			var coin: Node3D = Node3D.new()
 			coin.position = Vector3(0, h, 0)
 			node.add_child(coin)
-			U.mesh(coin, U.cyl(0.32, 0.32, 0.07), Color(1.0, 0.82, 0.2), Vector3.ZERO, Vector3(90, 0, 0), 0.7)
+			U.baked(coin, _coin_mesh(0.32))
 			coins.append(coin)
 		bouncers.append([node, cap, 0.0, coins])
 	if test_spot and not bouncers.is_empty():
@@ -2797,6 +2797,27 @@ func _build_thing(what: String) -> void:
 		if what == "dragon statue":
 			build_dragon = thing
 		U.baked(thing, U.merge(parts))
+
+
+# A proper gold coin: a disc with a raised rim and a star stamped on both faces.
+var _coin_meshes: Dictionary = {}
+func _coin_mesh(r: float) -> ArrayMesh:
+	if _coin_meshes.has(r):
+		return _coin_meshes[r]
+	var gold_face: Color = Color(1.0, 0.8, 0.18)
+	var rim: Color = Color(1.0, 0.9, 0.45)
+	var stamp: Color = Color(0.95, 0.58, 0.08)
+	var parts: Array = [
+		[U.cyl_low(r * 0.94, r * 0.94, r * 0.16, 20), gold_face, U.xf(Vector3.ZERO, Vector3(90, 0, 0)), 0.7],
+		[_ring(r * 0.8, r * 1.02), rim, U.xf(Vector3.ZERO, Vector3(90, 0, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.25, 1.0)), 0.8],
+		[U.ball(1.0, 8), stamp, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(r * 0.24, r * 0.24, r * 0.15)), 0.5]]
+	for point in range(5):
+		var lean: float = float(point) * 72.0
+		var out: Vector3 = Vector3(-sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
+		parts.append([U.cyl_low(0.0, r * 0.17, r * 0.42, 4), stamp, U.xf(out * r * 0.36) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.85)) * U.xf(Vector3.ZERO, Vector3(0, 0, lean)), 0.5])
+	var m: ArrayMesh = U.merge(parts)
+	_coin_meshes[r] = m
+	return m
 
 
 func _ring(inner: float, outer: float) -> TorusMesh:
