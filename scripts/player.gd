@@ -395,6 +395,43 @@ func set_feather(on: bool) -> void:
 	feather.visible = on
 
 
+# In the air Max reaches up and kicks his legs on the way up, then spreads his arms to land
+# (a bug report asked: "animate jumping").
+var air_time: float = 0.0
+var air: float = 0.0
+var jumps_shown: int = 0
+func _jump_pose(delta: float) -> void:
+	var up: bool = not is_on_floor() and not riding
+	air_time = air_time + delta if up else 0.0
+	var was: float = air
+	air = move_toward(air, 1.0 if air_time > 0.05 else 0.0, delta * 9.0)
+	if air <= 0.0:
+		if was > 0.0:
+			limbs[2].rotation.z = 0.0
+			limbs[3].rotation.z = 0.0
+			if squash <= 0.0:
+				model.scale = Vector3.ONE
+		return
+	if was == 0.0:
+		jumps_shown += 1
+		if jumps_shown == 1:
+			print("JUMP pose begins, speed up ", snappedf(velocity.y, 0.1))
+			if main._arg("--jump"):
+				main.test_shot("jump", 0.22)
+	var rise: float = clampf(velocity.y / JUMP_SPEED * 0.5 + 0.5, 0.0, 1.0)  # 1 on the way up, 0 coming down
+	var arm_up: float = lerpf(0.4, 2.7, rise)
+	var arm_out: float = lerpf(1.5, 0.3, rise)
+	limbs[0].rotation.x = lerpf(limbs[0].rotation.x, lerpf(0.3, 1.0, rise), air)
+	limbs[1].rotation.x = lerpf(limbs[1].rotation.x, lerpf(-0.3, -0.7, rise), air)
+	limbs[2].rotation.x = lerpf(limbs[2].rotation.x, arm_up, air)
+	limbs[3].rotation.x = lerpf(limbs[3].rotation.x, arm_up, air)
+	limbs[2].rotation.z = arm_out * air
+	limbs[3].rotation.z = -arm_out * air
+	if squash <= 0.0:
+		var tall: float = 1.0 + 0.08 * rise * air
+		model.scale = Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if main.paused:
 		return
@@ -499,6 +536,8 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)) and not main.menu_open:
 			velocity.y = JUMP_SPEED
+		elif main._arg("--jump") and fmod(main.hitch_clock, 2.5) < 0.1 and main.hitch_clock > 5.0:
+			velocity.y = JUMP_SPEED  # test hook: hop every few seconds
 	else:
 		velocity.y -= GRAVITY * delta
 
@@ -553,6 +592,7 @@ func _physics_process(delta: float) -> void:
 					Look.puff(get_parent(), global_position + Vector3(0, 0.1, 0), _dust_color(), 3)
 		else:
 			U.swing(limbs, 0.0, 0.0)
+	_jump_pose(delta)
 
 	if lantern != null:
 		var dark: float = clampf((0.45 - main.daylight) * 4.0, 0.0, 1.0)

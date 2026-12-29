@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "42.7"
+const VERSION = "42.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -460,10 +460,57 @@ func _apply_gfx() -> void:
 		sun.directional_shadow_blend_splits = false
 
 
+# Test hook --esctest: Esc opens the main menu, 0 arms the new game, then Esc backs out
+# (with --escerase a second 0 really starts over; test saves only).
+var esc_stage: int = 0
+func _esc_test() -> void:
+	var t: int = Time.get_ticks_msec() - int(hitch_clock * 0.0)
+	if esc_stage == 0 and hitch_clock > 6.0:
+		esc_stage = 1
+		esc_at = Time.get_ticks_msec()
+		_on_menu_key(KEY_ESCAPE)
+		print("ESCTEST esc pressed, paused ", paused, " menu ", menu_open)
+	elif esc_stage == 1 and t - esc_at > 1500:
+		esc_stage = 2
+		if DisplayServer.get_name() != "headless":
+			get_viewport().get_texture().get_image().save_png("user://shots/esc_menu.png")
+		_on_menu_key(KEY_0)
+		print("ESCTEST 0 pressed, armed ", erase_armed, " paused ", paused)
+	elif esc_stage == 2 and t - esc_at > 3000:
+		esc_stage = 3
+		if DisplayServer.get_name() != "headless":
+			get_viewport().get_texture().get_image().save_png("user://shots/esc_armed.png")
+		if _arg("--escerase"):
+			_on_menu_key(KEY_0)
+			print("ESCTEST erased, gold ", gold, " treasures ", total_found(), " paused ", paused, " island ", island_id)
+		else:
+			_on_menu_key(KEY_ESCAPE)
+			print("ESCTEST esc again, paused ", paused, " gold ", gold, " treasures ", total_found())
+var esc_at: int = 0
+
+
 # On a PC that has never chosen, watch the speed for a few seconds of play and switch to
 # fast graphics by itself when the game runs slowly.
 func _measure_gfx(delta: float) -> void:
-	if gfx != -1 or title_open or menu_open or DisplayServer.get_name() == "headless":
+	if title_open or menu_open or DisplayServer.get_name() == "headless":
+		return
+	if gfx == 1 and not tips.has("gfx_recheck") and mode == "island" and (not _arg("--autoplay") or _arg("--gfxcheck")):
+		# A PC that chose the best looks long ago gets one more check: a bug report showed a laptop
+		# running at 36 to 43 frames a second. Under 46 it switches to fast, once; V switches back.
+		gfx_time += delta
+		if gfx_time >= 4.0:
+			gfx_frames += 1
+		if gfx_time >= 16.0:
+			var again: float = float(gfx_frames) / (gfx_time - 4.0)
+			tips["gfx_recheck"] = true
+			print("GFX recheck fps=", int(again))
+			if again < 46.0 or _arg("--gfxslow"):
+				gfx = 0
+				_apply_gfx()
+				hud.message_hold("The game was running slowly, so graphics are now set to FAST. To change it back press Esc, then V.", 8.0, 5.0)
+			save_game()
+		return
+	if gfx != -1:
 		return
 	gfx_time += delta
 	if gfx_time < 3.0:
@@ -471,11 +518,11 @@ func _measure_gfx(delta: float) -> void:
 	gfx_frames += 1
 	if gfx_time >= 9.0:
 		var rate: float = float(gfx_frames) / (gfx_time - 3.0)
-		gfx = 1 if rate >= 40.0 else 0
+		gfx = 1 if rate >= 46.0 else 0
 		print("GFX measured fps=", int(rate), " chosen=", gfx)
 		if gfx == 0:
 			_apply_gfx()
-			hud.message("Graphics set to FAST so the game runs smoothly on this PC. Pause (P) and press V to change it.", 7.0)
+			hud.message("Graphics set to FAST so the game runs smoothly on this PC. Press Esc, then V to change it.", 7.0)
 		save_game()
 
 
@@ -666,7 +713,7 @@ func _enter_island(new_id: String) -> void:
 		# A short list while Max is learning; the full one is behind H after the tutorial
 		hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark\nP  pause")
 	else:
-		hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+		hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nEsc  main menu, new game\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
 	_update_log()
 	_apply_names(self)
 	_apply_sail()
@@ -896,6 +943,8 @@ func _process(delta: float) -> void:
 	_update_shooting_star(delta)
 	_update_sound(delta)
 	_measure_gfx(delta)
+	if _arg("--esctest"):
+		_esc_test()
 	bark_cooldown = maxf(0.0, bark_cooldown - delta)
 	pet_cooldown = maxf(0.0, pet_cooldown - delta)
 	autosave_timer += delta
@@ -1082,6 +1131,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if paused:
 		if key == KEY_E or key == KEY_ESCAPE:
 			_set_paused(false)
+		elif key == KEY_0:
+			if erase_armed:
+				_set_paused(false)
+				_erase_game()
+				print("MENU new game started from the main menu")
+			else:
+				erase_armed = true
+				_show_pause()
 		elif key == KEY_N:
 			_start_naming("dog")
 		elif key == KEY_G:
@@ -1105,6 +1162,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			mouse_speed = maxi(1, mouse_speed - 1)
 			save_game()
 			_show_pause()
+		return
+	if key == KEY_ESCAPE and not title_open:
+		# Esc opens the main menu (asked for in a bug report); in the ship menu it just closes it
+		if menu_open:
+			_close_menu()
+		else:
+			_set_paused(true)
+			print("MENU main menu opened with Esc")
 		return
 	if key == KEY_TAB or key == KEY_L:
 		if not menu_open:
@@ -4007,7 +4072,7 @@ func _update_tutorial() -> void:
 		tricks_tried = {}
 		if tutorial_step == 8:
 			hud.set_help(false)
-			hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nP  pause, name your dog and ship\nTab  treasure log\nEsc  free the mouse\n\nFull Sail " + VERSION)
+			hud.set_keys("W A S D  move\nMouse  look\nSpace  jump\nShift  sprint\nLeft-click  send Biscuit\nRight-click  throw clacker\nQ  whistle Biscuit back\nF  toss a snack\nC  Biscuit's big bark (dizzies creatures)\nT  pet Biscuit\nR  ride Biscuit (needs saddle)\nG  send the deckhands\nE  use the ship, hire crew\nM  music on or off\nEsc  main menu, new game\nP  pause, name your dog and ship\nTab  treasure log\n\nFull Sail " + VERSION)
 			hud.message("SAILING PAPERS EARNED! Captain Max can sail to new islands now. (H shows the controls again.)", 7.0)
 	hud.set_hint(_tutorial_text())
 	# A tall yellow beam marks the Brass Ship Bell while the tutorial asks for it
@@ -4166,6 +4231,7 @@ func _set_paused(on: bool) -> void:
 	if on:
 		Engine.time_scale = 0.0
 		menu_open = true
+		erase_armed = false
 		_show_pause()
 	else:
 		Engine.time_scale = 1.0
@@ -4174,7 +4240,7 @@ func _set_paused(on: bool) -> void:
 
 
 func _show_pause() -> void:
-	var text: String = "P A U S E D     (P or E goes back.  The game saves by itself.  Alt+F4 quits.)\n"
+	var text: String = "M A I N   M E N U     (Esc, P or E goes back to the game.  It saves by itself.  Alt+F4 quits.)\n"
 	text += "[N]  Name your dog  -  now: " + hud.dog_name + "\n"
 	text += "[B]  Name your ship  -  now: the " + hud.ship_name + "\n"
 	text += "[G]  Gentle mode  -  " + ("ON. Creatures leave Max alone much longer after a bump" if gentle else "off. Turn it on if the creatures feel too rough") + "\n"
@@ -4184,6 +4250,7 @@ func _show_pause() -> void:
 	text += "[F11]  Full screen  -  on or off\n"
 	text += "[V]  Graphics  -  " + ("FAST. Runs smoother on a slower PC" if gfx == 0 else "best looking. Switch to fast if the game feels slow") + "\n"
 	text += "[F2]  Report a bug  -  type what went wrong. A picture of the screen is saved too\n"
+	text += "[0]  Start a brand new game" + ("  -  PRESS 0 AGAIN to erase everything and start over!  (Esc keeps your game)" if erase_armed else "  -  erases this adventure and starts over on Pup's Cove") + "\n"
 	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause, D-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:

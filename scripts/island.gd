@@ -458,11 +458,11 @@ func _process(_delta: float) -> void:
 				main.wish_event("ptero")
 				print("PTERO gift gold ", main.gold, " from flier ", g)
 		gull.position = Vector3(cos(turn) * wide, 8.5 + float(g) * 1.8 + sin(now * 0.6 + float(g)) * 1.0, sin(turn) * wide)
-		gull.rotation.y = -turn
+		gull.rotation.y = PI - turn  # beak first (a bug report: "bird is flying backwards")
 		if batty:
 			gull.position.y = 5.0 + float(g) * 0.9 + sin(now * 2.3 + float(g) * 1.9) * 1.2
 			if g % 2 == 1:
-				gull.rotation.y = -turn + PI  # the ones circling the other way face the other way
+				gull.rotation.y = -turn  # the ones circling the other way face the other way
 		var flap: float = sin(now * (11.0 if batty else (2.6 if main.island_id == "dino" else 5.0)) + float(g) * 1.3) * (0.7 if batty else 0.5)
 		var wings: Array = gull.get_meta("wings")
 		wings[0].rotation.z = flap
