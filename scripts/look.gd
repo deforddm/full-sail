@@ -245,8 +245,8 @@ void fragment() {
 		float seam = abs(n0 - 0.65) / slope;
 		float patchy = smoothstep(0.5, 0.66, vnoise(p * 0.07 + 20.0));
 		float keep = g * patchy * (1.0 - trail) * top * ember;
-		col *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.3, seam)) * keep;
-		float glow = (1.0 - smoothstep(0.03, 0.1, seam)) * keep;
+		col *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.14, seam)) * keep;
+		float glow = (1.0 - smoothstep(0.012, 0.04, seam)) * keep;
 		EMISSION = vec3(1.0, 0.2, 0.02) * glow * (1.2 + 0.4 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
 	}
 	ALBEDO = mix(sand * 0.6, col, top);
