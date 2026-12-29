@@ -207,7 +207,7 @@ func _build_ship() -> void:
 	for dz in [-2.0, 3.0, 8.0]:
 		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(-1.4, -0.3, radius + dz))
 		U.mesh(self, U.cyl(0.2, 0.2, 2.0), dark_wood, Vector3(1.4, -0.3, radius + dz))
-	var ship: Node3D = U.ship(self)
+	var ship: Node3D = U.ship(self, 3 if main.upgrades.has("galleon") else (2 if main.upgrades.has("brigantine") else 1))
 	ship.position = Vector3(0, 0, radius + 16.0)
 	if main.upgrades.has("brigantine"):
 		ship.scale = Vector3(1.35, 1.35, 1.35)

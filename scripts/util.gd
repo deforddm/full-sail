@@ -282,7 +282,36 @@ static func sail_belly(w: float, h: float, depth: float, x: float, y: float) -> 
 
 
 # The Marlin. Its bow points toward -X.
-static func ship(parent: Node) -> Node3D:
+# The pointed bow: a wedge from the hull's front face (at x = 0) to a tip ahead of it, level with the deck.
+static func prow_mesh(length: float, half_h: float, half_w: float) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var tip: Vector3 = Vector3(-length, half_h * 0.95, 0)
+	var tl: Vector3 = Vector3(0, half_h, -half_w)
+	var tr: Vector3 = Vector3(0, half_h, half_w)
+	var bl: Vector3 = Vector3(0, -half_h, -half_w * 0.8)
+	var br: Vector3 = Vector3(0, -half_h, half_w * 0.8)
+	for tri in [[tl, tr, tip], [bl, br, tip], [tl, bl, tip], [tr, br, tip]]:
+		for q in [tri[0], tri[1], tri[2], tri[0], tri[2], tri[1]]:
+			st.add_vertex(q)
+	st.generate_normals()
+	return st.commit()
+
+
+# One more mast with a single sail, for the bigger ships.
+static func _extra_mast(root: Node3D, x: float, tall: float, sail_w: float, sail_h: float, dark_wood: Color) -> void:
+	mesh(root, cyl(0.17, 0.24, tall), dark_wood, Vector3(x, 1.7 + tall * 0.5, 0))
+	var top_y: float = 1.7 + tall - 0.7
+	mesh(root, cyl_low(0.08, 0.08, sail_w + 0.5, 8), dark_wood, Vector3(x - 0.28, top_y, 0), Vector3(90, 0, 0))
+	mesh(root, cyl_low(0.08, 0.08, sail_w + 0.5, 8), dark_wood, Vector3(x - 0.28, top_y - sail_h, 0), Vector3(90, 0, 0))
+	var cloth: MeshInstance3D = mesh(root, sail_mesh(sail_w, sail_h, sail_w * 0.11), Color(0.97, 0.95, 0.88), Vector3(x - 0.36, top_y - sail_h * 0.5, 0), Vector3(0, 90, 0))
+	cloth.add_to_group("sail")
+	mesh(root, sphere(0.16), Color(0.98, 0.8, 0.22), Vector3(x, 1.7 + tall + 0.1, 0))
+
+
+# rig: 1 for the Marlin (one mast), 2 adds a foremast (Brigantine), 3 adds a mizzen mast too (Galleon).
+static func ship(parent: Node, rig: int = 1) -> Node3D:
 	var wood: Color = Color(0.55, 0.34, 0.17)
 	var dark_wood: Color = Color(0.36, 0.2, 0.1)
 	var gold: Color = Color(0.98, 0.8, 0.22)
@@ -291,9 +320,13 @@ static func ship(parent: Node) -> Node3D:
 	# Hull, keel and a bow that narrows to a point
 	mesh(root, box(Vector3(14.0, 2.4, 5.0)), wood, Vector3(0, 0.4, 0))
 	mesh(root, box(Vector3(12.0, 1.0, 3.6)), dark_wood, Vector3(0.3, -0.9, 0))
-	mesh(root, box(Vector3(2.8, 2.2, 4.2)), wood, Vector3(-7.6, 0.7, 0), Vector3(0, 0, -14))
-	mesh(root, box(Vector3(2.3, 1.9, 2.9)), wood, Vector3(-9.2, 1.2, 0), Vector3(0, 0, -22))
-	mesh(root, box(Vector3(1.7, 1.4, 1.5)), wood, Vector3(-10.5, 1.8, 0), Vector3(0, 0, -30))
+	mesh(root, prow_mesh(4.6, 1.2, 2.5), wood, Vector3(-7.0, 0.4, 0))
+	mesh(root, prow_mesh(4.75, 0.1, 2.65), gold, Vector3(-7.0, 1.2, 0))
+	mesh(root, prow_mesh(4.7, 0.15, 2.6), dark_wood, Vector3(-7.0, 1.7, 0))
+	if rig >= 2:
+		_extra_mast(root, -4.5, 8.6, 5.0, 4.3, dark_wood)
+	if rig >= 3:
+		_extra_mast(root, 3.2, 7.2, 4.0, 3.3, dark_wood)
 	mesh(root, cyl_low(0.1, 0.16, 5.0, 8), dark_wood, Vector3(-12.0, 3.1, 0), Vector3(0, 0, 65))
 	mesh(root, sphere(0.3), gold, Vector3(-11.1, 2.5, 0))
 	# Plank seams along the hull

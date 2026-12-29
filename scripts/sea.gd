@@ -78,7 +78,8 @@ func _ready() -> void:
 		_build_island_model(def)
 	boat = Node3D.new()
 	add_child(boat)
-	boat_model = U.ship(boat)
+	boat_model = U.ship(boat, 3 if main.upgrades.has("galleon") else (2 if main.upgrades.has("brigantine") else 1))
+	print("SEA ship masts ", 3 if main.upgrades.has("galleon") else (2 if main.upgrades.has("brigantine") else 1), " sails ", get_tree().get_nodes_in_group("sail").size() if is_inside_tree() else -1)
 	wake = Look.wake(boat, Vector3(0, -0.05, 3.2))
 	spray = Look.spray(boat, Vector3(0, 0.1, -3.4))
 	boat_model.rotation.y = -PI / 2.0
@@ -461,7 +462,7 @@ func _add_sea_life() -> void:
 		if whale != null and gc.distance_to(whale_centre) < 150.0:
 			continue
 		ghost_centre = gc
-		ghost = U.ship(self)
+		ghost = U.ship(self, 2)
 		ghost.scale = Vector3(1.25, 1.25, 1.25)
 		ghost_mat = StandardMaterial3D.new()
 		ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
