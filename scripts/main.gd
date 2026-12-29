@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "41.5"
+const VERSION = "41.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1756,10 +1756,10 @@ func _place_bouncers() -> void:
 			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.62, 0.3, 0.62))]]
 		if gourd:
 			# a squashy ribbed pumpkin with a curly green stalk
-			cap_parts = [[U.ball(1.0, 14), Color(0.98, 0.55, 0.1), U.xf(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.0, 0.64, 1.0))]]
+			cap_parts = [[U.ball(1.0, 14), Color(0.98, 0.55, 0.1), U.xf(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(0.86, 0.6, 0.86))]]  # well inside the ribs: where the two surfaces nearly met they came out speckled brown
 			for k in range(8):
 				var ra: float = TAU * float(k) / 8.0
-				cap_parts.append([U.ball(1.0, 10), Color(1.0, 0.62, 0.16), U.xf(Vector3(cos(ra) * 0.74, 0.1, sin(ra) * 0.74), Vector3.ZERO, Vector3(0.34, 0.6, 0.34))])
+				cap_parts.append([U.ball(1.0, 10), Color(1.0, 0.62, 0.16), U.xf(Vector3(cos(ra) * 0.72, 0.1, sin(ra) * 0.72), Vector3.ZERO, Vector3(0.36, 0.62, 0.36))])
 			cap_parts.append([U.cyl_low(0.09, 0.15, 0.42, 6), Color(0.3, 0.5, 0.2), U.xf(Vector3(0, 0.86, 0), Vector3(0, 0, 14))])
 		for k in range(0 if geyser or gourd else 6):
 			var sa: float = TAU * float(k) / 6.0
