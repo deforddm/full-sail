@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.0"
+const VERSION = "40.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2014,7 +2014,9 @@ const HUNTS = {
 	"dino": {"day": "eggs_day", "count": "clutch", "thing": "dinosaur egg", "things": "dinosaur eggs", "place": "Fossil Dunes",
 		"look": "Look for the little nest.", "done": "Max tucks them back in their nests, safe and sound."},
 	"starfall": {"day": "stars_day", "count": "star_days", "thing": "fallen star", "things": "fallen stars", "place": "Starfall Atoll",
-		"look": "Look for the golden glow.", "done": "Max tosses them back up into the sky. Make a wish!"}}
+		"look": "Look for the golden glow.", "done": "Max tosses them back up into the sky. Make a wish!"},
+	"spooky": {"day": "sweets_day", "count": "sweet_days", "thing": "lost sweet", "things": "lost sweets", "place": "Pumpkin Hollow",
+		"look": "Look for the shiny wrapper.", "done": "Max shares them out with the crew. Trick or treat!"}}
 const EGG_TOTAL: int = 5
 const CLUTCHES_FOR_HAT: int = 3
 func _place_eggs() -> void:
@@ -2047,10 +2049,7 @@ func _place_eggs() -> void:
 			island.reserved.append([spot, 1.6])  # so build pieces, steam vents and the like keep clear of the egg
 	if _arg("--eggs"):
 		# test hook: the eggs lie at Max's feet, and this clutch is the one that wins the hat
-		if not starry:
-			deeds["clutch"] = CLUTCHES_FOR_HAT - 1
-		else:
-			deeds["star_days"] = CLUTCHES_FOR_HAT - 1
+		deeds[str(HUNTS[island_id]["count"])] = CLUTCHES_FOR_HAT - 1
 		spots = []
 		for i in range(EGG_TOTAL):
 			spots.append(spawn_pos + Vector3(cos(float(i) * 1.26), 0, sin(float(i) * 1.26)) * 1.2)
@@ -2079,6 +2078,19 @@ func _place_eggs() -> void:
 			var star_mesh: MeshInstance3D = U.baked(egg, U.merge(star_parts))
 			star_mesh.rotation_degrees = Vector3(0, float(i) * 47.0, 0)
 			U.twinkle(egg, Vector3(0, 0.7, 0), Color(1.0, 0.95, 0.6))
+			egg.add_to_group("shard")
+			eggs.append(egg)
+			continue
+		if island_id == "spooky":
+			# a lost sweet in a shiny twisted wrapper, tipped up on the grass
+			var wrap: Color = [Color(0.95, 0.3, 0.3), Color(0.55, 0.3, 0.85), Color(0.3, 0.75, 0.4), Color(1.0, 0.55, 0.15), Color(0.3, 0.6, 0.95)][i % 5]
+			var sweet: MeshInstance3D = U.baked(egg, U.merge([
+				[U.ball(1.0, 10), wrap, U.xf(Vector3(0, 0.4, 0), Vector3.ZERO, Vector3(0.3, 0.24, 0.24)), 0.25],
+				[U.ball(1.0, 10), Color(1, 1, 1), U.xf(Vector3(0, 0.4, 0), Vector3.ZERO, Vector3(0.07, 0.25, 0.25)), 0.25],
+				[U.cyl_low(0.2, 0.03, 0.26, 8), wrap.lightened(0.35), U.xf(Vector3(0.38, 0.4, 0), Vector3(0, 0, -90)), 0.25],
+				[U.cyl_low(0.2, 0.03, 0.26, 8), wrap.lightened(0.35), U.xf(Vector3(-0.38, 0.4, 0), Vector3(0, 0, 90)), 0.25]]))
+			sweet.rotation_degrees = Vector3(0, float(i) * 47.0, 22.0)
+			U.twinkle(egg, Vector3(0, 0.75, 0), Color(1.0, 0.9, 0.7))
 			egg.add_to_group("shard")
 			eggs.append(egg)
 			continue
@@ -2143,7 +2155,11 @@ func _update_eggs() -> void:
 			sfx.play("fanfare")
 			var won: int = int(deeds[str(hunt["count"])])
 			var more: String = str(hunt["done"])
-			if island_id != "dino":
+			if island_id == "spooky":
+				# sweets for everyone: the snack bag is filled right up
+				fireworks_left = maxf(fireworks_left, 5.0)
+				snacks = max_snacks
+			elif island_id != "dino":
 				fireworks_left = maxf(fireworks_left, 5.0)
 				wish_event("starhunt")
 				if won == CLUTCHES_FOR_HAT:
