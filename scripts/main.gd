@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "42.8"
+const VERSION = "42.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -474,9 +474,16 @@ func _esc_test() -> void:
 		esc_stage = 2
 		if DisplayServer.get_name() != "headless":
 			get_viewport().get_texture().get_image().save_png("user://shots/esc_menu.png")
-		_on_menu_key(KEY_0)
-		print("ESCTEST 0 pressed, armed ", erase_armed, " paused ", paused)
+		_on_menu_key(KEY_G)
+		print("ESCTEST G pressed, gentle ", gentle)
 	elif esc_stage == 2 and t - esc_at > 3000:
+		esc_stage = 4
+		if DisplayServer.get_name() != "headless":
+			get_viewport().get_texture().get_image().save_png("user://shots/esc_gentle.png")
+		_on_menu_key(KEY_G)
+		_on_menu_key(KEY_0)
+		print("ESCTEST 0 pressed, armed ", erase_armed, " paused ", paused, " rows ", hud.menu_box.get_child_count())
+	elif esc_stage == 4 and t - esc_at > 4500:
 		esc_stage = 3
 		if DisplayServer.get_name() != "headless":
 			get_viewport().get_texture().get_image().save_png("user://shots/esc_armed.png")
@@ -4250,7 +4257,11 @@ func _show_pause() -> void:
 	text += "[F11]  Full screen  -  on or off\n"
 	text += "[V]  Graphics  -  " + ("FAST. Runs smoother on a slower PC" if gfx == 0 else "best looking. Switch to fast if the game feels slow") + "\n"
 	text += "[F2]  Report a bug  -  type what went wrong. A picture of the screen is saved too\n"
-	text += "[0]  Start a brand new game" + ("  -  PRESS 0 AGAIN to erase everything and start over!  (Esc keeps your game)" if erase_armed else "  -  erases this adventure and starts over on Pup's Cove") + "\n"
+	if erase_armed:
+		text += "[0]  PRESS 0 AGAIN to erase everything  -  Esc keeps your game\n"
+	else:
+		text += "[0]  Start a brand new game  -  erases this adventure and starts over on Pup's Cove\n"
+
 	text += "Gamepad: sticks, A jump, X dog, Y crew, B clacker, LB whistle, RB bark, Start pause, D-pad up snack, down pet, left ride, right ship (in its menu: D-pad, A, B).\n"
 	text += "BADGES  " + str(badges.size()) + " of " + str(BADGES.size())
 	for row in BADGES:
