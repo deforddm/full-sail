@@ -638,7 +638,7 @@ func display_name() -> String:
 	if kind == "drake":
 		return "the Lava Drake"
 	if kind == "wisp":
-		return "Marsh Wisp"
+		return "Marsh Wisp" if main != null and main.island_id == "marsh" else "Wisp"
 	return "Gloomspike"
 
 

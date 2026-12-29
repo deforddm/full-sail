@@ -352,7 +352,7 @@ static func islands() -> Array:
 			"creatures": [
 				["storm", Vector3(-10, 0, 33)], ["thorn", Vector3(28, 0, 21)], ["storm", Vector3(35, 0, 3)],
 				["thorn", Vector3(6, 0, -5)], ["storm", Vector3(-24, 0, -21)], ["thorn", Vector3(28, 0, -27)],
-				["storm", Vector3(-10, 0, -40)], ["tinbot", Vector3(2, 0, -44)], ["wisp", Vector3(-33, 0, 6)],
+				["storm", Vector3(-37, 0, -30)], ["tinbot", Vector3(2, 0, -44)], ["wisp", Vector3(-33, 0, 6)],
 			],
 			"signs": [[Vector3(7, 0, 43), "TOYBOX ISLAND\nThe Tin Titan winds up\nwhen anyone comes close.\nBring 5 deckhands for\nthe Toymaker's key."]],
 			"stone_rings": [Vector3(-35, 0, 8)],
@@ -429,8 +429,8 @@ static func secret_island() -> Dictionary:
 		],
 		"creatures": [
 			["wisp", Vector3(-10, 0, 25)], ["alpha", Vector3(26, 0, 13)], ["wisp", Vector3(-28, 0, 1)],
-			["storm", Vector3(30, 0, -7)], ["gloom", Vector3(-18, 0, -21)], ["wisp", Vector3(12, 0, -29)],
-			["wisp", Vector3(-9, 0, -33)], ["starboss", Vector3(0, 0, -38)],
+			["storm", Vector3(30, 0, -7)], ["gloom", Vector3(-18, 0, -21)], ["wisp", Vector3(31, 0, -24)],
+			["wisp", Vector3(-33, 0, -14)], ["starboss", Vector3(0, 0, -38)],
 		],
 		"signs": [[Vector3(6, 0, 35), "STARFALL ATOLL\nWhere the shooting stars land.\nBeat the Star Guardian\nto win the Sleeping Sun.\nBring 5 deckhands to lift it."]],
 		"stone_rings": [Vector3(-30, 0, 4), Vector3(14, 0, -32)],
