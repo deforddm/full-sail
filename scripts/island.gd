@@ -788,6 +788,37 @@ func _scatter_grass() -> void:
 			decor.append([pebble_mesh, sand_col.darkened(0.25 + 0.12 * float(grng.randi_range(0, 2))), U.xf(c2 + Vector3(0, pr * 0.3, 0), Vector3(0, grng.randf_range(0, 360), 0), Vector3(pr, pr * 0.6, pr * 1.3))])
 		else:
 			decor.append([U.cyl_low(0.06, 0.08, grng.randf_range(0.8, 1.6), 6), Color(0.62, 0.52, 0.4), U.xf(c2 + Vector3(0, 0.07, 0), Vector3(90, grng.randf_range(0, 360), 0))])
+	# Starfish, seashells and washed-up logs on warm beaches (their own dice, so nothing else moves)
+	if ["cove", "shoals", "jungle", "garden", "kraken", "starfall"].has(str(def["id"])):
+		var brng: RandomNumberGenerator = RandomNumberGenerator.new()
+		brng.seed = int(def["seed"]) + 1700
+		var stars: int = 0
+		var logs: int = 0
+		for i in range(int(radius * 1.6)):
+			var ba: float = brng.randf_range(0.0, TAU)
+			var bd: float = radius * brng.randf_range(0.84, 1.0)
+			var bc: Vector3 = Vector3(cos(ba) * bd, 0.0, sin(ba) * bd)
+			var kind: float = brng.randf()
+			var turn: float = brng.randf_range(0.0, 360.0)
+			var bs: float = brng.randf_range(0.8, 1.3)
+			if not _plain_ground(bc) or _in_landing_lane(bc) or not _is_free(bc, 0.6):
+				continue
+			if kind < 0.72:
+				var star_col: Color = [Color(1.0, 0.45, 0.25), Color(0.95, 0.3, 0.45), Color(1.0, 0.72, 0.2)][i % 3]
+				decor.append([U.ball(1.0, 8), star_col, U.xf(bc + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.1 * bs, 0.05 * bs, 0.1 * bs))])
+				for k in range(5):
+					decor.append([U.ball(1.0, 8), star_col.lightened(0.12 * float(k % 2)), U.xf(bc + Vector3(0, 0.04, 0), Vector3(0, turn + 72.0 * float(k), 0)) * U.xf(Vector3(0, 0, 0.17 * bs), Vector3.ZERO, Vector3(0.062 * bs, 0.036 * bs, 0.19 * bs))])
+				stars += 1
+			elif logs < 5:
+				var long: float = 2.0 * bs
+				var wood: Color = Color(0.66, 0.58, 0.48)
+				var lay: Transform3D = U.xf(bc + Vector3(0, 0.15, 0), Vector3(0, turn, 0))
+				decor.append([U.cyl_low(0.13, 0.17, long, 8), wood, lay * U.xf(Vector3.ZERO, Vector3(90, 0, 0))])
+				decor.append([U.cyl_low(0.05, 0.08, 0.7, 6), wood.darkened(0.08), lay * U.xf(Vector3(0.22, 0.16, long * 0.18), Vector3(0, 0, -52))])
+				decor.append([U.cyl_low(0.04, 0.06, 0.5, 6), wood.darkened(0.08), lay * U.xf(Vector3(-0.17, 0.12, -long * 0.22), Vector3(0, 0, 55))])
+				decor.append([U.ball(0.135, 8), wood.lightened(0.15), lay * U.xf(Vector3(0, 0, -long * 0.5), Vector3.ZERO, Vector3(1.0, 1.0, 0.3))])
+				logs += 1
+		print("ISLAND beach starfish ", stars, " logs ", logs)
 
 
 # Leafy ferns under the trees.
@@ -1276,6 +1307,22 @@ func _rock(pos: Vector3, size: float) -> void:
 	rock.scale = Vector3(size, size * 0.8, size)
 	if def["id"] == "frost":
 		decor.append([U.ball(1.0, 10), Color(0.92, 0.95, 1.0), U.xf(pos + Vector3(0, size * 0.86, 0), Vector3.ZERO, Vector3(size * 0.74, size * 0.4, size * 0.74))])  # a cap of snow
+	var rid: String = str(def["id"])
+	if ["cove", "jungle", "garden", "marsh", "sky", "shoals"].has(rid) and size > 0.7:
+		# moss over the top and a couple of clumps down the sides (no dice here: nothing else may move)
+		var moss: Color = Color(0.2, 0.44, 0.4) if rid == "marsh" else Color(0.33, 0.56, 0.2)
+		var ma: float = pos.x * 1.7 + pos.z * 2.3
+		decor.append([U.ball(1.0, 10), moss, U.xf(pos + Vector3(cos(ma) * size * 0.1, size * 0.84, sin(ma) * size * 0.1), Vector3.ZERO, Vector3(size * 0.64, size * 0.3, size * 0.6))])
+		for k in range(3):
+			var sa: float = ma + 2.1 * float(k) + 0.6
+			decor.append([U.ball(1.0, 8), moss.darkened(0.1 * float(k % 2)), U.xf(pos + Vector3(cos(sa) * size * 0.62, size * (0.62 - 0.1 * float(k)), sin(sa) * size * 0.62), Vector3.ZERO, Vector3(size * 0.3, size * 0.24, size * 0.3))])
+		if rid == "garden" or rid == "sky":
+			var blooms: Array = [Color(1.0, 0.5, 0.7), Color(1.0, 0.85, 0.25), Color(1.0, 1.0, 1.0)]
+			for k in range(5):
+				var fa: float = ma + 1.26 * float(k)
+				var fr: float = size * (0.18 + 0.07 * float(k % 3))
+				var fy: float = size * 0.84 + size * 0.3 * sqrt(max(0.0, 1.0 - pow(fr / (size * 0.62), 2.0)))
+				decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(pos + Vector3(cos(ma) * size * 0.1 + cos(fa) * fr, fy + 0.03, sin(ma) * size * 0.1 + sin(fa) * fr), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
