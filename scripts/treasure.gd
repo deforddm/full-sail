@@ -99,7 +99,7 @@ func _ready() -> void:
 						lower.append(nb)
 				if lower.is_empty():
 					break
-				var nxt: Vector3 = lower[(walk * 3 + step * (1 + walk % 2)) % lower.size()]
+				var nxt: Vector3 = lower[(walk * 2 + step * (1 + walk % 2)) % lower.size()]
 				var p1: Vector3 = Vector3(cur.x * 1.3, cur.y * 1.17, cur.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
 				var p2: Vector3 = Vector3(nxt.x * 1.3, nxt.y * 1.17, nxt.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
 				cur = nxt
