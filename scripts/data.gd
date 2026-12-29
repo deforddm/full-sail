@@ -402,7 +402,7 @@ static func islands() -> Array:
 			"creatures": [
 				["wisp", Vector3(-10, 0, 33)], ["thorn", Vector3(28, 0, 22)], ["wisp", Vector3(35, 0, 4)],
 				["storm", Vector3(7, 0, -4)], ["thorn", Vector3(-24, 0, -20)], ["wisp", Vector3(28, 0, -26)],
-				["thorn", Vector3(-8, 0, -42)], ["pumpking", Vector3(2, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
+				["thorn", Vector3(-34, 0, -34)], ["pumpking", Vector3(2, 0, -44)], ["wisp", Vector3(-32, 0, 7)],
 			],
 			"signs": [[Vector3(7, 0, 43), "PUMPKIN HOLLOW\nThe Pumpkin King guards\nthe great crown.\nWatch for his sprouts!\nBring 5 deckhands."]],
 			"stone_rings": [Vector3(-34, 0, 9)],

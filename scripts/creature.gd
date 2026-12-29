@@ -462,9 +462,9 @@ func _build_pumpking() -> void:
 	for side in [-1.0, 1.0]:
 		_p(U.cyl_low(0.0, 0.13, 0.17, 3), glow, Vector3(0.22 * side, 1.0, -0.52), Vector3(0, 0, -18.0 * side), Vector3.ONE, 1.3)
 	_p(U.cyl_low(0.0, 0.06, 0.09, 3), glow, Vector3(0, 0.84, -0.6), Vector3.ZERO, Vector3.ONE, 1.3)
-	for tooth in range(7):
-		var along: float = (float(tooth) - 3.0) * 0.1
-		_p(U.sphere(0.055), glow, Vector3(along, 0.6 + absf(along) * 0.45, -0.57 + absf(along) * 0.25), Vector3.ZERO, Vector3(1.0, 1.3 if tooth % 2 == 0 else 0.8, 0.6), 1.3)
+	for tooth in range(9):
+		var along: float = (float(tooth) - 4.0) * 0.062
+		_p(U.sphere(0.05), glow, Vector3(along, 0.6 + absf(along) * 0.32, -0.56 + absf(along) * 0.2), Vector3.ZERO, Vector3(1.0, 1.5 if tooth % 2 == 0 else 0.9, 0.6), 1.3)
 	# stubby legs and curly vine arms
 	for side in [-1.0, 1.0]:
 		_p(U.sphere(0.2), dark, Vector3(0.26 * side, 0.16, -0.02), Vector3.ZERO, Vector3(0.9, 0.8, 1.25))
@@ -837,11 +837,13 @@ func take_hit(amount: int, attacker = null) -> void:
 				main.hud.message("Half way there! The boss stumbles and drops 3 snacks. Keep going!", 4.0)
 			if kind == "gummy" or kind == "pumpking":
 				# two Gummy Cubs tumble out of the King (or three Pumpkin Sprouts out of the Pumpkin King)
-				for k in range(2 if kind == "gummy" else 3):
+				for k in range(2):
 					var cub = get_script().new()
 					cub.main = main
 					cub.kind = "gumcub" if kind == "gummy" else "sprout"
-					var out: Vector3 = Vector3(cos(float(k) * (3.1 if kind == "gummy" else 2.1) + 0.8), 0, sin(float(k) * (3.1 if kind == "gummy" else 2.1) + 0.8)) * 3.5
+					if kind == "pumpking":
+						cub.stun_timer = 2.0  # the sprouts sit dazed for a moment, so Max can step back
+					var out: Vector3 = Vector3(cos(float(k) * 3.1 + 0.8), 0, sin(float(k) * 3.1 + 0.8)) * 3.5
 					cub.home = position + out
 					cub.position = position + out + Vector3(0, 0.6, 0)
 					get_parent().call_deferred("add_child", cub)
@@ -849,8 +851,8 @@ func take_hit(amount: int, attacker = null) -> void:
 					main.hud.message_hold("Half way there! 3 snacks drop, and two Gummy Cubs tumble out of the King!", 5.0, 3.0)
 					print("GUMMY cubs out 2")
 				else:
-					main.hud.message_hold("Half way there! 3 snacks drop, and three Pumpkin Sprouts roll out of the King!", 5.0, 3.0)
-					print("PUMPKING sprouts out 3")
+					main.hud.message_hold("Half way there! 3 snacks drop, and two Pumpkin Sprouts roll out of the King!", 5.0, 3.0)
+					print("PUMPKING sprouts out 2")
 	hp -= amount
 	model.scale = model.scale * 1.15
 	_hit_spark()
