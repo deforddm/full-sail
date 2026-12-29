@@ -240,30 +240,39 @@ static func sail_mesh(w: float, h: float, depth: float) -> ArrayMesh:
 	var nx: int = 10
 	var ny: int = 7
 	var pts: Array = []
+	var nrm: Array = []
 	for j in range(ny + 1):
 		var row: Array = []
-		var v: float = float(j) / float(ny)
+		var nrow: Array = []
 		for i in range(nx + 1):
 			var u: float = float(i) / float(nx) - 0.5
-			var across: float = cos(u * PI)
-			var foot: float = 0.04 * h * across * (1.0 - v)  # the bottom edge arcs up in the middle
-			var y: float = -h * 0.5 + foot + (h - foot) * v
-			var z: float = -depth * across * sin(clampf(0.12 + v * 0.88, 0.0, 1.0) * PI * 0.92)
-			row.append(Vector3(u * w, y, z))
+			var v: float = float(j) / float(ny)
+			var here: Vector3 = _sail_point(w, h, depth, u, v)
+			var du: Vector3 = _sail_point(w, h, depth, u + 0.01, v) - _sail_point(w, h, depth, u - 0.01, v)
+			var dv: Vector3 = _sail_point(w, h, depth, u, v + 0.01) - _sail_point(w, h, depth, u, v - 0.01)
+			row.append(here)
+			nrow.append(du.cross(dv).normalized())
 		pts.append(row)
+		nrm.append(nrow)
+	# Each face gets its own normals (letting the tool work them out mixed the two faces into blotches)
 	for face in [1.0, -1.0]:
 		for j in range(ny):
 			for i in range(nx):
-				var a: Vector3 = pts[j][i]
-				var b: Vector3 = pts[j][i + 1]
-				var c: Vector3 = pts[j + 1][i + 1]
-				var d: Vector3 = pts[j + 1][i]
-				var off: Vector3 = Vector3.ZERO
-				var quad: Array = [a, b, c, a, c, d] if face > 0.0 else [a, c, b, a, d, c]
+				var quad: Array = [[j, i], [j, i + 1], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j + 1, i]]
+				if face < 0.0:
+					quad = [[j, i], [j + 1, i + 1], [j, i + 1], [j, i], [j + 1, i], [j + 1, i + 1]]
 				for q in quad:
-					st.add_vertex(q + off)
-	st.generate_normals()
+					st.set_normal(nrm[q[0]][q[1]] * -face)
+					st.add_vertex(pts[q[0]][q[1]])
 	return st.commit()
+
+
+static func _sail_point(w: float, h: float, depth: float, u: float, v: float) -> Vector3:
+	var across: float = cos(u * PI)
+	var foot: float = 0.04 * h * across * (1.0 - v)  # the bottom edge arcs up in the middle
+	var y: float = -h * 0.5 + foot + (h - foot) * v
+	var z: float = -depth * across * sin(clampf(0.12 + v * 0.88, 0.0, 1.0) * PI * 0.92)
+	return Vector3(u * w, y, z)
 
 
 # How far the sail made by sail_mesh bellies out at a point on it (for things pinned to the cloth).
