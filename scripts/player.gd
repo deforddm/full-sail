@@ -40,7 +40,7 @@ var said_tread: bool = false
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
 var squash: float = 0.0
-const WADE_OUT: float = 9.0  # how far past the island's edge Max may wade
+const WADE_OUT: float = 12.0  # how far past the island's edge Max may wade
 var wade: float = 0.0  # how deep Max stands in the water now
 var ripples: int = 0
 var wade_shot: bool = false
@@ -528,7 +528,7 @@ func _physics_process(delta: float) -> void:
 	if main._arg("--wade") and main.mode == "island":
 		# test hook: Max paddles up and down in the shallows beside the landing
 		var beat: float = float(Time.get_ticks_msec()) / 1000.0
-		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 6.0)
+		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 8.5 + 2.0 * sin(beat * 0.37))
 		if not wade_shot:
 			wade_shot = true
 			main.test_view("wade", Vector3(4.0, 2.4, main.island_radius + 0.5), Vector3(10.0, 0.3, main.island_radius + 6.5), 9.0)
@@ -709,8 +709,8 @@ func respawn() -> void:
 func _ripple() -> void:
 	if ripple_mesh == null:
 		ripple_mesh = TorusMesh.new()
-		ripple_mesh.inner_radius = 0.26
-		ripple_mesh.outer_radius = 0.33
+		ripple_mesh.inner_radius = 0.285
+		ripple_mesh.outer_radius = 0.325
 		ripple_mesh.rings = 24
 		ripple_mesh.ring_segments = 4
 		ripple_mat = StandardMaterial3D.new()

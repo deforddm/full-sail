@@ -106,7 +106,7 @@ func _build_ground() -> void:
 	var shelf_color: Color = def["sand"]
 	U.mesh(self, shelf, shelf_color.darkened(0.12), Vector3(0, -2.3, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground: CylinderShape3D = CylinderShape3D.new()
-	ground.radius = radius + 10.0  # past the beach's edge, so Max can wade out into the shallows (he is drawn lower there)
+	ground.radius = radius + 13.0  # past the beach's edge, so Max can wade out into the shallows (he is drawn lower there)
 	ground.height = 4.0
 	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
 	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into

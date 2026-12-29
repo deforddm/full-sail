@@ -121,6 +121,7 @@ uniform vec3 shallow : source_color = vec3(0.2, 0.8, 0.78);
 uniform vec3 deep : source_color = vec3(0.03, 0.25, 0.52);
 uniform vec3 foam_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform float night = 0.0;
+uniform float shore_r = 0.0;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 """ + NOISE_CODE + """
 float swell(vec2 p, float t) {
@@ -152,11 +153,18 @@ void fragment() {
 	vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, water_depth));
 	col = mix(col, vec3(0.72, 0.9, 1.0), fres * 0.45);
 	// Foam: a solid white lip at the sand, then lines of foam rolling in to shore
-	float near_shore = 1.0 - smoothstep(0.0, 1.1, down);
+	// (round an island the foam goes by the beach's own slope, so Max's legs and the dock posts
+	// standing in the water do not get a white lip of their own)
+	float fdown = down;
+	float from_mid = length(p);
+	if (shore_r > 0.0 && from_mid < shore_r + 21.0) {
+		fdown = max(0.0, (from_mid - shore_r - 2.6) * 0.0825 - 0.14 + h0 * 0.25);
+	}
+	float near_shore = 1.0 - smoothstep(0.0, 1.1, fdown);
 	float lace = vnoise(p * 1.4 + vec2(t * 0.3, -t * 0.25));
-	float rolling = sin((down * 5.5 + t * 0.9) * 2.0 + lace * 2.5) * 0.5 + 0.5;
+	float rolling = sin((fdown * 5.5 + t * 0.9) * 2.0 + lace * 2.5) * 0.5 + 0.5;
 	float foam = near_shore * smoothstep(0.55, 0.9, rolling * 0.7 + lace * 0.5);
-	foam = max(foam, 1.0 - smoothstep(0.03, 0.14, down + lace * 0.05));
+	foam = max(foam, 1.0 - smoothstep(0.03, 0.14, fdown + lace * 0.05));
 	// A few soft crests out on the open water
 	float crest = smoothstep(0.72, 0.9, vnoise(p * 0.3 + vec2(t * 0.15, 0.0)) * 0.6 + vnoise(p * 1.1 - vec2(0.0, t * 0.4)) * 0.5) * (1.0 - away);
 	col = mix(col, foam_color, clamp(foam + crest * 0.22, 0.0, 1.0));
