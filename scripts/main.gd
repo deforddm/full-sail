@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "39.4"
+const VERSION = "39.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2620,7 +2620,9 @@ func _build_thing(what: String) -> void:
 			var squash: Color = Color(0.95, 0.5, 0.1)
 			var shine: Color = Color(1.0, 0.85, 0.3)
 			var hat: Color = Color(0.25, 0.18, 0.35)
-			parts = [[U.cyl_low(1.25, 1.3, 0.5, 12), Color(0.85, 0.7, 0.3), U.xf(Vector3(0, 0.25, 0))]]
+			parts = [[U.cyl_low(1.25, 1.3, 0.5, 12), Color(0.85, 0.7, 0.3), U.xf(Vector3(0, 0.25, 0))],
+				[U.cyl_low(1.31, 1.33, 0.07, 12), Color(0.55, 0.38, 0.2), U.xf(Vector3(0, 0.14, 0))],
+				[U.cyl_low(1.29, 1.31, 0.07, 12), Color(0.55, 0.38, 0.2), U.xf(Vector3(0, 0.36, 0))]]
 			var floor_y: float = 0.5
 			for level in range(3):
 				var r: float = [1.0, 0.75, 0.55][level]
@@ -2633,9 +2635,9 @@ func _build_thing(what: String) -> void:
 					var along: float = (float(tooth) - 3.0) * 0.11 * r
 					parts.append([U.ball(r * 0.085, 6), shine, U.xf(mid + Vector3(along, -r * 0.3 + absf(along) * 0.35, -r * 0.93 + absf(along) * 0.12)), 1.3])
 				floor_y += r * 1.36
-			parts.append([U.cyl_low(0.8, 0.8, 0.06, 14), hat, U.xf(Vector3(0, floor_y - 0.02, 0), Vector3(0, 0, 6))])
+			parts.append([U.cyl_low(0.8, 0.8, 0.06, 14), hat, U.xf(Vector3(0.1, floor_y - 0.02, 0), Vector3(0, 0, 6))])
 			parts.append([U.cyl_low(0.0, 0.42, 1.0, 10), hat, U.xf(Vector3(0.05, floor_y + 0.5, 0), Vector3(0, 0, 6))])
-			parts.append([U.cyl_low(0.44, 0.44, 0.12, 10), Color(0.95, 0.5, 0.1), U.xf(Vector3(0, floor_y + 0.08, 0), Vector3(0, 0, 6))])
+			parts.append([U.cyl_low(0.44, 0.44, 0.12, 10), Color(0.95, 0.5, 0.1), U.xf(Vector3(0.095, floor_y + 0.08, 0), Vector3(0, 0, 6))])
 		elif what == "dinosaur skeleton":
 			# a museum skeleton on a stone slab: skull to the front (-z), tail behind
 			var old: Color = Color(0.95, 0.92, 0.82)
