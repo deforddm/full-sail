@@ -844,8 +844,7 @@ func take_hit(amount: int, attacker = null) -> void:
 					var cub = get_script().new()
 					cub.main = main
 					cub.kind = "gumcub" if kind == "gummy" else "sprout"
-					if kind == "pumpking":
-						cub.stun_timer = 2.0  # the sprouts sit dazed for a moment, so Max can step back
+					cub.stun_timer = 2.0  # cubs and sprouts sit dazed for a moment, so Max can step back
 					var out: Vector3 = Vector3(cos(float(k) * 3.1 + 0.8), 0, sin(float(k) * 3.1 + 0.8)) * 3.5
 					cub.home = position + out
 					cub.position = position + out + Vector3(0, 0.6, 0)

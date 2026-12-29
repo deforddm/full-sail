@@ -273,7 +273,7 @@ static func islands() -> Array:
 			"creatures": [
 				["crab", Vector3(12, 0, 29)], ["thorn", Vector3(-26, 0, 19)], ["crab", Vector3(-34, 0, 1)],
 				["gloom", Vector3(-8, 0, -5)], ["thorn", Vector3(22, 0, -21)], ["gloom", Vector3(-28, 0, -27)],
-				["thorn", Vector3(10, 0, -34)], ["gummy", Vector3(0, 0, -41)], ["wisp", Vector3(31, 0, 4)],
+				["thorn", Vector3(36, 0, -14)], ["gummy", Vector3(0, 0, -41)], ["wisp", Vector3(31, 0, 4)],
 			],
 			"signs": [[Vector3(-7, 0, 40), "LOLLIPOP LAGOON\nSweetest island at sea!\nThe Gummy King guards\nthe Golden Gobstopper.\nBring 4 deckhands."]],
 			"stone_rings": [Vector3(33, 0, 6)],
@@ -304,7 +304,7 @@ static func islands() -> Array:
 			"creatures": [
 				["ember", Vector3(-8, 0, 33)], ["ember", Vector3(30, 0, 21)], ["thorn", Vector3(-34, 0, 9)],
 				["ember", Vector3(36, 0, -1)], ["storm", Vector3(-20, 0, -19)], ["ember", Vector3(32, 0, -31)],
-				["thorn", Vector3(-36, 0, -27)], ["ember", Vector3(-10, 0, -44)], ["drake", Vector3(2, 0, -46)],
+				["thorn", Vector3(-36, 0, -27)], ["ember", Vector3(-4, 0, 6)], ["drake", Vector3(2, 0, -46)],
 			],
 			"signs": [[Vector3(6, 0, 44), "DRAGONSPINE ISLE\nThe Lava Drake sleeps on\na dragon's hoard.\nKeep out of the lava.\nBring 6 deckhands for the chest."]],
 			"stone_rings": [Vector3(38, 0, -4)],
