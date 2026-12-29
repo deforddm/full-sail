@@ -1105,7 +1105,7 @@ func _scallop(tone: Color, glow: float) -> ArrayMesh:
 	var key: String = tone.to_html()
 	if _scallops.has(key):
 		return _scallops[key]
-	var pale: Color = tone.lightened(0.45)
+	var pale: Color = tone.lightened(0.45 if tone.b > 0.3 else 0.22)  # gold stays gold: at 0.45 it washed out to white
 	var parts: Array = [[U.ball(0.085, 6), Color(1.0, 0.96, 0.97), U.xf(Vector3(0, 0.02, 0)), 0.3],
 		[U.ball(1.0, 10), tone, U.xf(Vector3(0, 0.13, 0.012), Vector3.ZERO, Vector3(0.2, 0.16, 0.035)), glow]]  # the back of the shell
 	for k in range(-3, 4):
@@ -1130,6 +1130,8 @@ func _scatter_shells() -> void:
 		var pos: Vector3 = _random_spot(radius - 2.0)
 		if _is_free(pos, 0.3):
 			spots.append(pos)
+	if main._arg("--goldshell") and spots.size() > 10:
+		spots[10] = Vector3(4.5, 0, z0 - 1.5)  # test hook: the first golden shell lies beside the landing
 	var taken: Array = main.shells_taken.get(def["id"], [])
 	var shell_color: Color = Color(1.0, 0.35, 0.65)
 	if def["grass"].get_luminance() > 0.8:
@@ -1143,10 +1145,12 @@ func _scatter_shells() -> void:
 		add_child(shell)
 		# a scallop shell: a fan of ridges tipped back so it shows from above (golden ones are bigger and glow)
 		var golden_shell: bool = i % 11 == 10
-		var m: MeshInstance3D = U.baked(shell, _scallop(Color(1.0, 0.82, 0.15) if golden_shell else shell_color, 1.6 if golden_shell else 0.5))
+		var m: MeshInstance3D = U.baked(shell, _scallop(Color(1.0, 0.7, 0.06) if golden_shell else shell_color, 0.55 if golden_shell else 0.5))
 		m.rotation_degrees = Vector3(-28, 0, 0)
 		m.position = Vector3(0, 0.0 if golden_shell else -0.12, 0)
 		m.scale = Vector3.ONE * (1.4 if golden_shell else 0.9)
+		if golden_shell:
+			U.twinkle(shell, Vector3(0, 0.35, 0), Color(1.0, 0.9, 0.5))
 		shell_nodes.append(shell)
 
 
