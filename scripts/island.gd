@@ -1106,9 +1106,10 @@ func _scallop(tone: Color, glow: float) -> ArrayMesh:
 	if _scallops.has(key):
 		return _scallops[key]
 	var pale: Color = tone.lightened(0.45)
-	var parts: Array = [[U.ball(0.085, 6), Color(1.0, 0.96, 0.97), U.xf(Vector3(0, 0.02, 0)), 0.3]]
+	var parts: Array = [[U.ball(0.085, 6), Color(1.0, 0.96, 0.97), U.xf(Vector3(0, 0.02, 0)), 0.3],
+		[U.ball(1.0, 10), tone, U.xf(Vector3(0, 0.13, 0.012), Vector3.ZERO, Vector3(0.2, 0.16, 0.035)), glow]]  # the back of the shell
 	for k in range(-3, 4):
-		var lean: float = float(k) * 21.0
+		var lean: float = float(k) * 16.0  # close together: the ridges join into one fan with a scalloped edge
 		var out: Vector3 = Vector3(sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
 		var reach: float = 0.27 - 0.012 * absf(float(k))
 		parts.append([U.ball(1.0, 6), tone if k % 2 == 0 else pale, U.xf(out * reach * 0.82) * U.xf(Vector3.ZERO, Vector3(0, 0, -lean)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.075, reach, 0.06)), glow])
@@ -1143,9 +1144,9 @@ func _scatter_shells() -> void:
 		# a scallop shell: a fan of ridges tipped back so it shows from above (golden ones are bigger and glow)
 		var golden_shell: bool = i % 11 == 10
 		var m: MeshInstance3D = U.baked(shell, _scallop(Color(1.0, 0.82, 0.15) if golden_shell else shell_color, 1.6 if golden_shell else 0.5))
-		m.rotation_degrees = Vector3(-48, 0, 0)
+		m.rotation_degrees = Vector3(-28, 0, 0)
 		m.position = Vector3(0, 0.0 if golden_shell else -0.12, 0)
-		m.scale = Vector3.ONE * (1.55 if golden_shell else 1.0)
+		m.scale = Vector3.ONE * (1.4 if golden_shell else 0.9)
 		shell_nodes.append(shell)
 
 
