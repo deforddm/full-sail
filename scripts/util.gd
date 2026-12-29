@@ -358,12 +358,37 @@ static func swing(limbs: Array, time: float, amount: float) -> void:
 
 
 # A one-off burst of glowing sparkles.
+# A little star glint: a bead with six thin points, so it reads as a sparkle from any side.
+static var _glints: Dictionary = {}
+static func glint(size: float) -> ArrayMesh:
+	if _glints.has(size):
+		return _glints[size]
+	var white: Color = Color(1, 1, 1)
+	var parts: Array = [[ball(size * 0.3, 6), white, xf(Vector3.ZERO)]]
+	for turn in [Vector3(0, 0, 0), Vector3(0, 0, 180), Vector3(0, 0, 90), Vector3(0, 0, -90), Vector3(90, 0, 0), Vector3(-90, 0, 0)]:
+		var reach: float = size * (1.5 if turn.x == 0.0 and absf(turn.z) != 90.0 else 1.0)  # taller than wide
+		parts.append([cyl_low(0.0, size * 0.22, reach, 4), white, xf(Vector3.ZERO, turn) * xf(Vector3(0, reach * 0.5, 0))])
+	var m: ArrayMesh = merge(parts)
+	_glints[size] = m
+	return m
+
+
+static func _pop_curve() -> Curve:
+	var c: Curve = Curve.new()
+	c.add_point(Vector2(0.0, 0.0))
+	c.add_point(Vector2(0.25, 1.0))
+	c.add_point(Vector2(0.7, 0.8))
+	c.add_point(Vector2(1.0, 0.0))
+	return c
+
+
 static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	var bit: SphereMesh = sphere(0.13)
-	bit.radial_segments = 6
-	bit.rings = 3
-	p.mesh = bit
+	p.mesh = glint(0.17)
+	p.scale_amount_curve = _pop_curve()
+	p.particle_flag_rotate_y = false
+	p.angular_velocity_min = -200.0
+	p.angular_velocity_max = 200.0
 	p.material_override = mat(color, 0.6, true)  # unshaded so the colour stays true
 	p.amount = 28
 	p.lifetime = 1.0
@@ -383,7 +408,8 @@ static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 # A few little glints that keep rising off something precious.
 static func twinkle(parent: Node, pos: Vector3, color: Color) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	p.mesh = ball(0.05, 6)
+	p.mesh = glint(0.11)
+	p.scale_amount_curve = _pop_curve()
 	p.material_override = mat(color, 3.0, true)
 	p.amount = 7
 	p.lifetime = 1.5
