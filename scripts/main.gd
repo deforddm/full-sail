@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "45.6"
+const VERSION = "45.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -245,6 +245,17 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--start="):
 			start_at = a.substr(8)
+	# A copy unpacked in a test folder (...\\test-45.6\\FullSail\\) or run with FULLSAIL_TEST set never touches the real save,
+	# even when it is started without any test switch.
+	var in_test_folder: bool = false
+	for part in OS.get_executable_path().replace("\\", "/").split("/"):
+		if part.begins_with("test-") and part.length() > 5 and part.substr(5, 1).is_valid_int():
+			in_test_folder = true
+	if OS.get_environment("FULLSAIL_TEST") != "":
+		in_test_folder = true
+	if in_test_folder:
+		save_path = "user://test_save.json"
+		print("SAVE test copy: using the test save")
 	if selftest or start_at != "":
 		save_path = "user://test_save.json"
 		for old in [save_path, save_path + ".bak", save_path + ".new"]:

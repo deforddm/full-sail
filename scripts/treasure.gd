@@ -99,13 +99,13 @@ func _ready() -> void:
 						lower.append(nb)
 				if lower.is_empty():
 					break
-				var nxt: Vector3 = lower[(walk * 2 + step * (1 + walk % 2)) % lower.size()]
+				var nxt: Vector3 = lower[(walk * 3 + step * (1 + walk % 2)) % lower.size()]
 				var p1: Vector3 = Vector3(cur.x * 1.3, cur.y * 1.17, cur.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
 				var p2: Vector3 = Vector3(nxt.x * 1.3, nxt.y * 1.17, nxt.z * 1.3) * 1.012 + Vector3(0, 0.9, 0)
 				cur = nxt
 				if p2.y < 0.25 or p1.distance_to(p2) < 0.05:
 					break
-				var line: MeshInstance3D = U.mesh(cover_node, U.box(Vector3(0.09 - 0.012 * float(step), 0.09 - 0.012 * float(step), p1.distance_to(p2) + 0.04)), Color(0.07, 0.06, 0.07), (p1 + p2) * 0.5)
+				var line: MeshInstance3D = U.mesh(cover_node, U.box(Vector3(0.062 - 0.012 * float(step), 0.062 - 0.012 * float(step), p1.distance_to(p2) + 0.03)), Color(0.07, 0.06, 0.07), (p1 + p2) * 0.5)
 				var dir: Vector3 = (p2 - p1).normalized()
 				line.transform = Transform3D(Basis.looking_at(dir, (Vector3(dir.z, 0.0, -dir.x) + Vector3(0.3, 0.0, 0.1)).normalized()), (p1 + p2) * 0.5)
 				line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
