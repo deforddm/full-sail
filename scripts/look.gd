@@ -550,17 +550,47 @@ static func fireflies(parent: Node) -> CPUParticles3D:
 # Bright butterflies that flutter around Max on sunny days.
 static func butterflies(parent: Node) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
-	var wing: BoxMesh = BoxMesh.new()
-	wing.size = Vector3(0.24, 0.015, 0.13)
-	p.mesh = wing
-	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# one that flutters right past the camera fades out instead of filling the view as a pale slab
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	m.distance_fade_min_distance = 1.5
-	m.distance_fade_max_distance = 4.0
+	# a real butterfly: two pairs of wings and a dark body, flapping in the shader
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var white: Color = Color(1, 1, 1)
+	var edge: Color = Color(0.5, 0.5, 0.5)
+	var low: Color = Color(0.8, 0.8, 0.8)
+	var dark: Color = Color(0.12, 0.09, 0.09)
+	for side in [1.0, -1.0]:
+		var pts: Array = [
+			[Vector3(0.012, 0, 0.02), white], [Vector3(0.15, 0, 0.13), edge], [Vector3(0.19, 0, 0.03), edge],
+			[Vector3(0.012, 0, 0.02), white], [Vector3(0.19, 0, 0.03), edge], [Vector3(0.11, 0, -0.02), white],
+			[Vector3(0.012, 0, -0.01), low], [Vector3(0.11, 0, -0.02), low], [Vector3(0.12, 0, -0.12), edge],
+			[Vector3(0.012, 0, -0.01), low], [Vector3(0.12, 0, -0.12), edge], [Vector3(0.04, 0, -0.1), low]]
+		for pt in pts:
+			st.set_color(pt[1])
+			st.add_vertex(Vector3(pt[0].x * side, 0.0, pt[0].z))
+	for tri in [[Vector3(0.016, 0.004, 0.0), Vector3(0, 0.004, 0.11), Vector3(-0.016, 0.004, 0.0)], [Vector3(0.016, 0.004, 0.0), Vector3(-0.016, 0.004, 0.0), Vector3(0, 0.004, -0.1)]]:
+		for v in tri:
+			st.set_color(dark)
+			st.add_vertex(v)
+	p.mesh = st.commit()
+	var sh: Shader = Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+void vertex() {
+	float id = float(INSTANCE_ID);
+	float flap = sin(TIME * 15.0 + id * 1.7) * 0.85 + 0.3;
+	VERTEX.y += abs(VERTEX.x) * flap;
+	VERTEX.x *= 1.0 - 0.25 * abs(flap);
+	float yaw = id * 2.4 + TIME * 0.35;
+	VERTEX.xz = vec2(VERTEX.x * cos(yaw) - VERTEX.z * sin(yaw), VERTEX.x * sin(yaw) + VERTEX.z * cos(yaw));
+}
+void fragment() {
+	if (length(VERTEX) < 1.8) {
+		discard;  // one right in front of the camera would fill the view
+	}
+	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+}
+"""
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = sh
 	p.material_override = m
 	var hues: Gradient = Gradient.new()
 	hues.set_color(0, Color(1.0, 0.85, 0.2))
@@ -578,10 +608,8 @@ static func butterflies(parent: Node) -> CPUParticles3D:
 	p.initial_velocity_min = 0.5
 	p.initial_velocity_max = 1.5
 	p.gravity = Vector3.ZERO
-	p.angular_velocity_min = -220.0
-	p.angular_velocity_max = 220.0
-	p.scale_amount_min = 0.7
-	p.scale_amount_max = 1.2
+	p.scale_amount_min = 0.9
+	p.scale_amount_max = 1.5
 	var fade: Curve = Curve.new()
 	fade.add_point(Vector2(0.0, 0.0))
 	fade.add_point(Vector2(0.08, 1.0))

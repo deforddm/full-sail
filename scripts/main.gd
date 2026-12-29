@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "45.3"
+const VERSION = "45.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -50,6 +50,7 @@ var star_root: Node3D
 var star_mat: StandardMaterial3D
 var fireflies: CPUParticles3D
 var butterflies: CPUParticles3D
+var flutter_shot: bool = false
 var drifts: Dictionary = {}  # "snow", "embers", "leaves" -> particles in the air around Max
 var title_yaw: float = 0.0
 var gulls: Array = []
@@ -607,6 +608,11 @@ func _update_look(delta: float) -> void:
 			butterflies.emitting = sunny
 		if sunny and player != null:
 			butterflies.global_position = player.global_position + Vector3(0, 1.2, 0)
+			if _arg("--flutter") and not flutter_shot:
+				flutter_shot = true
+				butterflies.emission_box_extents = Vector3(2.2, 0.5, 2.2)
+				butterflies.initial_velocity_max = 0.5
+				test_view("flutter", player.global_position + Vector3(3.2, 2.0, 3.2), player.global_position + Vector3(0, 1.2, 0), 7.0)
 	# Snow on the frozen island, glowing embers on the fire islands, falling leaves in the jungle and garden
 	var air: String = ""
 	if mode == "island" and player != null:
