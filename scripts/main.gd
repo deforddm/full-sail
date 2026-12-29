@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "46.6"
+const VERSION = "46.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -175,6 +175,11 @@ const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "cra
 const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "spooky": ["cat", 5], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
+const SKY_MOODS: Dictionary = {
+	"spooky": [Color(0.3, 0.2, 0.46), Color(0.98, 0.56, 0.26), 0.7, Color(1.0, 0.72, 0.45), Color(0.62, 0.5, 0.66), 0.0],  # a hazy autumn evening
+	"starfall": [Color(0.07, 0.06, 0.26), Color(0.42, 0.3, 0.72), 0.8, Color(0.82, 0.8, 1.0), Color(0.5, 0.5, 0.85), 0.75],  # twilight, with the stars out all day
+	"ember": [Color(0.36, 0.2, 0.18), Color(1.0, 0.6, 0.32), 0.5, Color(1.0, 0.78, 0.55), Color(0.66, 0.5, 0.48), 0.0],  # smoke and firelight
+	"dragon": [Color(0.3, 0.17, 0.2), Color(0.95, 0.5, 0.3), 0.5, Color(1.0, 0.74, 0.52), Color(0.62, 0.48, 0.5), 0.0]}
 const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3, "spooky": 3}
 const BONE_TOTAL: int = 16
 var star_timer: float = 12.0
@@ -582,12 +587,16 @@ func _update_sky() -> void:
 	if rain_amount > 0.0:
 		top = top.lerp(Color(0.3, 0.33, 0.38) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
 		horizon = horizon.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
-	if mode == "island" and island_id == "spooky":
-		# Pumpkin Hollow lives under a hazy autumn-evening sky, even at noon
-		top = top.lerp(Color(0.3, 0.2, 0.46) * lerpf(0.3, 1.0, daylight), 0.7)
-		horizon = horizon.lerp(Color(0.98, 0.56, 0.26) * lerpf(0.25, 1.0, daylight), 0.7)
-		sun.light_color = sun.light_color.lerp(Color(1.0, 0.72, 0.45), 0.55)
-		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.5, 0.66), 0.5)
+	# Some islands live under a sky of their own, even at noon: [top, horizon, how much, sunlight tint, shade tint, stars by day]
+	var star_floor: float = 0.0
+	if mode == "island" and SKY_MOODS.has(island_id):
+		var mood: Array = SKY_MOODS[island_id]
+		var dim: float = lerpf(0.3, 1.0, daylight)
+		top = top.lerp(mood[0] * dim, mood[2])
+		horizon = horizon.lerp(mood[1] * dim, mood[2])
+		sun.light_color = sun.light_color.lerp(mood[3], 0.55)
+		env.ambient_light_color = env.ambient_light_color.lerp(mood[4], 0.5)
+		star_floor = mood[5]
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
@@ -596,7 +605,7 @@ func _update_sky() -> void:
 	if cloud_mat != null:
 		cloud_mat.albedo_color = Color(0.32, 0.36, 0.5).lerp(Color(1.0, 1.0, 1.0), daylight).lerp(Color(1.0, 0.72, 0.55), dusk * 0.5)
 		cloud_mat.emission_energy_multiplier = lerpf(0.02, 0.32, daylight)
-		star_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(1.0 - daylight * 2.2, 0.0, 1.0) * (1.0 - rain_amount * 0.8))
+		star_mat.albedo_color = Color(1.0, 1.0, 1.0, maxf(star_floor, clampf(1.0 - daylight * 2.2, 0.0, 1.0)) * (1.0 - rain_amount * 0.8))
 
 
 # Clouds drift, stars and fireflies stay around the camera.
