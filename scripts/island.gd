@@ -84,7 +84,7 @@ func _build_ground() -> void:
 		ground_mesh.material_override.set_shader_parameter("ember", 1.0)
 		print("ISLAND glowing cracks in the ground")
 	if def["id"] == "frost":
-		ground_mesh.material_override.set_shader_parameter("glint", Color(0.8, 0.92, 1.0, 1.6))
+		ground_mesh.material_override.set_shader_parameter("glint", Color(0.75, 0.9, 1.0, 3.2))
 	if def["id"] == "starfall":
 		ground_mesh.material_override.set_shader_parameter("glint", Color(0.85, 0.75, 1.0, 2.2))
 		print("ISLAND star dust in the ground")
@@ -106,7 +106,7 @@ func _build_ground() -> void:
 	var shelf_color: Color = def["sand"]
 	U.mesh(self, shelf, shelf_color.darkened(0.12), Vector3(0, -2.3, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground: CylinderShape3D = CylinderShape3D.new()
-	ground.radius = radius + 3.0
+	ground.radius = radius + 10.0  # past the beach's edge, so Max can wade out into the shallows (he is drawn lower there)
 	ground.height = 4.0
 	var ground_body: StaticBody3D = U.solid(self, ground, Vector3(0, -2.0, 0))
 	ground_body.collision_layer = 1 | 64  # 64: the only thing the camera arm bumps into

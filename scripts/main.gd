@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.2"
+const VERSION = "48.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -5323,11 +5323,11 @@ func player_knocked_out() -> void:
 		spot += 1
 
 
-func clamp_to_island(body: Node3D) -> void:
+func clamp_to_island(body: Node3D, wade: float = 0.0) -> void:
 	var p: Vector3 = body.global_position
 	var flat: Vector2 = Vector2(p.x, p.z)
-	if flat.length() > island_radius:
-		flat = flat.normalized() * island_radius
+	if flat.length() > island_radius + wade:
+		flat = flat.normalized() * (island_radius + wade)
 		body.global_position = Vector3(flat.x, p.y, flat.y)
 
 

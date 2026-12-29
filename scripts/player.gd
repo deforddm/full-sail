@@ -40,6 +40,12 @@ var said_tread: bool = false
 var anim_time: float = 0.0
 var dust_timer: float = 0.0
 var squash: float = 0.0
+const WADE_OUT: float = 9.0  # how far past the island's edge Max may wade
+var wade: float = 0.0  # how deep Max stands in the water now
+var ripples: int = 0
+var wade_shot: bool = false
+var ripple_mesh: TorusMesh = null
+var ripple_mat: StandardMaterial3D = null
 var landings: int = 0
 
 
@@ -519,6 +525,14 @@ func _physics_process(delta: float) -> void:
 		input = input.normalized()
 
 	var dir: Vector3 = Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+	if main._arg("--wade") and main.mode == "island":
+		# test hook: Max paddles up and down in the shallows beside the landing
+		var beat: float = float(Time.get_ticks_msec()) / 1000.0
+		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 6.0)
+		if not wade_shot:
+			wade_shot = true
+			main.test_view("wade", Vector3(4.0, 2.4, main.island_radius + 0.5), Vector3(10.0, 0.3, main.island_radius + 6.5), 9.0)
+			main.test_view("wade_2", Vector3(16.0, 1.6, main.island_radius + 2.0), Vector3(10.0, 0.4, main.island_radius + 6.5), 12.0)
 	if auto_to != null and not main.menu_open:
 		var away_to: Vector3 = auto_to - global_position
 		away_to.y = 0.0
@@ -559,7 +573,11 @@ func _physics_process(delta: float) -> void:
 	if squash > 0.0:
 		squash = maxf(0.0, squash - delta * 5.0)
 		model.scale = Vector3(1.0 + 0.12 * squash, 1.0 - 0.2 * squash, 1.0 + 0.12 * squash)
-	main.clamp_to_island(self)
+	# Max may wade out into the shallows (not on Biscuit's back); everyone else stays ashore
+	main.clamp_to_island(self, 0.0 if riding else WADE_OUT)
+	var out: float = Vector2(global_position.x, global_position.z).length() - (main.island_radius + 3.0)
+	var on_dock: bool = absf(global_position.x) < 1.7 and global_position.z > 0.0
+	wade = 0.0 if (on_dock or riding or main.mode != "island") else clampf(out * 0.0825, 0.0, 0.6)
 	if global_position.y < -3.0:
 		global_position = main.spawn_pos
 		velocity = Vector3.ZERO
@@ -571,7 +589,7 @@ func _physics_process(delta: float) -> void:
 		model.position.y = 0.75
 		U.swing(limbs, 0.0, 0.0)
 	else:
-		model.position.y = 0.0
+		model.position.y = -wade
 		if dir.length() > 0.1 and is_on_floor():
 			var before: float = anim_time
 			anim_time += delta * speed / WALK_SPEED
@@ -585,7 +603,10 @@ func _physics_process(delta: float) -> void:
 					said_tread = true
 					print("TREAD ", tread, " on ", main.island_id)
 			if floorf(anim_time * 20.0 / PI) != floorf(before * 20.0 / PI):
-				_footprint(dir)
+				if wade > 0.16:
+					_ripple()
+				elif wade <= 0.0:
+					_footprint(dir)
 			# Little puffs of dust at Max's heels when he runs
 			if speed > WALK_SPEED * 1.2:
 				dust_timer -= delta
@@ -682,6 +703,38 @@ func respawn() -> void:
 	knock = Vector3.ZERO
 	velocity = Vector3.ZERO
 	global_position = main.spawn_pos
+
+
+# A ring spreads on the water at each step when Max wades in the shallows.
+func _ripple() -> void:
+	if ripple_mesh == null:
+		ripple_mesh = TorusMesh.new()
+		ripple_mesh.inner_radius = 0.26
+		ripple_mesh.outer_radius = 0.33
+		ripple_mesh.rings = 24
+		ripple_mesh.ring_segments = 4
+		ripple_mat = StandardMaterial3D.new()
+		ripple_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ripple_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ripple_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.7)
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	ring.mesh = ripple_mesh
+	ring.material_override = ripple_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	ring.global_position = Vector3(global_position.x, -0.11, global_position.z)
+	ring.scale = Vector3(1.0, 0.15, 1.0)
+	var spread: Tween = ring.create_tween()
+	spread.set_parallel(true)
+	spread.tween_property(ring, "scale", Vector3(3.6, 0.15, 3.6), 1.1)
+	spread.tween_property(ring, "transparency", 1.0, 1.1)
+	spread.chain().tween_callback(ring.queue_free)
+	ripples += 1
+	if ripples % 2 == 1:
+		main.sfx.play("splash", 0.15, 14.0)
+	if ripples == 1:
+		print("WADE first ripple, depth ", snappedf(wade, 0.01))
+		main.hud.message("Splish splash! Max can wade in the shallows.")
 
 
 func _footprint(dir: Vector3, at: Vector3 = Vector3.INF, paw: bool = false) -> void:
