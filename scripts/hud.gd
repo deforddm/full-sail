@@ -763,12 +763,17 @@ func set_log(text: String) -> void:
 		return
 	log_label.text = shown
 	if log_panel.visible and name_edit.get_parent() == null:
+		log_panel.visible = false
 		_render_menu(shown)
+		log_panel.visible = true
 
 
 func show_menu(text: String) -> void:
 	log_label.text = n(text)
 	menu_text = text
+	# Rebuilding the rows inside a panel that is already showing left it blank and far too tall
+	# (pressing G, V or 0 in the main menu), so it is always rebuilt hidden, like a fresh open.
+	log_panel.visible = false
 	_render_menu(log_label.text)
 	log_panel.visible = true
 	shade.visible = true
@@ -990,6 +995,7 @@ func _key_row(key: String, body: String, selected: bool, fs: int) -> PanelContai
 		rest_label.text = rest
 		rest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rest_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rest_label.custom_minimum_size.x = 320.0  # a wrapping label with no width asks for a huge height
 		rest_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(rest_label)
 	if price != "":

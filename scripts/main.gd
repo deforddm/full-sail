@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "42.9"
+const VERSION = "43.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -474,19 +474,19 @@ func _esc_test() -> void:
 		esc_stage = 2
 		if DisplayServer.get_name() != "headless":
 			get_viewport().get_texture().get_image().save_png("user://shots/esc_menu.png")
-		_on_menu_key(KEY_G)
-		print("ESCTEST G pressed, gentle ", gentle)
+		_on_menu_key(KEY_0)
+		print("ESCTEST 0 pressed, armed ", erase_armed, " paused ", paused, " rows ", hud.menu_box.get_child_count(), " panel ", hud.log_panel.size)
 	elif esc_stage == 2 and t - esc_at > 3000:
 		esc_stage = 4
 		if DisplayServer.get_name() != "headless":
-			get_viewport().get_texture().get_image().save_png("user://shots/esc_gentle.png")
+			get_viewport().get_texture().get_image().save_png("user://shots/esc_armed.png")
 		_on_menu_key(KEY_G)
-		_on_menu_key(KEY_0)
-		print("ESCTEST 0 pressed, armed ", erase_armed, " paused ", paused, " rows ", hud.menu_box.get_child_count())
+		print("ESCTEST G pressed, gentle ", gentle, " panel ", hud.log_panel.size)
 	elif esc_stage == 4 and t - esc_at > 4500:
 		esc_stage = 3
 		if DisplayServer.get_name() != "headless":
-			get_viewport().get_texture().get_image().save_png("user://shots/esc_armed.png")
+			get_viewport().get_texture().get_image().save_png("user://shots/esc_gentle.png")
+		_on_menu_key(KEY_G)
 		if _arg("--escerase"):
 			_on_menu_key(KEY_0)
 			print("ESCTEST erased, gold ", gold, " treasures ", total_found(), " paused ", paused, " island ", island_id)
