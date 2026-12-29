@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "40.1"
+const VERSION = "40.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -174,7 +174,7 @@ const ANIMAL_KINDS: Array = ["bunny", "penguin", "frog", "lizard", "mouse", "cra
 const CRITTER_ISLANDS: Dictionary = {"marsh": ["frog", 6], "dragon": ["lizard", 5], "ember": ["lizard", 5], "toy": ["mouse", 6], "dino": ["hatchling", 6], "spooky": ["cat", 5], "candy": ["bunny", 5], "frost": ["penguin", 7], "garden": ["bunny", 6], "jungle": ["bunny", 4], "sky": ["bunny", 4], "shoals": ["crab", 6], "kraken": ["crab", 5], "starfall": ["crab", 5], "cove": ["crab", 4], "thunder": ["crab", 4]}
 var aurora: Node3D = null  # northern lights over the cold islands at night
 var bouncers: Array = []  # bouncy mushrooms: [node, cap, squash, [coins]]
-const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3}
+const BOUNCE_ISLANDS: Dictionary = {"toy": 4, "candy": 4, "garden": 4, "jungle": 2, "marsh": 3, "sky": 3, "dino": 3, "spooky": 3}
 const BONE_TOTAL: int = 16
 var star_timer: float = 12.0
 var tips: Dictionary = {}  # one-time hints already shown
@@ -1710,6 +1710,7 @@ func _place_bouncers() -> void:
 		var node: Node3D = Node3D.new()
 		node.position = spot
 		island.add_child(node)
+		var gourd: bool = island_id == "spooky"  # on Pumpkin Hollow it is a fat springy pumpkin
 		var geyser: bool = island_id == "dino"  # on the Fossil Dunes it is a puffing steam vent in a ring of rock
 		if geyser:
 			var vent: Array = [[U.cyl_low(0.5, 0.75, 0.45, 9), Color(0.5, 0.42, 0.34), U.xf(Vector3(0, 0.22, 0))]]
@@ -1717,6 +1718,12 @@ func _place_bouncers() -> void:
 				var va: float = TAU * float(k) / 7.0
 				vent.append([U.ball(0.24, 6), Color(0.58, 0.5, 0.42), U.xf(Vector3(cos(va) * 0.85, 0.12, sin(va) * 0.85), Vector3.ZERO, Vector3(1.0, 0.7, 1.0))])
 			U.baked(node, U.merge(vent))
+		elif gourd:
+			var patch: Array = [[U.cyl_low(0.55, 0.7, 0.16, 9), Color(0.2, 0.36, 0.18), U.xf(Vector3(0, 0.08, 0))]]
+			for k in range(5):
+				var la: float = TAU * float(k) / 5.0 + 0.3
+				patch.append([U.ball(1.0, 6), Color(0.26, 0.46, 0.2), U.xf(Vector3(cos(la) * 0.95, 0.07, sin(la) * 0.95), Vector3.ZERO, Vector3(0.36, 0.05, 0.26))])
+			U.baked(node, U.merge(patch))
 		else:
 			U.baked(node, U.merge([[U.cyl_low(0.34, 0.46, 0.5, 10), Color(0.95, 0.92, 0.84), U.xf(Vector3(0, 0.25, 0))]]))
 		var cap: Node3D = Node3D.new()
@@ -1729,10 +1736,17 @@ func _place_bouncers() -> void:
 		if geyser:
 			# a puffy cloud of steam, not a spotted cap
 			cap_parts = [[U.ball(1.0, 12), tone, U.xf(Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.62, 0.3, 0.62))]]
-		for k in range(0 if geyser else 6):
+		if gourd:
+			# a squashy ribbed pumpkin with a curly green stalk
+			cap_parts = [[U.ball(1.0, 12), Color(0.96, 0.52, 0.1), U.xf(Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(0.95, 0.6, 0.95))]]
+			for k in range(8):
+				var ra: float = TAU * float(k) / 8.0
+				cap_parts.append([U.ball(1.0, 8), Color(1.0, 0.6, 0.16), U.xf(Vector3(cos(ra) * 0.72, 0.1, sin(ra) * 0.72), Vector3.ZERO, Vector3(0.38, 0.58, 0.38))])
+			cap_parts.append([U.cyl_low(0.06, 0.1, 0.3, 6), Color(0.3, 0.5, 0.2), U.xf(Vector3(0, 0.78, 0), Vector3(0, 0, 14))])
+		for k in range(0 if geyser or gourd else 6):
 			var sa: float = TAU * float(k) / 6.0
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(cos(sa) * 0.75, 0.33, sin(sa) * 0.75), Vector3.ZERO, Vector3(0.2, 0.08, 0.2))])
-		if not geyser:
+		if not geyser and not gourd:
 			cap_parts.append([U.ball(1.0, 6), Color(1.0, 1.0, 0.95), U.xf(Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.26, 0.08, 0.26))])
 		U.baked(cap, U.merge(cap_parts))
 		if geyser:
@@ -1796,7 +1810,7 @@ func _update_bouncers(delta: float) -> void:
 			sfx.play("boing")
 			if not tips.has("bounce"):
 				tips["bounce"] = true
-				hud.message(("WHOOSH! A steam vent!" if island_id == "dino" else "BOING! A bouncy mushroom!") + " Grab the coins floating up there.", 5.0)
+				hud.message(("WHOOSH! A steam vent!" if island_id == "dino" else ("BOING! A bouncy pumpkin!" if island_id == "spooky" else "BOING! A bouncy mushroom!")) + " Grab the coins floating up there.", 5.0)
 			print("BOUNCE launched at ", at)
 		for coin in b[3]:
 			if not is_instance_valid(coin) or not coin.visible:
@@ -2159,6 +2173,7 @@ func _update_eggs() -> void:
 				# sweets for everyone: the snack bag is filled right up
 				fireworks_left = maxf(fireworks_left, 5.0)
 				snacks = max_snacks
+				wish_event("sweethunt")
 			elif island_id != "dino":
 				fireworks_left = maxf(fireworks_left, 5.0)
 				wish_event("starhunt")
@@ -2754,7 +2769,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 390
+const NEWS_ID: int = 402
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -2765,14 +2780,15 @@ const NEWS: Array = [
 	"NEW near Fossil Dunes: LONGNECK the sea dinosaur brings a pearl a day to a ship that sails beside him. And baby dinosaurs want to be friends!",
 	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!",
 	"NEW on Starfall Atoll: five FALLEN STARS land in new places every day. Biscuit can sniff them out. Find all five for fireworks!",
-	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!"]
+	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!",
+	"NEW on Pumpkin Hollow: BLACK CATS want to be friends, five LOST SWEETS hide in new places every day, and the fat pumpkins are BOUNCY!"]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
 	var seen: int = int(deeds.get("news", 0))
-	var first: int = NEWS.size() - 1 if seen >= 384 else (NEWS.size() - 2 if seen >= 357 else (NEWS.size() - 3 if seen >= 343 else (NEWS.size() - 4 if seen >= 325 else (NEWS.size() - 5 if seen >= 267 else (NEWS.size() - 6 if seen >= 248 else (NEWS.size() - 7 if seen >= 244 else 0))))))  # seen the older lines already
+	var first: int = NEWS.size() - 1 if seen >= 390 else (NEWS.size() - 2 if seen >= 384 else (NEWS.size() - 3 if seen >= 357 else (NEWS.size() - 4 if seen >= 343 else (NEWS.size() - 5 if seen >= 325 else (NEWS.size() - 6 if seen >= 267 else (NEWS.size() - 7 if seen >= 248 else (NEWS.size() - 8 if seen >= 244 else 0)))))))  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
@@ -4740,6 +4756,8 @@ func wish_text() -> String:
 			kinds.append(["ptero", 1])
 		if found.has("starfall") and int(deeds.get("stars_day", 0)) != day_number:
 			kinds.append(["starhunt", 1])
+		if found.has("spooky") and int(deeds.get("sweets_day", 0)) != day_number:
+			kinds.append(["sweethunt", 1])
 		if crew.has("fisher"):
 			kinds.append(["school", 2])
 			kinds.append(["school", 3])
@@ -4768,6 +4786,8 @@ func wish_text() -> String:
 			what = "catch a pterosaur's present on Fossil Dunes"
 		"starhunt":
 			what = "find all five fallen stars on Starfall Atoll"
+		"sweethunt":
+			what = "find all five lost sweets on Pumpkin Hollow"
 		"creature":
 			what = "help Biscuit beat " + str(wish["need"]) + " creatures"
 		"treasure":
