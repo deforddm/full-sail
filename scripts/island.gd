@@ -793,6 +793,7 @@ func _scatter_grass() -> void:
 		var brng: RandomNumberGenerator = RandomNumberGenerator.new()
 		brng.seed = int(def["seed"]) + 1700
 		var stars: int = 0
+		var star_spots: Array = []
 		var logs: int = 0
 		for i in range(int(radius * 1.6)):
 			var ba: float = brng.randf_range(0.0, TAU)
@@ -803,7 +804,14 @@ func _scatter_grass() -> void:
 			var bs: float = brng.randf_range(1.0, 1.6)
 			if not _plain_ground(bc) or _in_landing_lane(bc) or not _is_free(bc, 0.6):
 				continue
+			var crowded: bool = false
+			for other in star_spots:
+				if bc.distance_to(other) < 1.2:
+					crowded = true
+			if kind < 0.72 and crowded:
+				continue
 			if kind < 0.72:
+				star_spots.append(bc)
 				var star_col: Color = [Color(1.0, 0.45, 0.25), Color(0.95, 0.3, 0.45), Color(1.0, 0.72, 0.2)][i % 3]
 				decor.append([U.ball(1.0, 8), star_col, U.xf(bc + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.1 * bs, 0.05 * bs, 0.1 * bs))])
 				for k in range(5):
@@ -1302,17 +1310,31 @@ func _palm(pos: Vector3) -> void:
 	U.solid(self, shape, pos + Vector3(0, trunk_h * 0.5, 0))
 
 
+var _rock_peaks: Dictionary = {}
 func _rock(pos: Vector3, size: float) -> void:
-	var rock: MeshInstance3D = U.mesh(self, rock_meshes[rng.randi_range(0, 3)], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(rng.randf_range(0.0, 0.18)), pos + Vector3(0, size * 0.3, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0))
+	var which: int = rng.randi_range(0, 3)
+	var shade: float = rng.randf_range(0.0, 0.18)
+	var yaw: float = rng.randf_range(0.0, 360.0)
+	var rock: MeshInstance3D = U.mesh(self, rock_meshes[which], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(shade), pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0))
 	rock.scale = Vector3(size, size * 0.8, size)
+	# the rock's real highest point, so snow and moss sit on the peak and not beside it
+	if not _rock_peaks.has(which):
+		var best: Vector3 = Vector3(0, -99, 0)
+		for v in rock_meshes[which].get_faces():
+			if v.y > best.y:
+				best = v
+		_rock_peaks[which] = best
+	var pk: Vector3 = _rock_peaks[which]
+	var top: Vector3 = pos + Vector3(0, size * 0.3, 0) + Basis.from_euler(Vector3(0, deg_to_rad(yaw), 0)) * Vector3(pk.x * size, pk.y * size * 0.8, pk.z * size)
+	top = Vector3(lerpf(pos.x, top.x, 0.8), top.y, lerpf(pos.z, top.z, 0.8))
 	if def["id"] == "frost":
-		decor.append([U.ball(1.0, 10), Color(0.92, 0.95, 1.0), U.xf(pos + Vector3(0, size * 0.86, 0), Vector3.ZERO, Vector3(size * 0.74, size * 0.4, size * 0.74))])  # a cap of snow
+		decor.append([U.ball(1.0, 10), Color(0.92, 0.95, 1.0), U.xf(top - Vector3(0, size * 0.2, 0), Vector3.ZERO, Vector3(size * 0.78, size * 0.3, size * 0.78))])  # a cap of snow
 	var rid: String = str(def["id"])
 	if ["cove", "jungle", "garden", "marsh", "sky", "shoals"].has(rid) and size > 0.7:
 		# moss over the top and a couple of clumps down the sides (no dice here: nothing else may move)
 		var moss: Color = Color(0.2, 0.44, 0.4) if rid == "marsh" else Color(0.33, 0.56, 0.2)
 		var ma: float = pos.x * 1.7 + pos.z * 2.3
-		decor.append([U.ball(1.0, 10), moss, U.xf(pos + Vector3(0, size * 0.86, 0), Vector3.ZERO, Vector3(size * 0.76, size * 0.36, size * 0.76))])
+		decor.append([U.ball(1.0, 10), moss, U.xf(top - Vector3(0, size * 0.2, 0), Vector3.ZERO, Vector3(size * 0.78, size * 0.3, size * 0.78))])
 		for k in range(3):
 			var sa: float = ma + 2.1 * float(k) + 0.6
 			decor.append([U.ball(1.0, 8), moss.darkened(0.1 * float(k % 2)), U.xf(pos + Vector3(cos(sa) * size * 0.66, size * (0.66 - 0.1 * float(k)), sin(sa) * size * 0.66), Vector3.ZERO, Vector3(size * 0.36, size * 0.2, size * 0.36))])
@@ -1321,8 +1343,8 @@ func _rock(pos: Vector3, size: float) -> void:
 			for k in range(5):
 				var fa: float = ma + 1.26 * float(k)
 				var fr: float = size * (0.18 + 0.07 * float(k % 3))
-				var fy: float = size * 0.86 + size * 0.36 * sqrt(max(0.0, 1.0 - pow(fr / (size * 0.76), 2.0)))
-				decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(pos + Vector3(cos(fa) * fr, fy + 0.03, sin(fa) * fr), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
+				var fy: float = top.y - pos.y - size * 0.2 + size * 0.3 * sqrt(max(0.0, 1.0 - pow(fr / (size * 0.7), 2.0)))
+				decor.append([U.ball(0.09, 6), blooms[k % 3], U.xf(Vector3(top.x + cos(fa) * fr, pos.y + fy + 0.03, top.z + sin(fa) * fr), Vector3.ZERO, Vector3(1.0, 0.6, 1.0)), 0.15])
 	# A couple of small stones at its foot
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
