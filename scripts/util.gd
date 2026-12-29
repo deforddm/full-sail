@@ -385,6 +385,7 @@ static func _pop_curve() -> Curve:
 static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.mesh = glint(0.17)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # light does not cast a shadow
 	p.scale_amount_curve = _pop_curve()
 	p.particle_flag_rotate_y = false
 	p.angular_velocity_min = -200.0
@@ -409,6 +410,7 @@ static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
 static func twinkle(parent: Node, pos: Vector3, color: Color) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.mesh = glint(0.11)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # light does not cast a shadow
 	p.scale_amount_curve = _pop_curve()
 	p.material_override = mat(color, 3.0, true)
 	p.amount = 7
