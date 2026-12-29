@@ -104,6 +104,57 @@ func _build_hazards() -> void:
 		var vr: float = def["volcano"][1]
 		U.mesh(self, U.cyl(4.0, vr, 20.0), Color(0.2, 0.17, 0.17), center + Vector3(0, 10.0, 0))
 		U.mesh(self, U.cyl(3.8, 3.8, 0.6), Color(1.0, 0.25, 0.0), center + Vector3(0, 20.0, 0), Vector3.ZERO, 1.5)
+		# Glowing lava runs down the cone, dark crags stick out of it, and smoke drifts from the top
+		var cone: Array = []
+		for k in range(7):
+			var a: float = TAU * float(k) / 7.0 + 0.4
+			var reach: float = 6.0 + 5.0 * absf(sin(float(k) * 2.7))
+			for j in range(12):
+				var y: float = 20.0 - reach * float(j) / 11.0
+				var r: float = vr + (4.0 - vr) * y / 20.0 - 0.15
+				var a2: float = a + sin(float(j) * 0.9 + float(k)) * 0.07
+				var fat: float = 0.75 - 0.03 * float(j)
+				cone.append([U.ball(1.0, 6), Color(1.0, 0.42 - 0.02 * float(j), 0.02), U.xf(Vector3(cos(a2) * r, y, sin(a2) * r)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(fat, 0.6, fat)), 1.3])
+		for k in range(16):
+			var a: float = TAU * float(k) / 16.0 + 0.1 + 0.2 * sin(float(k) * 1.9)
+			var y: float = 2.0 + 15.0 * absf(sin(float(k) * 3.3 + 1.0))
+			var r: float = vr + (4.0 - vr) * y / 20.0 - 0.3
+			var big: float = 1.0 + 0.9 * absf(cos(float(k) * 2.1))
+			cone.append([U.rock_mesh(float(k) * 1.7, 0.35), Color(0.13, 0.11, 0.12).lightened(0.05 * float(k % 3)), U.xf(Vector3(cos(a) * r, y, sin(a) * r), Vector3(0, float(k) * 50.0, 0), Vector3(big, big * 1.3, big))])
+		U.baked(self, U.merge(cone), center).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var smoke: CPUParticles3D = CPUParticles3D.new()
+		smoke.mesh = U.ball(1.0, 7)
+		var smoke_mat: StandardMaterial3D = StandardMaterial3D.new()
+		smoke_mat.albedo_color = Color(0.3, 0.27, 0.28, 0.5)
+		smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smoke_mat.vertex_color_use_as_albedo = true
+		smoke.material_override = smoke_mat
+		smoke.amount = 14
+		smoke.lifetime = 9.0
+		smoke.preprocess = 9.0
+		smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		smoke.emission_sphere_radius = 1.8
+		smoke.direction = Vector3(0.25, 1, 0.1)
+		smoke.spread = 12.0
+		smoke.initial_velocity_min = 1.6
+		smoke.initial_velocity_max = 2.4
+		smoke.gravity = Vector3.ZERO
+		smoke.scale_amount_min = 1.2
+		smoke.scale_amount_max = 2.0
+		var grow: Curve = Curve.new()
+		grow.add_point(Vector2(0.0, 0.5))
+		grow.add_point(Vector2(1.0, 2.2))
+		smoke.scale_amount_curve = grow
+		var fade: Gradient = Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.0))
+		fade.add_point(0.15, Color(1, 1, 1, 1.0))
+		fade.set_color(2, Color(1, 1, 1, 0.0))
+		smoke.color_ramp = fade
+		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smoke.position = center + Vector3(0, 21.5, 0)
+		add_child(smoke)
+		print("ISLAND volcano: lava runs 7, crags 16, smoke")
 		var shape: CylinderShape3D = CylinderShape3D.new()
 		shape.radius = vr * 0.9
 		shape.height = 12.0
@@ -997,11 +1048,39 @@ func _coral(pos: Vector3, size: float, pick: float) -> void:
 		color = Color(1.0, 0.65, 0.2)
 	elif pick < 0.66:
 		color = Color(0.5, 0.85, 0.9)
+	# three shapes, chosen by where it stands: a branching fork, a round brain coral, a clump of tubes
+	var shape: int = int(absf(pos.x * 3.1 + pos.z * 1.7)) % 3
+	if shape == 1:
+		decor.append([U.ball(0.42 * size, 9), color, U.xf(pos + Vector3(0, 0.2 * size, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.75, 1.0))])
+		for k in range(5):
+			var a: float = TAU * float(k) / 5.0 + pos.x
+			decor.append([U.ball(0.17 * size, 6), color.lightened(0.25), U.xf(pos + Vector3(cos(a) * 0.26 * size, 0.4 * size, sin(a) * 0.26 * size))])
+		decor.append([U.ball(0.17 * size, 6), color.lightened(0.25), U.xf(pos + Vector3(0, 0.5 * size, 0))])
+		return
+	if shape == 2:
+		for k in range(5):
+			var a: float = TAU * float(k) / 5.0 + pos.z
+			var out: float = 0.0 if k == 0 else 0.2 * size
+			var tall: float = (0.85 if k == 0 else 0.45 + 0.1 * float(k)) * size
+			var at: Vector3 = pos + Vector3(cos(a) * out, 0, sin(a) * out)
+			decor.append([U.cyl_low(0.1 * size, 0.08 * size, tall, 7), color, U.xf(at + Vector3(0, tall * 0.5, 0))])
+			decor.append([U.cyl_low(0.07 * size, 0.07 * size, 0.03 * size, 7), color.darkened(0.45), U.xf(at + Vector3(0, tall + 0.005, 0))])
+			decor.append([_ring_mesh(0.07 * size, 0.115 * size), color.lightened(0.3), U.xf(at + Vector3(0, tall, 0))])
+		return
 	decor.append([U.cyl_low(0.07 * size, 0.1 * size, 0.7 * size, 6), color, U.xf(pos + Vector3(0, 0.35 * size, 0))])
 	decor.append([U.cyl_low(0.05 * size, 0.07 * size, 0.5 * size, 6), color, U.xf(pos + Vector3(0.2 * size, 0.6 * size, 0), Vector3(0, 0, -40))])
 	decor.append([U.cyl_low(0.05 * size, 0.07 * size, 0.45 * size, 6), color, U.xf(pos + Vector3(-0.18 * size, 0.55 * size, 0.05), Vector3(0, 0, 40))])
 	for tip in [Vector3(0, 0.75, 0), Vector3(0.37, 0.8, 0), Vector3(-0.33, 0.73, 0.05)]:
 		decor.append([U.ball(0.09 * size, 6), color.lightened(0.3), U.xf(pos + tip * size)])
+
+
+func _ring_mesh(inner: float, outer: float) -> TorusMesh:
+	var t: TorusMesh = TorusMesh.new()
+	t.inner_radius = inner
+	t.outer_radius = outer
+	t.rings = 10
+	t.ring_segments = 5
+	return t
 
 
 # Tree shapes are baked once per island and reused, so a whole forest is cheap to draw.

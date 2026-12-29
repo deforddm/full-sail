@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "43.0"
+const VERSION = "43.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1136,6 +1136,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_paused(not paused)
 		return
 	if paused:
+		if key != KEY_0 and erase_armed:
+			erase_armed = false  # any other key calls the new game off
+			if key != KEY_E and key != KEY_ESCAPE:
+				_show_pause()
 		if key == KEY_E or key == KEY_ESCAPE:
 			_set_paused(false)
 		elif key == KEY_0:

@@ -108,6 +108,8 @@ func _build_model() -> void:
 		U.limb(model, Vector3(0.47, 1.27, 0), Vector3(0.2, 0.5, 0.22), coat),
 		U.limb(model, Vector3(-0.47, 1.27, 0), Vector3(0.2, 0.5, 0.22), coat),
 	]
+	for sx in [-1.0, 1.0]:
+		U.mesh(model, U.sphere(0.15), coat, Vector3(0.44 * sx, 1.24, 0))  # shoulders, so a raised arm stays joined
 	for i in range(2):
 		U.mesh(limbs[i], U.box(Vector3(0.29, 0.22, 0.38)), boot, Vector3(0, -0.52, -0.05))
 		U.mesh(limbs[i], U.box(Vector3(0.3, 0.07, 0.3)), gold, Vector3(0, -0.4, 0))
