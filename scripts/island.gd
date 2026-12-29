@@ -1100,6 +1100,23 @@ func _rock(pos: Vector3, size: float) -> void:
 	U.solid(self, shape, pos + Vector3(0, 1.5, 0))
 
 
+var _scallops: Dictionary = {}
+func _scallop(tone: Color, glow: float) -> ArrayMesh:
+	var key: String = tone.to_html()
+	if _scallops.has(key):
+		return _scallops[key]
+	var pale: Color = tone.lightened(0.45)
+	var parts: Array = [[U.ball(0.085, 6), Color(1.0, 0.96, 0.97), U.xf(Vector3(0, 0.02, 0)), 0.3]]
+	for k in range(-3, 4):
+		var lean: float = float(k) * 21.0
+		var out: Vector3 = Vector3(sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
+		var reach: float = 0.27 - 0.012 * absf(float(k))
+		parts.append([U.ball(1.0, 6), tone if k % 2 == 0 else pale, U.xf(out * reach * 0.82) * U.xf(Vector3.ZERO, Vector3(0, 0, -lean)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.075, reach, 0.06)), glow])
+	var m: ArrayMesh = U.merge(parts)
+	_scallops[key] = m
+	return m
+
+
 func _scatter_shells() -> void:
 	var spots: Array = []
 	var z0: float = radius - 16.0
@@ -1123,15 +1140,12 @@ func _scatter_shells() -> void:
 		shell.position = spots[i] + Vector3(0, 0.35, 0)
 		shell.set_meta("index", i)
 		add_child(shell)
-		var m: MeshInstance3D
-		if i % 11 == 10:
-			# A rare golden shell, worth ten
-			m = U.mesh(shell, U.sphere(0.4), Color(1.0, 0.82, 0.15), Vector3(0, 0.15, 0), Vector3.ZERO, 1.6)
-		else:
-			m = U.mesh(shell, U.sphere(0.25), shell_color, Vector3.ZERO)
-			m.material_override = U.mat(shell_color, 0.5)  # a soft glow, so the pink never washes out to white
-			U.mesh(shell, U.ball(0.09, 6), Color(1.0, 0.95, 0.97), Vector3(0, 0.12, 0), Vector3.ZERO, 0.3)
-		m.scale = Vector3(1.0, 0.6, 0.8)
+		# a scallop shell: a fan of ridges tipped back so it shows from above (golden ones are bigger and glow)
+		var golden_shell: bool = i % 11 == 10
+		var m: MeshInstance3D = U.baked(shell, _scallop(Color(1.0, 0.82, 0.15) if golden_shell else shell_color, 1.6 if golden_shell else 0.5))
+		m.rotation_degrees = Vector3(-48, 0, 0)
+		m.position = Vector3(0, 0.0 if golden_shell else -0.12, 0)
+		m.scale = Vector3.ONE * (1.55 if golden_shell else 1.0)
 		shell_nodes.append(shell)
 
 
