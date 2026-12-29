@@ -617,6 +617,8 @@ func take_hit(amount: int, from_pos: Vector3, cause: String = "") -> void:
 		var biter: String = "A creature"
 		if cause != "":
 			biter = "The " + cause.trim_prefix("the ")
+			if cause.begins_with("Old "):
+				biter = cause  # a name of his own takes no "the"
 		main.hud.message_now("Ouch! " + biter + " got Max! Hearts left: " + str(hearts) + ". Run, or send Biscuit!", 3.0)
 		main.tip("bark", "press C for Biscuit's big bark. Dizzy creatures cannot bite.")
 

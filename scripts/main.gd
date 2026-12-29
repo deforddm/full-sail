@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "41.0"
+const VERSION = "41.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -4979,7 +4979,7 @@ func _can_lift(target) -> bool:
 	if crew_slots() < target.weight:
 		text += " A bigger ship carries more deckhands."
 	elif resting > 0:
-		text = "Too heavy just now! " + str(resting) + " deckhands are worn out and resting. Wait a few seconds and click again. (It needs " + str(target.weight) + ", you have " + str(hands_ready()) + " ready.)"
+		text = "Too heavy just now! " + str(resting) + (" deckhand is" if resting == 1 else " deckhands are") + " worn out and resting. Wait a few seconds and click again. (It needs " + str(target.weight) + ", you have " + str(hands_ready()) + " ready.)"
 	hud.message(text, 5.0)
 	return false
 
@@ -5338,7 +5338,7 @@ func on_creature_defeated(creature) -> void:
 				deeds["hat_" + creature.kind] = 1
 				extra += "  PRIZE HAT: the " + str(HATS[int(k)]) + "! Wear it from the ship menu."
 				print("PRIZE hat won ", HATS[int(k)])
-		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + creature.display_name().trim_prefix("the ").insert(0, "the ") + "!  +100 gold" + extra, 9.0, 7.5)
+		hud.message_hold("VICTORY! Max, Biscuit and the crew beat " + (creature.display_name() if creature.display_name().begins_with("Old ") else creature.display_name().trim_prefix("the ").insert(0, "the ")) + "!  +100 gold" + extra, 9.0, 7.5)
 		# the fight banner this one just pushed back into the line is out of date too
 		hud.forget(["Send everyone in", "Half way there", "out of reach", "deep breath", "giant foot", "off balance"])
 	else:

@@ -697,8 +697,9 @@ func message(text: String, seconds: float = 3.0, important: bool = false) -> voi
 
 # For things Max must see this instant, like getting hurt: jumps the queue.
 func message_now(text: String, seconds: float = 3.0) -> void:
-	if message_timer > 0.0 and message_label.text != n(text) and (message_age < 2.2 or message_min - message_age > 1.5 or (message_age < 3.5 and keep.has(message_label.text))):
+	if message_timer > 0.0 and message_label.text != n(text) and not message_label.text.begins_with("Ouch!") and (message_age < 2.2 or message_min - message_age > 1.5 or (message_age < 3.5 and keep.has(message_label.text))):
 		# the banner it interrupts has not had its time yet: it comes back next, with what is left of its hold.
+		# (An "Ouch!" banner never comes back: its heart count would be out of date.)
 		# With the queue full the last ordinary one makes room.
 		message_queue.push_front([message_label.text, maxf(2.5, message_timer), maxf(MESSAGE_MIN, message_min - message_age)])
 		if message_queue.size() > 8:

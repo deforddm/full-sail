@@ -817,6 +817,9 @@ func _hit_spark() -> void:
 		main.test_view("hit_spark", global_position + to_max.normalized() * (4.0 + 2.0 * big) + Vector3(0, 2.5, 0), global_position + Vector3(0, 0.6 * big, 0), 0.0)
 
 
+var stomp_hit: bool = false
+
+
 func take_hit(amount: int, attacker = null) -> void:
 	if not alive:
 		return
@@ -1089,6 +1092,7 @@ func _physics_process(delta: float) -> void:
 			if gap > 12.0:
 				print("REX stomp ", stomps, " missed, Max ", snappedf(gap, 0.1), " m away")
 			elif main.player.is_on_floor():
+				stomp_hit = true
 				main.player.take_hit(1, global_position, display_name())
 				print("REX stomp ", stomps, " caught Max on the ground")
 			else:
@@ -1097,7 +1101,8 @@ func _physics_process(delta: float) -> void:
 				main.sfx.play("chime")
 				print("REX stomp ", stomps, " jumped over, gold ", main.gold)
 			stun_timer = 2.2
-			main.hud.message_swap("He is off balance!  Send everyone in!", 2.5, 2.0)
+			main.hud.message_swap(("Ouch, the stomp shook Max! Jump with [Space] next time.  " if stomp_hit and main.player.hearts > 0 else "") + "He is off balance!  Send everyone in!", 3.5 if stomp_hit else 2.5, 2.0)
+			stomp_hit = false
 			# the warning banner may have been pushed back into the queue by "Ouch!": drop it
 			var keep: Array = []
 			for row in main.hud.message_queue:
