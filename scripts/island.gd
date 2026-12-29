@@ -1328,8 +1328,29 @@ func _rock(pos: Vector3, size: float) -> void:
 	var which: int = rng.randi_range(0, 3)
 	var shade: float = rng.randf_range(0.0, 0.18)
 	var yaw: float = rng.randf_range(0.0, 360.0)
-	var rock: MeshInstance3D = U.mesh(self, rock_meshes[which], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.56, 0.55, 0.57)).darkened(shade), pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0))
+	var rock: MeshInstance3D = U.mesh(self, rock_meshes[which], (Color(0.27, 0.23, 0.24) if ["ember", "thunder", "dragon"].has(str(def["id"])) else (Color(0.36, 0.32, 0.42) if def["id"] == "spooky" else Color(0.56, 0.55, 0.57))).darkened(shade), pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0))
 	rock.scale = Vector3(size, size * 0.8, size)
+	if def["id"] == "toy":
+		# Toybox Island: giant toy blocks instead of boulders
+		var paints: Array = [Color(0.92, 0.2, 0.18), Color(0.16, 0.45, 0.92), Color(1.0, 0.78, 0.1), Color(0.2, 0.7, 0.3)]
+		var paint: Color = paints[which]
+		var side: float = 1.5 * size
+		rock.mesh = U.box(Vector3(side, side, side))
+		rock.scale = Vector3.ONE
+		rock.position = pos + Vector3(0, side * 0.5, 0)
+		rock.material_override = U.mat(paint)
+		for face in range(4):
+			var turn: Transform3D = U.xf(Vector3.ZERO, Vector3(0, 90.0 * float(face), 0))
+			var plate: MeshInstance3D = U.mesh(rock, U.box(Vector3(side * 0.66, side * 0.66, 0.04)), paint.lightened(0.5), Vector3.ZERO)
+			plate.transform = turn * U.xf(Vector3(0, 0, side * 0.5))
+			var dot: MeshInstance3D = U.mesh(rock, U.cyl_low(side * 0.16, side * 0.16, 0.05, 14), paints[(which + 1 + face) % 4], Vector3.ZERO)
+			dot.transform = turn * U.xf(Vector3(0, 0, side * 0.5 + 0.02), Vector3(90, 0, 0))
+		var lid: MeshInstance3D = U.mesh(rock, U.box(Vector3(side * 0.66, 0.04, side * 0.66)), paint.lightened(0.5), Vector3(0, side * 0.5, 0))
+		lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if size > 1.15:
+			var small: float = side * 0.55
+			var upper: MeshInstance3D = U.mesh(rock, U.box(Vector3(small, small, small)), paints[(which + 2) % 4], Vector3(side * 0.08, side * 0.5 + small * 0.5 + 0.03, -side * 0.05), Vector3(0, 28, 0))
+			U.mesh(upper, U.box(Vector3(small * 0.66, 0.04, small * 0.66)), paints[(which + 2) % 4].lightened(0.5), Vector3(0, small * 0.5, 0))
 	if not _rock_peaks.has(which):
 		_rock_peaks[which] = U.rock_cap(rock_meshes[which])
 	var skin: Transform3D = U.xf(pos + Vector3(0, size * 0.3, 0), Vector3(0, yaw, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(size, size * 0.8, size))
@@ -1351,7 +1372,7 @@ func _rock(pos: Vector3, size: float) -> void:
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
 		var small: float = size * rng.randf_range(0.22, 0.38)
-		decor.append([rock_meshes[k], Color(0.22, 0.19, 0.2) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.5, 0.5, 0.53), U.xf(pos + Vector3(cos(a) * size * 1.05, small * 0.3, sin(a) * size * 1.05), Vector3(0, a * 57.0, 0), Vector3(small, small * 0.75, small))])
+		decor.append([rock_meshes[k], Color(0.22, 0.19, 0.2) if ["ember", "thunder", "dragon"].has(str(def["id"])) else ([Color(0.92, 0.2, 0.18), Color(0.16, 0.45, 0.92), Color(1.0, 0.78, 0.1)][(which + k) % 3] if def["id"] == "toy" else (Color(0.3, 0.27, 0.34) if def["id"] == "spooky" else Color(0.5, 0.5, 0.53))), U.xf(pos + Vector3(cos(a) * size * 1.05, small * 0.3, sin(a) * size * 1.05), Vector3(0, a * 57.0, 0), Vector3(small, small * 0.75, small))])
 	# A straight-sided shape, so Max slides around rocks instead of getting perched on top
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = size * 0.9

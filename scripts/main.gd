@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "45.9"
+const VERSION = "46.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -582,6 +582,12 @@ func _update_sky() -> void:
 	if rain_amount > 0.0:
 		top = top.lerp(Color(0.3, 0.33, 0.38) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
 		horizon = horizon.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.25, 1.0, daylight), rain_amount * 0.8)
+	if mode == "island" and island_id == "spooky":
+		# Pumpkin Hollow lives under a hazy autumn-evening sky, even at noon
+		top = top.lerp(Color(0.3, 0.2, 0.46) * lerpf(0.3, 1.0, daylight), 0.7)
+		horizon = horizon.lerp(Color(0.98, 0.56, 0.26) * lerpf(0.25, 1.0, daylight), 0.7)
+		sun.light_color = sun.light_color.lerp(Color(1.0, 0.72, 0.45), 0.55)
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.62, 0.5, 0.66), 0.5)
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
