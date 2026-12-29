@@ -180,6 +180,7 @@ uniform float grass_radius = 40.0;
 uniform float isle_radius = 57.0;
 uniform vec2 grass_center = vec2(0.0, -4.0);
 uniform float ember = 0.0;
+uniform vec4 glint = vec4(0.0);
 varying vec3 lpos;
 """ + NOISE_CODE + """
 void vertex() {
@@ -277,6 +278,17 @@ void fragment() {
 		float soft = fwidth(seam) * 1.5;  // a softer edge up close, where a hard one showed as saw teeth
 		float glow = (1.0 - smoothstep(0.012 * wide - soft, 0.032 * wide + soft, seam)) * keep;
 		EMISSION = vec3(1.0, 0.15, 0.01) * glow * (1.0 + 0.3 * sin(TIME * 1.4 + p.x * 0.35 + p.y * 0.2));
+	}
+	if (glint.a > 0.0) {
+		// Snow crystals and star dust: sparse specks in the ground that twinkle one after another
+		vec2 gp = p * 2.6;
+		vec2 gi = floor(gp);
+		vec2 seed2 = ghash(gi + 300.0);
+		vec2 spot = seed2 * 0.3 + 0.5;
+		float lit = step(0.72, fract(seed2.x * 7.31 + seed2.y * 3.17 + 0.5));
+		float wink = pow(0.5 + 0.5 * sin(TIME * (1.2 + seed2.y) + seed2.x * 40.0), 6.0);
+		float dotty = 1.0 - smoothstep(0.03, 0.11, length(fract(gp) - spot));
+		EMISSION += glint.rgb * dotty * lit * wink * glint.a * top;
 	}
 	ALBEDO = mix(sand * 0.6, col, top);
 	ROUGHNESS = 0.95;

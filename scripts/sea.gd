@@ -701,6 +701,10 @@ func _build_island_model(def: Dictionary) -> void:
 	land_mesh.material_override = Look.ground_material(def["sand"], def["grass"], r * 0.75, r)
 	if ["ember", "dragon"].has(str(def["id"])):
 		land_mesh.material_override.set_shader_parameter("ember", 1.0)
+	if def["id"] == "frost":
+		land_mesh.material_override.set_shader_parameter("glint", Color(0.8, 0.92, 1.0, 1.6))
+	if def["id"] == "starfall":
+		land_mesh.material_override.set_shader_parameter("glint", Color(0.85, 0.75, 1.0, 2.2))
 	add_child(land_mesh)
 	var beach: CylinderMesh = U.cyl(r + 2.6, r + 22.0, 1.6)
 	beach.radial_segments = 96

@@ -83,6 +83,11 @@ func _build_ground() -> void:
 	if ["ember", "dragon"].has(str(def["id"])):
 		ground_mesh.material_override.set_shader_parameter("ember", 1.0)
 		print("ISLAND glowing cracks in the ground")
+	if def["id"] == "frost":
+		ground_mesh.material_override.set_shader_parameter("glint", Color(0.8, 0.92, 1.0, 1.6))
+	if def["id"] == "starfall":
+		ground_mesh.material_override.set_shader_parameter("glint", Color(0.85, 0.75, 1.0, 2.2))
+		print("ISLAND star dust in the ground")
 	add_child(ground_mesh)
 	# The beach slopes gently into the sea, so waves and foam have somewhere to roll
 	var beach: CylinderMesh = U.cyl(radius + 2.6, radius + 22.0, 1.6)
