@@ -1233,7 +1233,7 @@ func _rock(pos: Vector3, size: float) -> void:
 	for k in range(2):
 		var a: float = rng.randf_range(0.0, TAU)
 		var small: float = size * rng.randf_range(0.22, 0.38)
-		decor.append([rock_meshes[k], Color(0.5, 0.5, 0.53), U.xf(pos + Vector3(cos(a) * size * 1.05, small * 0.3, sin(a) * size * 1.05), Vector3(0, a * 57.0, 0), Vector3(small, small * 0.75, small))])
+		decor.append([rock_meshes[k], Color(0.22, 0.19, 0.2) if ["ember", "thunder", "dragon"].has(str(def["id"])) else Color(0.5, 0.5, 0.53), U.xf(pos + Vector3(cos(a) * size * 1.05, small * 0.3, sin(a) * size * 1.05), Vector3(0, a * 57.0, 0), Vector3(small, small * 0.75, small))])
 	# A straight-sided shape, so Max slides around rocks instead of getting perched on top
 	var shape: CylinderShape3D = CylinderShape3D.new()
 	shape.radius = size * 0.9
