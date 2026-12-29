@@ -557,6 +557,10 @@ static func butterflies(parent: Node) -> CPUParticles3D:
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# one that flutters right past the camera fades out instead of filling the view as a pale slab
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 4.0
 	p.material_override = m
 	var hues: Gradient = Gradient.new()
 	hues.set_color(0, Color(1.0, 0.85, 0.2))
