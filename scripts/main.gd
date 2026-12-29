@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "42.2"
+const VERSION = "42.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2806,15 +2806,15 @@ func _coin_mesh(r: float) -> ArrayMesh:
 		return _coin_meshes[r]
 	var gold_face: Color = Color(1.0, 0.8, 0.18)
 	var rim: Color = Color(1.0, 0.9, 0.45)
-	var stamp: Color = Color(0.95, 0.58, 0.08)
+	var stamp: Color = Color(0.9, 0.48, 0.05)
 	var parts: Array = [
 		[U.cyl_low(r * 0.94, r * 0.94, r * 0.16, 20), gold_face, U.xf(Vector3.ZERO, Vector3(90, 0, 0)), 0.7],
 		[_ring(r * 0.8, r * 1.02), rim, U.xf(Vector3.ZERO, Vector3(90, 0, 0)) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.25, 1.0)), 0.8],
-		[U.ball(1.0, 8), stamp, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(r * 0.24, r * 0.24, r * 0.15)), 0.5]]
+		[U.ball(1.0, 8), stamp, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(r * 0.32, r * 0.32, r * 0.15)), 0.15]]
 	for point in range(5):
 		var lean: float = float(point) * 72.0
 		var out: Vector3 = Vector3(-sin(deg_to_rad(lean)), cos(deg_to_rad(lean)), 0.0)
-		parts.append([U.cyl_low(0.0, r * 0.17, r * 0.42, 4), stamp, U.xf(out * r * 0.36) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.85)) * U.xf(Vector3.ZERO, Vector3(0, 0, lean)), 0.5])
+		parts.append([U.cyl_low(0.0, r * 0.2, r * 0.5, 4), stamp, U.xf(out * r * 0.46) * U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.75)) * U.xf(Vector3.ZERO, Vector3(0, 0, lean)), 0.15])
 	var m: ArrayMesh = U.merge(parts)
 	_coin_meshes[r] = m
 	return m
