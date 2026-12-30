@@ -426,11 +426,11 @@ func _physics_process(delta: float) -> void:
 			main.set_meta("crew_puff", true)
 			print("LANDING crew puff, helper ", is_helper)
 	# Biscuit paddles out after Max; the deckhands wade in up to their knees
-	main.clamp_to_island(self, 0.0 if (sink == null or main.player.riding) else (6.5 if is_helper else main.player.WADE_OUT))
+	main.clamp_to_island(self, 0.0 if (sink == null or main.player.riding) else (7.5 if is_helper else main.player.WADE_OUT))
 	if sink != null:
 		var out: float = Vector2(global_position.x, global_position.z).length() - (main.island_radius + 3.0)
 		var on_dock: bool = absf(global_position.x) < 1.7 and global_position.z > 0.0
-		wade = 0.0 if (on_dock or main.mode != "island") else clampf(out * 0.0825, 0.0, 0.5)
+		wade = 0.0 if (on_dock or main.mode != "island") else (clampf(out * 0.13, 0.0, 0.4) if is_helper else clampf(out * 0.0825, 0.0, 0.5))
 		sink.position.y = -wade
 		if is_helper and wade > 0.12 and Vector2(velocity.x, velocity.z).length() > 1.5:
 			paw_walked += Vector2(velocity.x, velocity.z).length() * delta
