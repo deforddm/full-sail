@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "52.0"
+const VERSION = "52.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2311,18 +2311,20 @@ func _place_jellies() -> void:
 	var tints: Array = [Color(1.0, 0.25, 0.75), Color(0.2, 0.95, 1.0), Color(0.7, 0.4, 1.0)]
 	for i in range(7):
 		var tint: Color = tints[i % 3]
-		# a tall pale dome over a darker frilled rim, with long arms that splay out past the rim so it reads from above
+		# one tall bell in a single colour with a small pale cap, and eight thin arms that hang down with a bend
 		var parts: Array = [
-			[U.ball(1.0, 10), tint.lightened(0.45), U.xf(Vector3(0, 0.07, 0), Vector3.ZERO, Vector3(0.2, 0.2, 0.2)), 1.6],
-			[U.ball(1.0, 10), tint.darkened(0.25), U.xf(Vector3(0, -0.02, 0), Vector3.ZERO, Vector3(0.33, 0.1, 0.33)), 1.9]]
-		for arm in range(6):
-			var turn: float = 360.0 * float(arm) / 6.0
-			parts.append([U.cyl_low(0.04, 0.014, 0.62, 4), tint.lightened(0.2), U.xf(Vector3.ZERO, Vector3(0, turn, 0)) * U.xf(Vector3(0.42, -0.2, 0), Vector3(0, 0, 48)), 1.9])
+			[U.ball(1.0, 12), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.26, 0.25, 0.26)), 1.7],
+			[U.ball(1.0, 10), tint.lightened(0.3), U.xf(Vector3(0, 0.13, 0), Vector3.ZERO, Vector3(0.15, 0.13, 0.15)), 1.7]]
+		for arm in range(8):
+			var turn: float = 360.0 * float(arm) / 8.0
+			var spin: Transform3D = U.xf(Vector3.ZERO, Vector3(0, turn, 0))
+			parts.append([U.cyl_low(0.03, 0.022, 0.4, 4), tint.lightened(0.15), spin * U.xf(Vector3(0.2, -0.22, 0), Vector3(0, 0, 28)), 1.9])
+			parts.append([U.cyl_low(0.022, 0.008, 0.26, 4), tint.lightened(0.3), spin * U.xf(Vector3(0.27, -0.52, 0), Vector3(0, 0, -12)), 1.9])
 		var body: MeshInstance3D = U.baked(island, U.merge(parts))
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.visible = false
 		var around: float = PI * 0.5 + 0.45 + (TAU - 0.9) * (float(i) + pick.randf_range(0.15, 0.85)) / 7.0
-		var out: float = island_radius + pick.randf_range(5.5, 9.5)
+		var out: float = island_radius + pick.randf_range(7.0, 10.5)
 		if _arg("--wade") and i == 0:
 			around = atan2(island_radius + 6.5, 5.0)
 			out = Vector2(5.0, island_radius + 6.5).length()
@@ -2353,7 +2355,7 @@ func _update_jellies() -> void:
 			jelly[1] = float(jelly[1]) + float(jelly[3]) * 0.02
 		var pulse: float = sin(beat * 2.2 + float(jelly[4]))
 		var grow: float = float(jelly[5])
-		body.position = Vector3(cos(float(jelly[1])) * float(jelly[2]), -0.16 + pulse * 0.05, sin(float(jelly[1])) * float(jelly[2]))
+		body.position = Vector3(cos(float(jelly[1])) * float(jelly[2]), -0.2 + pulse * 0.05, sin(float(jelly[1])) * float(jelly[2]))
 		body.scale = Vector3(1.0 + pulse * 0.1, 1.0 - pulse * 0.14, 1.0 + pulse * 0.1) * grow
 		body.rotation.y = beat * 0.3 + float(jelly[4])
 		var gap: float = Vector2(body.position.x - player.global_position.x, body.position.z - player.global_position.z).length()
