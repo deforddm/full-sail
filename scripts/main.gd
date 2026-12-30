@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "49.9"
+const VERSION = "50.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -766,6 +766,7 @@ func _enter_island(new_id: String) -> void:
 	_place_eggs()
 	_place_pearl()
 	_place_minnows()
+	_place_seabed()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -2275,6 +2276,55 @@ func _update_minnows() -> void:
 			spot.y = minf(-0.24, -(here_out - island_radius - 2.6) * 0.0825 + 0.1)
 			fish[k].position = spot
 			fish[k].rotation.y = -heading - PI * 0.5 + sin(beat * 6.0 + f) * 0.25
+
+
+# Seaweed, pebbles and starfish on the sandy bottom of the shallows, to find while wading.
+func _place_seabed() -> void:
+	if island == null:
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("seabed " + island_id)
+	var parts: Array = []
+	var weeds: int = 0
+	var stars: int = 0
+	var cold: bool = island_id == "frost"
+	for i in range(int(island_radius * 1.3)):
+		var around: float = pick.randf_range(0.0, TAU)
+		var out: float = pick.randf_range(4.5, 11.5)
+		var kind: float = pick.randf()
+		var size: float = pick.randf_range(0.8, 1.4)
+		var turn: float = pick.randf_range(0.0, 360.0)
+		if absf(angle_difference(around, PI * 0.5)) < 0.3:
+			continue  # the ship and the dock
+		var floor_y: float = -(out - 2.6) * 0.0825
+		var at: Vector3 = Vector3(cos(around) * (island_radius + out), floor_y, sin(around) * (island_radius + out))
+		if kind < 0.45 and not cold:
+			# a clump of seaweed: three wavy blades
+			var green: Color = Color(0.0, 0.5, 0.12) if i % 3 > 0 else Color(0.35, 0.5, 0.0)
+			for blade in range(3):
+				var tall: float = minf(0.5 * size, -floor_y - 0.05) * (1.0 - 0.2 * float(blade))
+				if tall < 0.12:
+					continue
+				parts.append([U.cyl_low(0.012, 0.05, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 0.5])
+			weeds += 1
+		elif kind < 0.7:
+			var star_col: Color = [Color(1.0, 0.25, 0.0), Color(0.95, 0.05, 0.3), Color(1.0, 0.6, 0.0)][i % 3]
+			parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(0.1 * size, 0.05 * size, 0.1 * size)), 0.9])
+			for k in range(5):
+				parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.035, 0), Vector3(0, turn + 72.0 * float(k), 0)) * U.xf(Vector3(0, 0, 0.13 * size), Vector3.ZERO, Vector3(0.05 * size, 0.035 * size, 0.13 * size)), 0.9])
+			stars += 1
+		else:
+			var grey: Color = Color(0.36, 0.38, 0.42).lerp(Color(0.5, 0.42, 0.34), pick.randf())
+			parts.append([U.ball(1.0, 8), grey, U.xf(at, Vector3(0, turn, 0), Vector3(0.2 * size, 0.1 * size, 0.15 * size))])
+	if parts.is_empty():
+		return
+	var bed: MeshInstance3D = U.baked(island, U.merge(parts))
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	print("SEABED seaweed ", weeds, " starfish ", stars, " round ", island_id)
+	if _arg("--wade"):
+		var from: Vector3 = Vector3(cos(PI * 0.5 + 0.35), 0.0, sin(PI * 0.5 + 0.35)) * (island_radius + 5.0)
+		var to: Vector3 = Vector3(cos(PI * 0.5 + 0.75), 0.0, sin(PI * 0.5 + 0.75)) * (island_radius + 8.0)
+		test_view("seabed", from + Vector3(0, 3.2, 0), to + Vector3(0, -0.4, 0), 12.0)
 
 
 # A pearl clam sits on a rock out in the shallows of every island, a new place each day.
