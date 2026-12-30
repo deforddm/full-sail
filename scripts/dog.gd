@@ -74,6 +74,10 @@ func _ready() -> void:
 			Color(0.75, 0.6, 0.2), Color(0.7, 0.3, 0.3), Color(0.35, 0.4, 0.75)]
 		model = U.person(self, coats[helper_index % coats.size()])
 		model.scale = Vector3(0.85, 0.85, 0.85)
+		sink = Node3D.new()  # deckhands wade a little way out too
+		add_child(sink)
+		remove_child(model)
+		sink.add_child(model)
 		# Every deckhand has a talent of their own, by the colour of their coat
 		if helper_index % 6 == 1:
 			max_hp = 5
@@ -421,17 +425,25 @@ func _physics_process(delta: float) -> void:
 		if not main.has_meta("crew_puff"):
 			main.set_meta("crew_puff", true)
 			print("LANDING crew puff, helper ", is_helper)
-	# Biscuit paddles out after Max; the deckhands stay ashore
-	main.clamp_to_island(self, main.player.WADE_OUT if (sink != null and not main.player.riding) else 0.0)
+	# Biscuit paddles out after Max; the deckhands wade in up to their knees
+	main.clamp_to_island(self, 0.0 if (sink == null or main.player.riding) else (6.5 if is_helper else main.player.WADE_OUT))
 	if sink != null:
 		var out: float = Vector2(global_position.x, global_position.z).length() - (main.island_radius + 3.0)
 		var on_dock: bool = absf(global_position.x) < 1.7 and global_position.z > 0.0
 		wade = 0.0 if (on_dock or main.mode != "island") else clampf(out * 0.0825, 0.0, 0.5)
 		sink.position.y = -wade
+		if is_helper and wade > 0.12 and Vector2(velocity.x, velocity.z).length() > 1.5:
+			paw_walked += Vector2(velocity.x, velocity.z).length() * delta
+			if paw_walked > 0.9:
+				paw_walked = 0.0
+				main.player._ripple(global_position)
+				if not main.has_meta("crew_wade"):
+					main.set_meta("crew_wade", true)
+					print("WADE deckhand wades, depth ", snappedf(wade, 0.01))
 		# back on dry sand after a paddle, Biscuit shakes himself dry
 		if wade > 0.15:
 			wet_time += delta
-		elif wade <= 0.0 and wet_time > 1.5:
+		elif wade <= 0.0 and wet_time > 1.5 and not is_helper:
 			wet_time = 0.0
 			shake_time = 1.0
 			Look.puff(get_parent(), global_position + Vector3(0, 0.7, 0), Color(0.8, 0.93, 1.0), 10)
