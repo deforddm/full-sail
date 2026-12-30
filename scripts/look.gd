@@ -153,6 +153,11 @@ void fragment() {
 	vec3 floor_pos = (INV_VIEW_MATRIX * vec4(behind.xyz, 1.0)).xyz;
 	float down = max(0.0, wpos.y - floor_pos.y);
 	float water_depth = clamp(down / 3.2, 0.0, 1.0);
+	float from_mid = length(p);
+	if (shore_r > 0.0) {
+		// the sandy floor round an island ends under water: the sea turns deep before that edge, so it never shows
+		water_depth = max(water_depth, smoothstep(shore_r + 12.5, shore_r + 18.5, from_mid));
+	}
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, water_depth));
 	col = mix(col, vec3(0.72, 0.9, 1.0), fres * 0.45);
@@ -160,7 +165,6 @@ void fragment() {
 	// (round an island the foam goes by the beach's own slope, so Max's legs and the dock posts
 	// standing in the water do not get a white lip of their own)
 	float fdown = down;
-	float from_mid = length(p);
 	if (shore_r > 0.0 && from_mid < shore_r + 21.0) {
 		fdown = max(0.0, (from_mid - shore_r - 2.6) * 0.0825 - 0.14 + h0 * 0.25);
 	}
