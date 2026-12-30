@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.5"
+const VERSION = "48.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2225,10 +2225,13 @@ func _place_pearl() -> void:
 	var shell: Color = Color(0.98, 0.8, 0.86)
 	parts.append([U.ball(1.0, 12), shell, U.xf(Vector3(0, -0.08, 0), Vector3.ZERO, Vector3(0.34, 0.09, 0.3))])
 	parts.append([U.ball(1.0, 12), shell.darkened(0.08), U.xf(Vector3(0, 0.1, -0.2), Vector3(-58, 0, 0), Vector3(0.34, 0.07, 0.3))])
-	for rib in range(5):
-		parts.append([U.cyl_low(0.012, 0.02, 0.5, 4), shell.darkened(0.22), U.xf(Vector3(0, 0.13, -0.24), Vector3(-58, 0, 0)) * U.xf(Vector3.ZERO, Vector3(0, 0, (float(rib) - 2.0) * 22.0)) * U.xf(Vector3(0, 0.02, 0.1), Vector3(90, 0, 0))])
-	parts.append([U.ball(0.11, 12), Color(1.0, 0.97, 0.92), U.xf(Vector3(0, 0.07, 0.02)), 0.9])
+	# the pale inside of both halves, so it reads as an open shell from the front
+	parts.append([U.ball(1.0, 12), Color(1.0, 0.93, 0.95), U.xf(Vector3(0, -0.05, 0.02), Vector3.ZERO, Vector3(0.29, 0.06, 0.25))])
+	parts.append([U.ball(1.0, 12), Color(1.0, 0.93, 0.95), U.xf(Vector3(0, 0.11, -0.17), Vector3(-58, 0, 0), Vector3(0.29, 0.04, 0.25))])
+	parts.append([U.ball(0.13, 12), Color(1.0, 0.97, 0.92), U.xf(Vector3(0, 0.1, 0.03)), 0.9])
 	pearl = U.baked(island, U.merge(parts), spot)
+	pearl.rotation.y = atan2(-spot.x, -spot.z)  # the open side faces the beach, where Max comes from
+	pearl.set_meta("born", Time.get_ticks_msec())
 	pearl.add_to_group("shard")  # shows on the round map
 	var gleam: OmniLight3D = OmniLight3D.new()
 	gleam.light_color = Color(1.0, 0.9, 0.95)
@@ -2239,7 +2242,7 @@ func _place_pearl() -> void:
 	pearl_twinkle = 0.0
 	print("PEARL clam at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
 	if _arg("--wade"):
-		test_view("pearl", spot + Vector3(-1.6, 1.3, -2.6), spot + Vector3(0, -0.05, 0), 1.5)
+		test_view("pearl", spot + Vector3(-1.2, 1.1, -2.4), spot + Vector3(0, -0.05, 0), 6.5)
 
 
 func _update_pearl() -> void:
@@ -2254,8 +2257,8 @@ func _update_pearl() -> void:
 	if gap < 14.0 and gap > 3.0 and not pearl.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
 		pearl.set_meta("seen", true)
 		hud.message("Something gleams out in the shallows. Wade out and see!", 4.0)
-	if gap > 1.5:
-		return
+	if gap > 1.5 or (_arg("--wade") and Time.get_ticks_msec() - int(pearl.get_meta("born")) < 9000):
+		return  # (the test waits, so its picture shows the clam)
 	pearl.remove_from_group("shard")
 	pearl.queue_free()
 	pearl = null
