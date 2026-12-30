@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.9"
+const VERSION = "49.0"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -153,6 +153,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var minnows: Array = []  # schools of little fish in the shallows
+var minnow_darts: int = 0
 var pearl: MeshInstance3D = null  # today's pearl clam out in the shallows
 var pearl_twinkle: float = 0.0
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
@@ -762,6 +764,7 @@ func _enter_island(new_id: String) -> void:
 	_place_bone()
 	_place_eggs()
 	_place_pearl()
+	_place_minnows()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -1040,6 +1043,7 @@ func _process(delta: float) -> void:
 		_update_bone()
 		_update_eggs()
 		_update_pearl()
+		_update_minnows()
 		_update_snowman()
 		_update_hazard()
 		_update_fame(delta)
@@ -2204,6 +2208,71 @@ const HUNTS = {
 		"look": "Look for the shiny wrapper.", "done": "Max shares them out with the crew. Trick or treat!"}}
 const EGG_TOTAL: int = 5
 const CLUTCHES_FOR_HAT: int = 3
+# Little fish swim in schools in the shallows round every island, and dart away when Max wades near.
+func _place_minnows() -> void:
+	minnows = []
+	if island == null:
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("minnows " + island_id)
+	var tints: Array = [Color(1.0, 0.55, 0.15), Color(0.95, 0.85, 0.3), Color(0.75, 0.85, 0.95), Color(1.0, 0.45, 0.5)]
+	for school in range(5):
+		var around: float = PI * 0.5 + 0.5 + (TAU - 1.0) * (float(school) + pick.randf_range(0.2, 0.8)) / 5.0
+		if school == 0:
+			around = PI * 0.5 - 0.22  # one school right by the landing, so Max meets them early
+		var tint: Color = tints[pick.randi_range(0, 3)]
+		var fish_mesh: Mesh = U.merge([
+			[U.ball(1.0, 8), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.05, 0.07, 0.17))],
+			[U.cyl_low(0.0, 0.07, 0.12, 4), tint.darkened(0.15), U.xf(Vector3(0, 0, 0.2), Vector3(90, 0, 0), Vector3(0.35, 1.0, 1.0))]])
+		var fish: Array = []
+		for k in range(6):
+			var one: MeshInstance3D = U.baked(island, fish_mesh)
+			one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fish.append(one)
+		# [fish, angle round the island, how far out, swim direction, dash time left, phase]
+		minnows.append([fish, around, island_radius + pick.randf_range(6.0, 9.5), 1.0 if school % 2 == 0 else -1.0, 0.0, pick.randf_range(0.0, 6.0)])
+	print("MINNOWS schools ", minnows.size(), " round ", island_id)
+	if _arg("--wade"):
+		var first_at: Vector3 = Vector3(cos(float(minnows[0][1])), 0.0, sin(float(minnows[0][1]))) * float(minnows[0][2])
+		test_view("minnows", first_at + Vector3(0.5, 2.2, -3.0), first_at + Vector3(0, -0.3, 0), 3.0)
+
+
+func _update_minnows() -> void:
+	if minnows.is_empty() or island == null:
+		return
+	var step: float = get_process_delta_time()
+	var beat: float = float(Time.get_ticks_msec()) / 1000.0
+	for school in minnows:
+		var out: float = float(school[2])
+		var mid: Vector3 = Vector3(cos(float(school[1])), 0.0, sin(float(school[1]))) * out
+		var gap: float = Vector2(mid.x - player.global_position.x, mid.z - player.global_position.z).length()
+		if gap < 3.2 and float(school[4]) <= 0.0:
+			# startled: the school darts off along the shore, away from Max
+			school[4] = 1.6
+			var to_max: float = angle_difference(float(school[1]), atan2(player.global_position.z, player.global_position.x))
+			school[3] = -1.0 if to_max > 0.0 else 1.0
+			minnow_darts += 1
+			if minnow_darts <= 3:
+				print("MINNOWS dart away, ", minnow_darts)
+		school[4] = maxf(0.0, float(school[4]) - step)
+		var pace: float = 5.5 if float(school[4]) > 0.0 else 0.7
+		school[1] = float(school[1]) + float(school[3]) * pace * step / out
+		# keep clear of the dock and the ship: turn back before the landing
+		if absf(angle_difference(float(school[1]), PI * 0.5)) < 0.16 and float(school[4]) <= 0.0:
+			school[3] = -float(school[3])
+			school[1] = float(school[1]) + float(school[3]) * 0.02
+		var heading: float = float(school[1]) + PI * 0.5 * float(school[3])
+		var fish: Array = school[0]
+		for k in range(fish.size()):
+			var f: float = float(k)
+			var sway: float = beat * 1.3 + f * 1.7 + float(school[5])
+			var spot: Vector3 = mid + Vector3(cos(sway) * (0.35 + 0.12 * f), 0.0, sin(sway * 0.8 + f) * (0.3 + 0.1 * f))
+			var here_out: float = Vector2(spot.x, spot.z).length()
+			spot.y = minf(-0.24, -(here_out - island_radius - 2.6) * 0.0825 + 0.1)
+			fish[k].position = spot
+			fish[k].rotation.y = -heading + PI * 0.5 + sin(beat * 6.0 + f) * 0.25
+
+
 # A pearl clam sits on a rock out in the shallows of every island, a new place each day.
 # Max has to wade out to it.
 func _place_pearl() -> void:
