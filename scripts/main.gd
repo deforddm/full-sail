@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.1"
+const VERSION = "51.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1383,6 +1383,7 @@ const BADGES = [
 	["Shell Collector", "pick up 100 shells"],
 	["Golden Touch", "find 10 golden shells"],
 	["Pearl Diver", "find 10 pearls in the shallows"],
+	["Chest Diver", "find 5 sunken chests"],
 	["Monster Tamer", "chase off 25 creatures"],
 	["Full Crew", "hire all six crew"],
 	["Deck Boss", "have six deckhands"],
@@ -4008,6 +4009,8 @@ func _check_badges() -> void:
 		_badge("Golden Touch")
 	if int(deeds.get("pearls", 0)) >= 10:
 		_badge("Pearl Diver")
+	if sunken_found() >= 5:
+		_badge("Chest Diver")
 	if defeated_total >= 25:
 		_badge("Monster Tamer")
 	if crew.size() >= 6:
@@ -6048,6 +6051,9 @@ func _autoplay() -> void:
 		deeds["pearls"] = 12
 		deeds["sunk_jungle"] = 1
 		deeds["sunk_frost"] = 1
+		deeds["sunk_cove"] = 1
+		deeds["sunk_shoals"] = 1
+		deeds["sunk_marsh"] = 1
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
 		deeds["clutch"] = 2
