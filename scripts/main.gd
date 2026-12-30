@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "50.2"
+const VERSION = "50.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2306,13 +2306,14 @@ func _place_seabed() -> void:
 		at.y = floor_y
 		var water: float = maxf(0.0, -floor_y - 0.2)  # how much water stands over this spot
 		if kind < 0.45 and not cold:
-			# a clump of seaweed: three wavy blades
-			var green: Color = Color(0.0, 0.7, 0.05) if i % 3 > 0 else Color(0.4, 0.65, 0.0)
-			for blade in range(3):
-				var tall: float = minf(0.4 * size, water * 0.8) * (1.0 - 0.2 * float(blade))
-				if tall < 0.12:
-					continue
-				parts.append([U.cyl_low(0.02, 0.075, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 1.3])
+			# a clump of seaweed: five thin blades fanning out, where the water is deep enough for them
+			if water < 0.25:
+				continue
+			var green: Color = Color(0.0, 0.5, 0.05) if i % 3 > 0 else Color(0.3, 0.48, 0.0)
+			for blade in range(5):
+				var tall: float = water * (0.85 - 0.1 * float(blade % 3))
+				var lean: float = 10.0 + 9.0 * float(blade % 3)
+				parts.append([U.cyl_low(0.012, 0.045, tall, 5), green, U.xf(at, Vector3(0, turn + 72.0 * float(blade), 0)) * U.xf(Vector3(0.05 + sin(deg_to_rad(lean)) * tall * 0.5, tall * 0.48, 0), Vector3(0, 0, -lean)), 1.0])
 			weeds += 1
 		elif kind < 0.7:
 			var star_col: Color = [Color(1.0, 0.15, 0.0), Color(0.9, 0.0, 0.2), Color(1.0, 0.45, 0.0)][i % 3]

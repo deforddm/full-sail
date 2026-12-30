@@ -696,7 +696,7 @@ void fragment() {
 	if (length(VERTEX) < 1.8) {
 		discard;  // one right in front of the camera would fill the view
 	}
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = pow(clamp(COLOR.rgb, vec3(0.0), vec3(1.0)), vec3(2.2));  // edge smoothing can hand over colours a hair below zero, and pow of those is not a number
 }
 """
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -1021,7 +1021,7 @@ void vertex() {
 }
 void fragment() {
 	float rays = 0.55 + 0.45 * sin(UV.x * 90.0 + TIME * 0.5 + phase) * sin(UV.x * 37.0 - TIME * 0.23);
-	float rise = pow(UV.y, 1.6) * smoothstep(1.0, 0.93, UV.y);
+	float rise = pow(clamp(UV.y, 0.0, 1.0), 1.6) * smoothstep(1.0, 0.93, UV.y);
 	float ends = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.82, UV.x);
 	ALBEDO = mix(high_color, low_color, UV.y);
 	ALPHA = clamp(rise * rays * ends * strength * 0.75, 0.0, 1.0);
