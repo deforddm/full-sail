@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.3"
+const VERSION = "51.4"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -159,6 +159,9 @@ var pearl: MeshInstance3D = null  # today's pearl clam out in the shallows
 var pearl_twinkle: float = 0.0
 var sunken: MeshInstance3D = null  # this island's sunken chest, until Max finds it
 var sunken_twinkle: float = 0.0
+var babies: Array = []  # today's baby turtles on this beach
+var babies_home: int = 0
+var babies_nest: MeshInstance3D = null
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
 var star_chime: float = 0.0
@@ -774,6 +777,7 @@ func _enter_island(new_id: String) -> void:
 	dog.global_position = spawn_pos + Vector3(2.0, 0.0, 1.0)
 	_place_bone()
 	_place_eggs()
+	_place_hatchlings()
 	_place_pearl()
 	_place_sunken()
 	_place_minnows()
@@ -1055,6 +1059,7 @@ func _process(delta: float) -> void:
 		_update_stars(delta)
 		_update_bone()
 		_update_eggs()
+		_update_hatchlings()
 		_update_pearl()
 		_update_sunken()
 		_update_minnows()
@@ -2481,6 +2486,104 @@ func _update_sunken() -> void:
 	hud.message_hold("A SUNKEN CHEST!  +75 gold. " + "Every island hides one out in its deepest shallows.", 5.0, 3.5)
 	print("SUNKEN chest found on ", island_id, ", total ", sunken_found(), " gold ", gold)
 	save_game()
+
+
+# Baby sea turtles hatch on warm beaches once a day. They only dare to crawl to the sea while Max walks with them.
+const TURTLE_BEACHES = ["cove", "shoals", "jungle", "garden", "kraken"]
+
+
+func _place_hatchlings() -> void:
+	babies = []
+	babies_home = 0
+	if island == null or tutorial_step < 9 or not TURTLE_BEACHES.has(island_id) or int(deeds.get("turtles_" + island_id, -1)) == day_number:
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("hatchlings " + str(day_number) + island_id)
+	var around: float = PI * 0.5 + pick.randf_range(0.7, TAU - 0.7)
+	for attempt in range(30):
+		var try_at: Vector3 = Vector3(cos(around), 0.0, sin(around)) * (island_radius * 0.9)
+		if island._is_free(try_at, 1.6):
+			break
+		around = PI * 0.5 + pick.randf_range(0.7, TAU - 0.7)
+	if _arg("--hatch"):
+		around = PI * 0.5 - 0.3  # test hook: just along the beach from the landing
+	var nest: Vector3 = Vector3(cos(around), 0.0, sin(around)) * (island_radius * 0.9)
+	island.reserved.append([nest, 1.8])
+	# the nest: a ring of sand with broken eggshells
+	var sand: Color = Color(0.86, 0.76, 0.52)
+	var parts: Array = [[_ring(0.5, 0.75), sand, U.xf(Vector3(0, 0.03, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))]]
+	for k in range(5):
+		parts.append([U.ball(0.09, 8), Color(0.97, 0.95, 0.88), U.xf(Vector3(cos(float(k) * 1.3) * 0.35, 0.05, sin(float(k) * 1.3) * 0.35), Vector3(40.0 * float(k), 0, 25.0), Vector3(1.0, 0.55, 1.0))])
+	var nest_node: MeshInstance3D = U.baked(island, U.merge(parts), nest)
+	nest_node.add_to_group("shard")  # shows on the round map
+	babies_nest = nest_node
+	var shell: Color = Color(0.2, 0.55, 0.3)
+	var skin: Color = Color(0.45, 0.72, 0.4)
+	var baby_mesh: Mesh = U.merge([
+		[U.ball(1.0, 10), shell, U.xf(Vector3(0, 0.07, 0), Vector3.ZERO, Vector3(0.15, 0.08, 0.18))],
+		[U.ball(0.06, 8), skin, U.xf(Vector3(0, 0.07, -0.2))],
+		[U.ball(0.016, 6), Color(0.05, 0.05, 0.06), U.xf(Vector3(0.035, 0.1, -0.24))],
+		[U.ball(0.016, 6), Color(0.05, 0.05, 0.06), U.xf(Vector3(-0.035, 0.1, -0.24))],
+		[U.ball(1.0, 8), skin, U.xf(Vector3(0.17, 0.03, -0.08), Vector3(0, -35, 0), Vector3(0.1, 0.02, 0.05))],
+		[U.ball(1.0, 8), skin, U.xf(Vector3(-0.17, 0.03, -0.08), Vector3(0, 35, 0), Vector3(0.1, 0.02, 0.05))],
+		[U.ball(1.0, 8), skin, U.xf(Vector3(0.13, 0.03, 0.13), Vector3(0, 30, 0), Vector3(0.07, 0.02, 0.04))],
+		[U.ball(1.0, 8), skin, U.xf(Vector3(-0.13, 0.03, 0.13), Vector3(0, -30, 0), Vector3(0.07, 0.02, 0.04))]])
+	for k in range(5):
+		var baby: MeshInstance3D = U.baked(island, baby_mesh, nest + Vector3(cos(float(k) * 1.26), 0.0, sin(float(k) * 1.26)) * 0.3)
+		baby.scale = Vector3.ONE * 1.5
+		baby.rotation.y = atan2(-nest.x, -nest.z)  # nose to the sea
+		baby.set_meta("pace", 1.0 + 0.12 * float(k))
+		babies.append(baby)
+	print("HATCHLINGS nest at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
+	if _arg("--hatch"):
+		test_view("hatch", nest * 0.86 + Vector3(0, 1.5, 0), nest * 1.06 + Vector3(0, 0.1, 0), 8.0)
+		test_view("hatch_2", nest * 0.9 + Vector3(0, 2.6, 0), nest * 1.12 + Vector3(0, 0.0, 0), 15.0)
+
+
+func _update_hatchlings() -> void:
+	if babies.is_empty() or island == null:
+		return
+	var step: float = get_process_delta_time()
+	var beat: float = float(Time.get_ticks_msec()) / 1000.0
+	var nest: Vector3 = babies_nest.position
+	var near: float = Vector2(player.global_position.x - nest.x, player.global_position.z - nest.z).length()
+	if near < 12.0 and not babies_nest.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
+		babies_nest.set_meta("seen", true)
+		hud.message_hold("Baby turtles are hatching! Walk beside them so they dare to crawl to the sea.", 5.0, 3.0)
+		print("HATCHLINGS seen")
+	for baby in babies:
+		if not is_instance_valid(baby) or baby.has_meta("home"):
+			continue
+		var gap: float = Vector2(player.global_position.x - baby.position.x, player.global_position.z - baby.position.z).length()
+		var brave: bool = gap < (40.0 if _arg("--hatch") else 6.0) and babies_nest.has_meta("seen")
+		var out: Vector3 = Vector3(baby.position.x, 0.0, baby.position.z)
+		var far: float = out.length()
+		if brave:
+			var wiggle: float = sin(beat * 7.0 + float(baby.get_meta("pace")) * 20.0)
+			out = out.normalized() * (far + float(baby.get_meta("pace")) * step)
+			baby.position = Vector3(out.x, minf(0.0, -(out.length() - island_radius - 2.6) * 0.0825 + 0.05), out.z)
+			baby.rotation.y = atan2(-out.x, -out.z) + wiggle * 0.3
+			baby.rotation.z = wiggle * 0.12
+		if far > island_radius + 6.0:
+			# into the sea and away
+			baby.set_meta("home", true)
+			babies_home += 1
+			gold += 5
+			float_text(Vector3(baby.position.x, 0.6, baby.position.z), "+5")
+			player._ripple(Vector3(baby.position.x, 0.0, baby.position.z))
+			sfx.play("splash", 0.1, 8.0)
+			baby.queue_free()
+			print("HATCHLINGS one reached the sea, ", babies_home, " of ", babies.size())
+			if babies_home >= babies.size():
+				deeds["turtles_" + island_id] = day_number
+				deeds["turtles"] = int(deeds.get("turtles", 0)) + 1
+				gold += 30
+				sfx.play("fanfare")
+				hud.message_hold("All five baby turtles made it to the sea!  +30 gold. Thank you, Captain!", 5.0, 3.5)
+				print("HATCHLINGS all home, gold ", gold, " days ", deeds["turtles"])
+				babies_nest.remove_from_group("shard")
+				babies = []
+				return
 
 
 func _place_eggs() -> void:
