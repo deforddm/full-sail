@@ -2270,7 +2270,7 @@ func _update_minnows() -> void:
 			var here_out: float = Vector2(spot.x, spot.z).length()
 			spot.y = minf(-0.24, -(here_out - island_radius - 2.6) * 0.0825 + 0.1)
 			fish[k].position = spot
-			fish[k].rotation.y = -heading + PI * 0.5 + sin(beat * 6.0 + f) * 0.25
+			fish[k].rotation.y = -heading - PI * 0.5 + sin(beat * 6.0 + f) * 0.25
 
 
 # A pearl clam sits on a rock out in the shallows of every island, a new place each day.
