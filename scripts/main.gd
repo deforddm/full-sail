@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.2"
+const VERSION = "51.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -288,6 +288,14 @@ func _ready() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 	sea_mat = Look.water_material()
+	# tell the water where every island lies, so its shallows can fade softly to deep sea from the ship too
+	var isle_spots: PackedVector3Array = PackedVector3Array()
+	for isle in Data.islands() + [Data.secret_island(), Data.final_island()]:
+		if isle.has("sea_pos") and isle_spots.size() < 24:
+			isle_spots.append(Vector3(isle["sea_pos"].x, isle["sea_pos"].y, float(isle["radius"])))
+	sea_mat.set_shader_parameter("isles", isle_spots)
+	sea_mat.set_shader_parameter("isle_count", isle_spots.size())
+	print("SEA soft shallows round ", isle_spots.size(), " islands")
 	water.material_override = sea_mat
 	# A dark sea floor far below, so deep water has something to fade into
 	var floor_mesh: PlaneMesh = PlaneMesh.new()

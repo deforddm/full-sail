@@ -123,6 +123,8 @@ uniform vec3 foam_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform float night = 0.0;
 uniform float shore_r = 0.0;
 uniform float rain = 0.0;
+uniform vec3 isles[24];  // at sea: each island's x, z and radius
+uniform int isle_count = 0;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 """ + NOISE_CODE + """
 float rhash(vec2 c) {
@@ -157,6 +159,13 @@ void fragment() {
 	if (shore_r > 0.0) {
 		// the sandy floor round an island ends under water: the sea turns deep before that edge, so it never shows
 		water_depth = max(water_depth, smoothstep(shore_r + 12.5, shore_r + 18.5, from_mid));
+	} else if (isle_count > 0) {
+		// the same from the ship, round every island
+		float keep = 1.0;
+		for (int i = 0; i < isle_count; i++) {
+			keep = min(keep, smoothstep(isles[i].z + 12.5, isles[i].z + 18.5, length(p - isles[i].xy)));
+		}
+		water_depth = max(water_depth, keep);
 	}
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 col = mix(shallow, deep, smoothstep(0.0, 1.0, water_depth));
