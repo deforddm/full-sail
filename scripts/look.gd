@@ -122,8 +122,12 @@ uniform vec3 deep : source_color = vec3(0.03, 0.25, 0.52);
 uniform vec3 foam_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform float night = 0.0;
 uniform float shore_r = 0.0;
+uniform float rain = 0.0;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 """ + NOISE_CODE + """
+float rhash(vec2 c) {
+	return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+}
 float swell(vec2 p, float t) {
 	float h = sin(p.x * 0.33 + t * 1.1) * 0.5 + sin(p.y * 0.27 + t * 0.9 + 1.3) * 0.5;
 	h += sin((p.x + p.y) * 0.71 + t * 1.6) * 0.25;
@@ -168,6 +172,20 @@ void fragment() {
 	// A few soft crests out on the open water
 	float crest = smoothstep(0.72, 0.9, vnoise(p * 0.3 + vec2(t * 0.15, 0.0)) * 0.6 + vnoise(p * 1.1 - vec2(0.0, t * 0.4)) * 0.5) * (1.0 - away);
 	col = mix(col, foam_color, clamp(foam + crest * 0.22, 0.0, 1.0));
+	// Rain: little rings where the drops land, on the water near the camera
+	if (rain > 0.01) {
+		float close = 1.0 - smoothstep(22.0, 50.0, length(VERTEX));
+		vec2 cp = p * 0.95;
+		vec2 ci = floor(cp);
+		vec2 cf = fract(cp);
+		float beat = t * 1.1 + rhash(ci) * 7.0;
+		float ph = fract(beat);
+		float turn = floor(beat);
+		vec2 centre = vec2(0.32) + 0.36 * vec2(rhash(ci + turn * 1.7), rhash(ci.yx + turn * 2.3 + 5.0));
+		float d = length(cf - centre);
+		float ring = (1.0 - smoothstep(0.0, 0.03, abs(d - ph * 0.3))) * (1.0 - ph) * step(rhash(ci + turn + 9.0), rain * 0.8);
+		col = mix(col, vec3(0.92, 0.97, 1.0), ring * 0.65 * close);
+	}
 	ALBEDO = col * mix(1.0, 0.3, night);
 	// Glitter: little points of sunlight (or moonlight) that twinkle on the near water
 	float glit = vnoise(p * 5.0 + vec2(t * 0.9, t * 0.6)) * vnoise(p * 7.3 - vec2(t * 0.7, -t * 0.5));

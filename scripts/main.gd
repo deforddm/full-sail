@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "49.7"
+const VERSION = "49.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -597,6 +597,7 @@ func _update_sky() -> void:
 	env.ambient_light_energy = lerpf(0.78, 0.62, daylight) + flash * 2.5
 	if sea_mat != null:
 		sea_mat.set_shader_parameter("night", 1.0 - daylight)
+		sea_mat.set_shader_parameter("rain", rain_amount)
 	var top: Color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.55, 0.95), daylight)
 	var horizon: Color = Color(0.08, 0.1, 0.22).lerp(Color(0.7, 0.85, 1.0), daylight)
 	horizon = horizon.lerp(Color(1.0, 0.55, 0.25), dusk * 0.7)
@@ -1105,6 +1106,8 @@ func _update_rain(delta: float) -> void:
 					rain.emitting = true
 					hud.message("A rain shower rolls in over the island.", 3.0)
 			want = rain.emitting
+	if on_island and _arg("--rain"):
+		want = true  # test hook
 	if rain.emitting != want:
 		rain.emitting = want
 	rain_amount = move_toward(rain_amount, 1.0 if want else 0.0, delta * 0.4)
