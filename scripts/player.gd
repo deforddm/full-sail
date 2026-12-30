@@ -323,7 +323,7 @@ func _build_model() -> void:
 	lantern.omni_attenuation = 0.9
 	lantern.light_energy = 0.0
 	lantern.shadow_enabled = false
-	lantern.position = Vector3(0.35, 1.6, -0.3)
+	lantern.position = Vector3(0.0, 3.0, 0.5)  # above and a little behind him: right in front of his face it bleached him white
 	lantern.visible = false
 	model.add_child(lantern)
 	lantern_glass = U.mesh(model, U.sphere(0.07), Color(1.0, 0.85, 0.45), Vector3(0.33, 0.8, -0.12))
