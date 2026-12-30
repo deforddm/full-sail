@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.7"
+const VERSION = "51.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1397,6 +1397,7 @@ const BADGES = [
 	["Golden Touch", "find 10 golden shells"],
 	["Pearl Diver", "find 10 pearls in the shallows"],
 	["Chest Diver", "find 5 sunken chests"],
+	["Turtle Friend", "see 5 nests of baby turtles safely to the sea"],
 	["Monster Tamer", "chase off 25 creatures"],
 	["Full Crew", "hire all six crew"],
 	["Deck Boss", "have six deckhands"],
@@ -2582,6 +2583,8 @@ func _update_hatchlings() -> void:
 				sfx.play("fanfare")
 				hud.message_hold("All five baby turtles made it to the sea!  +30 gold. Thank you, Captain!", 5.0, 3.5)
 				print("HATCHLINGS all home, gold ", gold, " days ", deeds["turtles"])
+				wish_event("hatch")
+				save_game()
 				babies_nest.remove_from_group("shard")
 				babies = []
 				return
@@ -3354,7 +3357,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 510
+const NEWS_ID: int = 518
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -3368,7 +3371,8 @@ const NEWS: Array = [
 	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!",
 	"NEW on Pumpkin Hollow: BLACK CATS want to be friends, five LOST SWEETS hide in new places every day, and the fat pumpkins are BOUNCY!",
 	"NEW: Max can WADE out into the shallows! Every island hides a PEARL CLAM in the water, in a new place each day.",
-	"NEW: every island hides one SUNKEN CHEST far out in its shallows. And at night the sea glows where you wade!"]
+	"NEW: every island hides one SUNKEN CHEST far out in its shallows. And at night the sea glows where you wade!",
+	"NEW: BABY SEA TURTLES hatch on warm beaches once a day. Walk beside them so they dare to crawl to the sea!"]
 
 
 func _show_news() -> void:
@@ -3377,6 +3381,7 @@ func _show_news() -> void:
 	var seen: int = int(deeds.get("news", 0))
 	var first: int = NEWS.size() - 1 if seen >= 402 else (NEWS.size() - 2 if seen >= 390 else (NEWS.size() - 3 if seen >= 384 else (NEWS.size() - 4 if seen >= 357 else (NEWS.size() - 5 if seen >= 343 else (NEWS.size() - 6 if seen >= 325 else (NEWS.size() - 7 if seen >= 267 else (NEWS.size() - 8 if seen >= 248 else (NEWS.size() - 9 if seen >= 244 else 0))))))))  # seen the older lines already
 	first = NEWS.size() - 1 if seen >= 487 else maxi(0, first - 1)  # one line was added after 487
+	first = NEWS.size() - 1 if seen >= 510 else maxi(0, first - 1)  # and one more after 510
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
@@ -3802,7 +3807,7 @@ func _welcome_back() -> bool:
 
 # How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
 func fame() -> int:
-	return sunken_found() * 15 + total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5 + int(deeds.get("pearls", 0)) * 3
+	return int(deeds.get("turtles", 0)) * 5 + sunken_found() * 15 + total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5 + int(deeds.get("pearls", 0)) * 3
 
 
 func things_built() -> int:
@@ -4123,6 +4128,8 @@ func _check_badges() -> void:
 		_badge("Pearl Diver")
 	if sunken_found() >= 5:
 		_badge("Chest Diver")
+	if int(deeds.get("turtles", 0)) >= 5:
+		_badge("Turtle Friend")
 	if defeated_total >= 25:
 		_badge("Monster Tamer")
 	if crew.size() >= 6:
@@ -4668,6 +4675,8 @@ func _update_log() -> void:
 		pair.append("Pearls:  " + str(int(deeds["pearls"])))
 	if sunken_found() > 0:
 		pair.append("Sunken chests:  " + str(sunken_found()))
+	if int(deeds.get("turtles", 0)) > 0:
+		pair.append("Turtle nests:  " + str(int(deeds["turtles"])))
 	if pair.size() > 0:
 		tally += "     ".join(pair) + "\n"
 	pair = PackedStringArray()
@@ -5356,6 +5365,8 @@ func wish_text() -> String:
 			kinds.append(["trick", 3])
 			kinds.append(["row", 1])
 			kinds.append(["pearl", 2])
+			if int(deeds.get("turtles_cove", 0)) != day_number:
+				kinds.append(["hatch", 1])
 			if int(deeds.get("golden_day", 0)) != day_number:
 				kinds.append(["goldstar", 1])
 		if far_ready() and int(deeds.get("longneck_day", 0)) != day_number:
@@ -5414,6 +5425,8 @@ func wish_text() -> String:
 			what = "make friends with today's golden star animal"
 		"row":
 			what = "help Biscuit beat 3 creatures in a row"
+		"hatch":
+			what = "see a nest of baby turtles safely to the sea (Pup's Cove has one)"
 		"pearl":
 			what = "wade out for " + str(wish["need"]) + (" pearl" if int(wish["need"]) == 1 else " pearls") + " in the shallows"
 		"school":
@@ -6161,6 +6174,7 @@ func _autoplay() -> void:
 			deeds[key] = 1
 		deeds["golden"] = 2
 		deeds["pearls"] = 12
+		deeds["turtles"] = 4
 		deeds["sunk_jungle"] = 1
 		deeds["sunk_frost"] = 1
 		deeds["sunk_cove"] = 1
