@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "49.4"
+const VERSION = "49.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1374,6 +1374,7 @@ const BADGES = [
 	["Heavy Lifter", "bring home a heavy treasure"],
 	["Shell Collector", "pick up 100 shells"],
 	["Golden Touch", "find 10 golden shells"],
+	["Pearl Diver", "find 10 pearls in the shallows"],
 	["Monster Tamer", "chase off 25 creatures"],
 	["Full Crew", "hire all six crew"],
 	["Deck Boss", "have six deckhands"],
@@ -3872,6 +3873,8 @@ func _check_badges() -> void:
 		_badge("Shell Collector")
 	if golden >= 10:
 		_badge("Golden Touch")
+	if int(deeds.get("pearls", 0)) >= 10:
+		_badge("Pearl Diver")
 	if defeated_total >= 25:
 		_badge("Monster Tamer")
 	if crew.size() >= 6:
