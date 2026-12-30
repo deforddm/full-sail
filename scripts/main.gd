@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.4"
+const VERSION = "51.5"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2513,7 +2513,7 @@ func _place_hatchlings() -> void:
 	var sand: Color = Color(0.86, 0.76, 0.52)
 	var parts: Array = [[_ring(0.5, 0.75), sand, U.xf(Vector3(0, 0.03, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0))]]
 	for k in range(5):
-		parts.append([U.ball(0.09, 8), Color(0.97, 0.95, 0.88), U.xf(Vector3(cos(float(k) * 1.3) * 0.35, 0.05, sin(float(k) * 1.3) * 0.35), Vector3(40.0 * float(k), 0, 25.0), Vector3(1.0, 0.55, 1.0))])
+		parts.append([U.ball(0.09, 8), Color(0.97, 0.95, 0.88), U.xf(Vector3(cos(float(k) * 1.26 + 0.6) * 0.72, 0.1, sin(float(k) * 1.26 + 0.6) * 0.72), Vector3(40.0 * float(k), 0, 25.0), Vector3(1.3, 0.7, 1.3))])
 	var nest_node: MeshInstance3D = U.baked(island, U.merge(parts), nest)
 	nest_node.add_to_group("shard")  # shows on the round map
 	babies_nest = nest_node
@@ -2529,15 +2529,15 @@ func _place_hatchlings() -> void:
 		[U.ball(1.0, 8), skin, U.xf(Vector3(0.13, 0.03, 0.13), Vector3(0, 30, 0), Vector3(0.07, 0.02, 0.04))],
 		[U.ball(1.0, 8), skin, U.xf(Vector3(-0.13, 0.03, 0.13), Vector3(0, -30, 0), Vector3(0.07, 0.02, 0.04))]])
 	for k in range(5):
-		var baby: MeshInstance3D = U.baked(island, baby_mesh, nest + Vector3(cos(float(k) * 1.26), 0.0, sin(float(k) * 1.26)) * 0.3)
-		baby.scale = Vector3.ONE * 1.5
+		var baby: MeshInstance3D = U.baked(island, baby_mesh, nest + Vector3(cos(float(k) * 1.26), 0.0, sin(float(k) * 1.26)) * 0.42)
+		baby.scale = Vector3.ONE * 1.25
 		baby.rotation.y = atan2(-nest.x, -nest.z)  # nose to the sea
 		baby.set_meta("pace", 1.0 + 0.12 * float(k))
 		babies.append(baby)
 	print("HATCHLINGS nest at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
 	if _arg("--hatch"):
-		test_view("hatch", nest * 0.86 + Vector3(0, 1.5, 0), nest * 1.06 + Vector3(0, 0.1, 0), 8.0)
-		test_view("hatch_2", nest * 0.9 + Vector3(0, 2.6, 0), nest * 1.12 + Vector3(0, 0.0, 0), 15.0)
+		test_view("hatch", nest * 0.86 + Vector3(0, 1.5, 0), nest * 1.06 + Vector3(0, 0.1, 0), 10.5)
+		test_view("hatch_2", nest * 0.9 + Vector3(0, 2.6, 0), nest * 1.12 + Vector3(0, 0.0, 0), 16.0)
 
 
 func _update_hatchlings() -> void:
@@ -2547,10 +2547,10 @@ func _update_hatchlings() -> void:
 	var beat: float = float(Time.get_ticks_msec()) / 1000.0
 	var nest: Vector3 = babies_nest.position
 	var near: float = Vector2(player.global_position.x - nest.x, player.global_position.z - nest.z).length()
-	if near < 12.0 and not babies_nest.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
+	if near < (80.0 if _arg("--hatch") else 12.0) and not babies_nest.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
 		babies_nest.set_meta("seen", true)
 		hud.message_hold("Baby turtles are hatching! Walk beside them so they dare to crawl to the sea.", 5.0, 3.0)
-		print("HATCHLINGS seen")
+		print("HATCHLINGS seen, Max ", snappedf(near, 0.1), " m away")
 	for baby in babies:
 		if not is_instance_valid(baby) or baby.has_meta("home"):
 			continue
