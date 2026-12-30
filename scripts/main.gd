@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.7"
+const VERSION = "48.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3039,7 +3039,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 402
+const NEWS_ID: int = 487
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -3051,14 +3051,15 @@ const NEWS: Array = [
 	"NEW on Fossil Dunes: PTEROSAURS drop Max a shiny stone once a day, and five DINOSAUR EGGS hide in new places every day!",
 	"NEW on Starfall Atoll: five FALLEN STARS land in new places every day. Biscuit can sniff them out. Find all five for fireworks!",
 	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!",
-	"NEW on Pumpkin Hollow: BLACK CATS want to be friends, five LOST SWEETS hide in new places every day, and the fat pumpkins are BOUNCY!"]
+	"NEW on Pumpkin Hollow: BLACK CATS want to be friends, five LOST SWEETS hide in new places every day, and the fat pumpkins are BOUNCY!",
+	"NEW: Max can WADE out into the shallows! Every island hides a PEARL CLAM in the water, in a new place each day."]
 
 
 func _show_news() -> void:
 	if int(deeds.get("news", 0)) >= NEWS_ID:
 		return
 	var seen: int = int(deeds.get("news", 0))
-	var first: int = NEWS.size() - 1 if seen >= 390 else (NEWS.size() - 2 if seen >= 384 else (NEWS.size() - 3 if seen >= 357 else (NEWS.size() - 4 if seen >= 343 else (NEWS.size() - 5 if seen >= 325 else (NEWS.size() - 6 if seen >= 267 else (NEWS.size() - 7 if seen >= 248 else (NEWS.size() - 8 if seen >= 244 else 0)))))))  # seen the older lines already
+	var first: int = NEWS.size() - 1 if seen >= 402 else (NEWS.size() - 2 if seen >= 390 else (NEWS.size() - 3 if seen >= 384 else (NEWS.size() - 4 if seen >= 357 else (NEWS.size() - 5 if seen >= 343 else (NEWS.size() - 6 if seen >= 325 else (NEWS.size() - 7 if seen >= 267 else (NEWS.size() - 8 if seen >= 248 else (NEWS.size() - 9 if seen >= 244 else 0))))))))  # seen the older lines already
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
@@ -3484,7 +3485,7 @@ func _welcome_back() -> bool:
 
 # How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
 func fame() -> int:
-	return total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5
+	return total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5 + int(deeds.get("pearls", 0)) * 3
 
 
 func things_built() -> int:
@@ -4342,6 +4343,8 @@ func _update_log() -> void:
 		pair.append("Prize hats won:  " + str(prize_hats_won()) + " of " + str(PRIZE_HATS.size()))
 	if bones_found() > 0:
 		pair.append("Golden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL))
+	if int(deeds.get("pearls", 0)) > 0:
+		pair.append("Pearls:  " + str(int(deeds["pearls"])))
 	if pair.size() > 0:
 		tally += "     ".join(pair) + "\n"
 	pair = PackedStringArray()
@@ -5831,6 +5834,7 @@ func _autoplay() -> void:
 		for key in ["hazard_jungle", "hazard_frost", "friend_bunny", "friend_crab", "sandcastle", "snowman", "hat_tinbot"]:
 			deeds[key] = 1
 		deeds["golden"] = 2
+		deeds["pearls"] = 12
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
 		deeds["clutch"] = 2
