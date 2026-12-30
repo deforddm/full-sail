@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.0"
+const VERSION = "51.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -3241,7 +3241,7 @@ func _a(word: String) -> String:
 
 
 # A captain who has played before hears once about what is new since last time.
-const NEWS_ID: int = 487
+const NEWS_ID: int = 510
 const NEWS: Array = [
 	"NEW: every island has something to BUILD. Look for three pieces under pillars of light.",
 	"NEW: built things do things. Try the toy rocket, the campfire and the telescope at night!",
@@ -3254,7 +3254,8 @@ const NEWS: Array = [
 	"NEW on Starfall Atoll: five FALLEN STARS land in new places every day. Biscuit can sniff them out. Find all five for fireworks!",
 	"NEW ISLAND: PUMPKIN HOLLOW has appeared at the south edge of the Far Sea. The PUMPKIN KING guards a crown there, and bats flit over grinning lanterns!",
 	"NEW on Pumpkin Hollow: BLACK CATS want to be friends, five LOST SWEETS hide in new places every day, and the fat pumpkins are BOUNCY!",
-	"NEW: Max can WADE out into the shallows! Every island hides a PEARL CLAM in the water, in a new place each day."]
+	"NEW: Max can WADE out into the shallows! Every island hides a PEARL CLAM in the water, in a new place each day.",
+	"NEW: every island hides one SUNKEN CHEST far out in its shallows. And at night the sea glows where you wade!"]
 
 
 func _show_news() -> void:
@@ -3262,6 +3263,7 @@ func _show_news() -> void:
 		return
 	var seen: int = int(deeds.get("news", 0))
 	var first: int = NEWS.size() - 1 if seen >= 402 else (NEWS.size() - 2 if seen >= 390 else (NEWS.size() - 3 if seen >= 384 else (NEWS.size() - 4 if seen >= 357 else (NEWS.size() - 5 if seen >= 343 else (NEWS.size() - 6 if seen >= 325 else (NEWS.size() - 7 if seen >= 267 else (NEWS.size() - 8 if seen >= 248 else (NEWS.size() - 9 if seen >= 244 else 0))))))))  # seen the older lines already
+	first = NEWS.size() - 1 if seen >= 487 else maxi(0, first - 1)  # one line was added after 487
 	deeds["news"] = NEWS_ID
 	if total_found() < 3 and not _arg("--news"):
 		return  # a brand new captain is still learning the ropes
