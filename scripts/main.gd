@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.6"
+const VERSION = "51.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2536,8 +2536,8 @@ func _place_hatchlings() -> void:
 		babies.append(baby)
 	print("HATCHLINGS nest at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
 	if _arg("--hatch"):
-		test_view("hatch", nest * 0.86 + Vector3(0, 1.5, 0), nest * 1.06 + Vector3(0, 0.1, 0), 10.5)
-		test_view("hatch_2", nest * 0.9 + Vector3(0, 2.6, 0), nest * 1.12 + Vector3(0, 0.0, 0), 16.0)
+		test_view("hatch", nest * 0.86 + Vector3(0, 1.5, 0), nest * 1.06 + Vector3(0, 0.1, 0), 6.0)
+		test_view("hatch_2", nest * 0.9 + Vector3(0, 2.6, 0), nest * 1.12 + Vector3(0, 0.0, 0), 9.0)
 
 
 func _update_hatchlings() -> void:
@@ -2556,7 +2556,7 @@ func _update_hatchlings() -> void:
 		if not is_instance_valid(baby) or baby.has_meta("home"):
 			continue
 		var gap: float = Vector2(player.global_position.x - baby.position.x, player.global_position.z - baby.position.z).length()
-		var brave: bool = gap < (40.0 if _arg("--hatch") else 6.0) and babies_nest.has_meta("seen")
+		var brave: bool = gap < (500.0 if _arg("--hatch") else 6.0) and babies_nest.has_meta("seen")
 		var out: Vector3 = Vector3(baby.position.x, 0.0, baby.position.z)
 		var far: float = out.length()
 		if brave:
