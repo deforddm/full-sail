@@ -706,7 +706,10 @@ func respawn() -> void:
 
 
 # A ring spreads on the water at each step when Max wades in the shallows.
-func _ripple() -> void:
+func _ripple(at: Vector3 = Vector3.INF) -> void:
+	var own: bool = at == Vector3.INF
+	if own:
+		at = global_position
 	if ripple_mesh == null:
 		ripple_mesh = TorusMesh.new()
 		ripple_mesh.inner_radius = 0.285
@@ -722,13 +725,15 @@ func _ripple() -> void:
 	ring.material_override = ripple_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(ring)
-	ring.global_position = Vector3(global_position.x, -0.11, global_position.z)
+	ring.global_position = Vector3(at.x, -0.11, at.z)
 	ring.scale = Vector3(1.0, 0.15, 1.0)
 	var spread: Tween = ring.create_tween()
 	spread.set_parallel(true)
 	spread.tween_property(ring, "scale", Vector3(3.6, 0.15, 3.6), 1.1)
 	spread.tween_property(ring, "transparency", 1.0, 1.1)
 	spread.chain().tween_callback(ring.queue_free)
+	if not own:
+		return
 	ripples += 1
 	if ripples % 2 == 1:
 		main.sfx.play("splash", 0.15, 14.0)

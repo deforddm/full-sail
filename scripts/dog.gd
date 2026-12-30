@@ -31,6 +31,8 @@ var sniffing: bool = false
 var no_defend: float = 0.0  # after a whistle he does not turn round to fight
 var hit_recent: float = 0.0  # seconds since a creature last bit him, counted down
 var model: Node3D
+var sink: Node3D = null
+var wade: float = 0.0
 var bark: Label3D
 var tail: MeshInstance3D
 var still_time: float = 0.0
@@ -77,7 +79,9 @@ func _ready() -> void:
 			carry_speed = 6.5
 	else:
 		model = Node3D.new()
-		add_child(model)
+		sink = Node3D.new()  # lowers Biscuit when he paddles in the shallows, whatever his pose
+		add_child(sink)
+		sink.add_child(model)
 		_build_model()
 	bark = U.label3d(self, "!", Vector3(0, 1.9, 0), 120, Color(1.0, 0.9, 0.2))
 	bark.visible = false
@@ -358,7 +362,13 @@ func _physics_process(delta: float) -> void:
 			if paw_walked > 0.55:
 				paw_walked = 0.0
 				paw_count += 1
-				main.player._footprint(pace, global_position, true)
+				if wade > 0.16:
+					main.player._ripple(global_position)
+					if not main.has_meta("dog_paddle"):
+						main.set_meta("dog_paddle", true)
+						print("WADE Biscuit paddles, depth ", snappedf(wade, 0.01))
+				elif wade <= 0.0:
+					main.player._footprint(pace, global_position, true)
 				if paw_count == 10:
 					print("PAWPRINT 10")
 	hit_recent = maxf(0.0, hit_recent - delta)
@@ -408,7 +418,13 @@ func _physics_process(delta: float) -> void:
 		if not main.has_meta("crew_puff"):
 			main.set_meta("crew_puff", true)
 			print("LANDING crew puff, helper ", is_helper)
-	main.clamp_to_island(self)
+	# Biscuit paddles out after Max; the deckhands stay ashore
+	main.clamp_to_island(self, main.player.WADE_OUT if (sink != null and not main.player.riding) else 0.0)
+	if sink != null:
+		var out: float = Vector2(global_position.x, global_position.z).length() - (main.island_radius + 3.0)
+		var on_dock: bool = absf(global_position.x) < 1.7 and global_position.z > 0.0
+		wade = 0.0 if (on_dock or main.mode != "island") else clampf(out * 0.0825, 0.0, 0.5)
+		sink.position.y = -wade
 	if global_position.y < -3.0:
 		global_position = main.player.global_position + Vector3(1.0, 0.5, 1.0)
 		velocity = Vector3.ZERO
