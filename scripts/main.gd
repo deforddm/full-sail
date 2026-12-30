@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "50.0"
+const VERSION = "50.1"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2290,41 +2290,47 @@ func _place_seabed() -> void:
 	var cold: bool = island_id == "frost"
 	for i in range(int(island_radius * 1.3)):
 		var around: float = pick.randf_range(0.0, TAU)
-		var out: float = pick.randf_range(4.5, 11.5)
+		var out: float = pick.randf_range(6.0, 11.5)
 		var kind: float = pick.randf()
 		var size: float = pick.randf_range(0.8, 1.4)
 		var turn: float = pick.randf_range(0.0, 360.0)
 		if absf(angle_difference(around, PI * 0.5)) < 0.3:
 			continue  # the ship and the dock
+		var at: Vector3 = Vector3(cos(around) * (island_radius + out), 0.0, sin(around) * (island_radius + out))
+		if _arg("--wade") and i < 3:
+			# test hook: one of each right where the test Max paddles
+			at = Vector3(7.0 + 2.5 * float(i), 0.0, island_radius + 6.6 + 0.5 * float(i))
+			out = at.length() - island_radius
+			kind = [0.1, 0.5, 0.9][i]
 		var floor_y: float = -(out - 2.6) * 0.0825
-		var at: Vector3 = Vector3(cos(around) * (island_radius + out), floor_y, sin(around) * (island_radius + out))
+		at.y = floor_y
+		var water: float = maxf(0.0, -floor_y - 0.2)  # how much water stands over this spot
 		if kind < 0.45 and not cold:
 			# a clump of seaweed: three wavy blades
-			var green: Color = Color(0.0, 0.5, 0.12) if i % 3 > 0 else Color(0.35, 0.5, 0.0)
+			var green: Color = Color(0.0, 0.32, 0.04) if i % 3 > 0 else Color(0.2, 0.3, 0.0)
 			for blade in range(3):
-				var tall: float = minf(0.5 * size, -floor_y - 0.05) * (1.0 - 0.2 * float(blade))
+				var tall: float = minf(0.4 * size, water * 0.8) * (1.0 - 0.2 * float(blade))
 				if tall < 0.12:
 					continue
-				parts.append([U.cyl_low(0.012, 0.05, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 0.5])
+				parts.append([U.cyl_low(0.02, 0.075, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 0.25])
 			weeds += 1
 		elif kind < 0.7:
-			var star_col: Color = [Color(1.0, 0.25, 0.0), Color(0.95, 0.05, 0.3), Color(1.0, 0.6, 0.0)][i % 3]
-			parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(0.1 * size, 0.05 * size, 0.1 * size)), 0.9])
+			var star_col: Color = [Color(1.0, 0.15, 0.0), Color(0.9, 0.0, 0.2), Color(1.0, 0.45, 0.0)][i % 3]
+			size *= 2.0
+			parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.1 * size, 0.04 * size, 0.1 * size)), 1.5])
 			for k in range(5):
-				parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.035, 0), Vector3(0, turn + 72.0 * float(k), 0)) * U.xf(Vector3(0, 0, 0.13 * size), Vector3.ZERO, Vector3(0.05 * size, 0.035 * size, 0.13 * size)), 0.9])
+				parts.append([U.ball(1.0, 8), star_col, U.xf(at + Vector3(0, 0.045, 0), Vector3(0, turn + 72.0 * float(k), 0)) * U.xf(Vector3(0, 0, 0.13 * size), Vector3.ZERO, Vector3(0.05 * size, 0.03 * size, 0.13 * size)), 1.5])
 			stars += 1
 		else:
-			var grey: Color = Color(0.36, 0.38, 0.42).lerp(Color(0.5, 0.42, 0.34), pick.randf())
-			parts.append([U.ball(1.0, 8), grey, U.xf(at, Vector3(0, turn, 0), Vector3(0.2 * size, 0.1 * size, 0.15 * size))])
+			var grey: Color = Color(0.16, 0.18, 0.22).lerp(Color(0.26, 0.2, 0.15), pick.randf())
+			parts.append([U.ball(1.0, 8), grey, U.xf(at, Vector3(0, turn, 0), Vector3(0.34 * size, 0.14 * size, 0.26 * size))])
 	if parts.is_empty():
 		return
 	var bed: MeshInstance3D = U.baked(island, U.merge(parts))
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	print("SEABED seaweed ", weeds, " starfish ", stars, " round ", island_id)
 	if _arg("--wade"):
-		var from: Vector3 = Vector3(cos(PI * 0.5 + 0.35), 0.0, sin(PI * 0.5 + 0.35)) * (island_radius + 5.0)
-		var to: Vector3 = Vector3(cos(PI * 0.5 + 0.75), 0.0, sin(PI * 0.5 + 0.75)) * (island_radius + 8.0)
-		test_view("seabed", from + Vector3(0, 3.2, 0), to + Vector3(0, -0.4, 0), 12.0)
+		test_view("seabed", Vector3(9.5, 2.4, island_radius + 4.2), Vector3(9.5, -0.4, island_radius + 7.4), 17.0)
 
 
 # A pearl clam sits on a rock out in the shallows of every island, a new place each day.
