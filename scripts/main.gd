@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "48.6"
+const VERSION = "48.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2226,16 +2226,16 @@ func _place_pearl() -> void:
 	parts.append([U.ball(1.0, 12), shell, U.xf(Vector3(0, -0.08, 0), Vector3.ZERO, Vector3(0.34, 0.09, 0.3))])
 	parts.append([U.ball(1.0, 12), shell.darkened(0.08), U.xf(Vector3(0, 0.1, -0.2), Vector3(-58, 0, 0), Vector3(0.34, 0.07, 0.3))])
 	# the pale inside of both halves, so it reads as an open shell from the front
-	parts.append([U.ball(1.0, 12), Color(1.0, 0.93, 0.95), U.xf(Vector3(0, -0.05, 0.02), Vector3.ZERO, Vector3(0.29, 0.06, 0.25))])
-	parts.append([U.ball(1.0, 12), Color(1.0, 0.93, 0.95), U.xf(Vector3(0, 0.11, -0.17), Vector3(-58, 0, 0), Vector3(0.29, 0.04, 0.25))])
-	parts.append([U.ball(0.13, 12), Color(1.0, 0.97, 0.92), U.xf(Vector3(0, 0.1, 0.03)), 0.9])
+	parts.append([U.ball(1.0, 12), Color(0.93, 0.62, 0.74), U.xf(Vector3(0, -0.05, 0.02), Vector3.ZERO, Vector3(0.29, 0.06, 0.25))])
+	parts.append([U.ball(1.0, 12), Color(0.93, 0.62, 0.74), U.xf(Vector3(0, 0.11, -0.17), Vector3(-58, 0, 0), Vector3(0.29, 0.04, 0.25))])
+	parts.append([U.ball(0.13, 12), Color(1.0, 0.97, 0.92), U.xf(Vector3(0, 0.1, 0.03)), 0.22])
 	pearl = U.baked(island, U.merge(parts), spot)
 	pearl.rotation.y = atan2(-spot.x, -spot.z)  # the open side faces the beach, where Max comes from
 	pearl.set_meta("born", Time.get_ticks_msec())
 	pearl.add_to_group("shard")  # shows on the round map
 	var gleam: OmniLight3D = OmniLight3D.new()
 	gleam.light_color = Color(1.0, 0.9, 0.95)
-	gleam.light_energy = 0.8
+	gleam.light_energy = 0.35
 	gleam.omni_range = 3.0
 	gleam.position = Vector3(0, 0.5, 0)
 	pearl.add_child(gleam)
