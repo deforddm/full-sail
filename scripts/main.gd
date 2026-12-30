@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "49.1"
+const VERSION = "49.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2215,15 +2215,15 @@ func _place_minnows() -> void:
 		return
 	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
 	pick.seed = hash("minnows " + island_id)
-	var tints: Array = [Color(1.0, 0.45, 0.05), Color(1.0, 0.8, 0.1), Color(1.0, 0.3, 0.25), Color(1.0, 0.55, 0.7)]
+	var tints: Array = [Color(1.0, 0.28, 0.0), Color(1.0, 0.6, 0.0), Color(0.95, 0.08, 0.1), Color(0.75, 0.1, 0.6)]  # strong colours: the water over them washes pale ones out
 	for school in range(5):
 		var around: float = PI * 0.5 + 0.5 + (TAU - 1.0) * (float(school) + pick.randf_range(0.2, 0.8)) / 5.0
 		if school == 0:
 			around = PI * 0.5 - 0.22  # one school right by the landing, so Max meets them early
 		var tint: Color = tints[pick.randi_range(0, 3)]
 		var fish_mesh: Mesh = U.merge([
-			[U.ball(1.0, 8), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.05, 0.07, 0.17)), 0.45],
-			[U.cyl_low(0.085, 0.0, 0.13, 4), tint.darkened(0.1), U.xf(Vector3(0, 0, 0.2), Vector3(90, 0, 0), Vector3(0.3, 1.0, 1.0)), 0.45]])
+			[U.ball(1.0, 8), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.065, 0.09, 0.21)), 1.1],
+			[U.cyl_low(0.085, 0.0, 0.13, 4), tint.darkened(0.1), U.xf(Vector3(0, 0, 0.25), Vector3(90, 0, 0), Vector3(0.3, 1.0, 1.25)), 1.1]])
 		var fish: Array = []
 		for k in range(6):
 			var one: MeshInstance3D = U.baked(island, fish_mesh)
