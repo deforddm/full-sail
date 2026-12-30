@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.8"
+const VERSION = "51.9"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -153,6 +153,8 @@ var race_best: float = 0.0  # best sea race time in seconds, 0 = never finished
 var star_shards: Array = []
 var bone: Node3D = null  # the golden bone buried on this island, if Biscuit has not dug it up yet
 var bone_hint: bool = false
+var jellies: Array = []  # glowing jellyfish that drift in the shallows at night
+var jelly_met: bool = false
 var minnows: Array = []  # schools of little fish in the shallows
 var minnow_darts: int = 0
 var pearl: MeshInstance3D = null  # today's pearl clam out in the shallows
@@ -782,6 +784,7 @@ func _enter_island(new_id: String) -> void:
 	_place_sunken()
 	_place_minnows()
 	_place_seabed()
+	_place_jellies()
 	_place_bouncers()
 	_place_critters()
 	_place_dash()
@@ -1063,6 +1066,7 @@ func _process(delta: float) -> void:
 		_update_pearl()
 		_update_sunken()
 		_update_minnows()
+		_update_jellies()
 		_update_snowman()
 		_update_hazard()
 		_update_fame(delta)
@@ -2297,6 +2301,71 @@ func _update_minnows() -> void:
 			fish[k].rotation.y = -heading - PI * 0.5 + sin(beat * 6.0 + f) * 0.25
 
 
+# Glowing jellyfish drift in the shallows after dark. They are harmless: a touch makes them twinkle and bob away.
+func _place_jellies() -> void:
+	jellies = []
+	if island == null or island_id == "frost":
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("jellies " + island_id)
+	var tints: Array = [Color(1.0, 0.25, 0.75), Color(0.2, 0.95, 1.0), Color(0.7, 0.4, 1.0)]
+	for i in range(7):
+		var tint: Color = tints[i % 3]
+		var parts: Array = [[U.ball(1.0, 10), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.3, 0.17, 0.3)), 1.9]]
+		for arm in range(5):
+			var turn: float = TAU * float(arm) / 5.0
+			parts.append([U.cyl_low(0.035, 0.012, 0.42, 4), tint.lightened(0.25), U.xf(Vector3(cos(turn) * 0.15, -0.26, sin(turn) * 0.15)), 1.9])
+		var body: MeshInstance3D = U.baked(island, U.merge(parts))
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.visible = false
+		var around: float = PI * 0.5 + 0.45 + (TAU - 0.9) * (float(i) + pick.randf_range(0.15, 0.85)) / 7.0
+		var out: float = island_radius + pick.randf_range(5.5, 9.5)
+		if _arg("--wade") and i == 0:
+			around = atan2(island_radius + 6.5, 5.0)
+			out = Vector2(5.0, island_radius + 6.5).length()
+		# [node, angle round the island, how far out, drift direction, phase, shown 0..1, flee time left]
+		jellies.append([body, around, out, 1.0 if i % 2 == 0 else -1.0, pick.randf_range(0.0, 6.0), 0.0, 0.0])
+	print("JELLIES ", jellies.size(), " round ", island_id)
+	if _arg("--wade"):
+		test_view("jelly", Vector3(3.2, 2.0, island_radius + 3.4), Vector3(5.0, -0.2, island_radius + 6.5), 7.0)
+
+
+func _update_jellies() -> void:
+	if jellies.is_empty() or island == null:
+		return
+	var step: float = get_process_delta_time()
+	var beat: float = float(Time.get_ticks_msec()) / 1000.0
+	var want: float = 1.0 if daylight < 0.45 else 0.0
+	for jelly in jellies:
+		var body: MeshInstance3D = jelly[0]
+		jelly[5] = move_toward(float(jelly[5]), want, step * 0.5)
+		body.visible = float(jelly[5]) > 0.01
+		if not body.visible:
+			continue
+		jelly[6] = maxf(0.0, float(jelly[6]) - step)
+		var pace: float = 2.6 if float(jelly[6]) > 0.0 else 0.22
+		jelly[1] = float(jelly[1]) + float(jelly[3]) * pace * step / float(jelly[2])
+		if absf(angle_difference(float(jelly[1]), PI * 0.5)) < 0.3 and float(jelly[6]) <= 0.0:
+			jelly[3] = -float(jelly[3])  # keep clear of the dock and the ship
+			jelly[1] = float(jelly[1]) + float(jelly[3]) * 0.02
+		var pulse: float = sin(beat * 2.2 + float(jelly[4]))
+		var grow: float = float(jelly[5])
+		body.position = Vector3(cos(float(jelly[1])) * float(jelly[2]), -0.16 + pulse * 0.05, sin(float(jelly[1])) * float(jelly[2]))
+		body.scale = Vector3(1.0 + pulse * 0.1, 1.0 - pulse * 0.14, 1.0 + pulse * 0.1) * grow
+		body.rotation.y = beat * 0.3 + float(jelly[4])
+		var gap: float = Vector2(body.position.x - player.global_position.x, body.position.z - player.global_position.z).length()
+		if gap < 1.3 and float(jelly[6]) <= 0.0 and grow > 0.9:
+			jelly[6] = 1.5
+			var to_max: float = angle_difference(float(jelly[1]), atan2(player.global_position.z, player.global_position.x))
+			jelly[3] = -1.0 if to_max > 0.0 else 1.0
+			U.sparkle(self, body.global_position + Vector3(0, 0.3, 0), Color(0.6, 1.0, 1.0))
+			sfx.play("chime", 0.12, 4.0)
+			if not jelly_met:
+				jelly_met = true
+				hud.message("A glowing jellyfish! They are friendly, and they only come out at night.", 4.5)
+				print("JELLIES one touched, Max ", snappedf(gap, 0.1), " m away")
+
+
 # Seaweed, pebbles and starfish on the sandy bottom of the shallows, to find while wading.
 func _place_seabed() -> void:
 	if island == null:
@@ -2403,7 +2472,7 @@ func _update_pearl() -> void:
 		U.sparkle(self, pearl.global_position + Vector3(0, 0.3, 0), Color(1.0, 0.95, 1.0))
 	var here: Vector3 = pearl.global_position
 	var gap: float = Vector2(here.x - player.global_position.x, here.z - player.global_position.z).length()
-	if gap < 14.0 and gap > 3.0 and not pearl.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
+	if gap < 14.0 and gap > 3.0 and not pearl.has_meta("seen") and boss_near <= 0.0:
 		pearl.set_meta("seen", true)
 		hud.message("Something gleams out in the shallows. Wade out and see!", 4.0)
 	if gap > 1.5 or (_arg("--wade") and Time.get_ticks_msec() - int(pearl.get_meta("born")) < 9000):
