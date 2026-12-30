@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "50.7"
+const VERSION = "50.8"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2420,11 +2420,11 @@ func _place_sunken() -> void:
 		spot = Vector3(13.0, 0.0, island_radius + 10.2)  # test hook: near where the test Max paddles
 	spot.y = -0.66
 	# the water bleaches colours, so the chest glows a little in its own colours
-	var wood: Color = Color(0.75, 0.32, 0.05)
+	var wood: Color = Color(1.0, 0.3, 0.0)
 	var gold_c: Color = Color(1.0, 0.75, 0.0)
 	sunken = U.baked(island, U.merge([
-		[U.cyl_low(0.62, 0.62, 0.5, 4), wood, U.xf(Vector3(0, 0.25, 0), Vector3(0, 45, 0), Vector3(1.0, 1.0, 0.7)), 0.8],
-		[U.cyl_low(0.45, 0.45, 0.9, 10), wood, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 0.8],
+		[U.cyl_low(0.62, 0.62, 0.5, 4), wood, U.xf(Vector3(0, 0.25, 0), Vector3(0, 45, 0), Vector3(1.0, 1.0, 0.7)), 1.5],
+		[U.cyl_low(0.45, 0.45, 0.9, 10), wood, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.5],
 		[U.cyl_low(0.47, 0.47, 0.12, 10), gold_c, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
 		[U.cyl_low(0.47, 0.47, 0.08, 10), gold_c, U.xf(Vector3(0.33, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
 		[U.cyl_low(0.47, 0.47, 0.08, 10), gold_c, U.xf(Vector3(-0.33, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
@@ -2458,7 +2458,7 @@ func _update_sunken() -> void:
 		U.sparkle(self, Vector3(here.x, 0.15, here.z), Color(1.0, 0.9, 0.5))
 	var gap: float = Vector2(here.x - player.global_position.x, here.z - player.global_position.z).length()
 	var testing: bool = _arg("--wade")
-	if gap > (4.5 if testing else 1.7) or (testing and Time.get_ticks_msec() - int(sunken.get_meta("born")) < 23000):
+	if gap > (4.5 if testing else 1.7) or (testing and Time.get_ticks_msec() - int(sunken.get_meta("born")) < 27000):
 		return  # (the test waits, so its picture shows the chest)
 	sunken.remove_from_group("shard")
 	sunken.queue_free()
