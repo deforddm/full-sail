@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "50.1"
+const VERSION = "50.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -1675,25 +1675,25 @@ func _place_critters() -> void:
 			star.scale = Vector3.ONE * 0.7
 			node.add_child(star)
 			U.baked(star, U.merge([
-				[U.ball(0.1, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 1.0],
-				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, 0.2), Vector3(90, 0, 0)), 1.0],
-				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, -0.2), Vector3(-90, 0, 0)), 1.0]]))
+				[U.ball(0.1, 8), Color(1.0, 0.85, 0.2), U.xf(Vector3.ZERO), 0.55],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0.2, 0)), 0.55],
+				[U.cyl_low(0.09, 0.0, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, -0.2, 0)), 0.55],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0.2, 0, 0), Vector3(0, 0, -90)), 0.55],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(-0.2, 0, 0), Vector3(0, 0, 90)), 0.55],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, 0.2), Vector3(90, 0, 0)), 0.55],
+				[U.cyl_low(0.0, 0.09, 0.3, 4), Color(1.0, 0.9, 0.35), U.xf(Vector3(0, 0, -0.2), Vector3(-90, 0, 0)), 0.55]]))
 			# a warm glow, so the animal itself looks golden
 			var shine: OmniLight3D = OmniLight3D.new()
 			shine.light_color = Color(1.0, 0.8, 0.25)
 			shine.omni_range = 2.2
-			shine.light_energy = 0.7
+			shine.light_energy = 0.5
 			shine.position = Vector3(0, body.mesh.get_aabb().end.y * 0.6, 0)
 			node.add_child(shine)
 			var gilt: StandardMaterial3D = StandardMaterial3D.new()
 			gilt.albedo_color = Color(0.92, 0.62, 0.04, 0.93)
 			gilt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			gilt.metallic = 0.0
-			gilt.roughness = 0.35
+			gilt.roughness = 0.6
 			body.material_overlay = gilt  # a wash of gold over the animal's own colours
 			node.set_meta("golden", true)
 			print("CRITTER golden ", kind)
@@ -2307,12 +2307,12 @@ func _place_seabed() -> void:
 		var water: float = maxf(0.0, -floor_y - 0.2)  # how much water stands over this spot
 		if kind < 0.45 and not cold:
 			# a clump of seaweed: three wavy blades
-			var green: Color = Color(0.0, 0.32, 0.04) if i % 3 > 0 else Color(0.2, 0.3, 0.0)
+			var green: Color = Color(0.0, 0.7, 0.05) if i % 3 > 0 else Color(0.4, 0.65, 0.0)
 			for blade in range(3):
 				var tall: float = minf(0.4 * size, water * 0.8) * (1.0 - 0.2 * float(blade))
 				if tall < 0.12:
 					continue
-				parts.append([U.cyl_low(0.02, 0.075, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 0.25])
+				parts.append([U.cyl_low(0.02, 0.075, tall, 5), green, U.xf(at, Vector3(0, turn + 120.0 * float(blade), 0)) * U.xf(Vector3(0.07, tall * 0.5, 0), Vector3(0, 0, -12.0 - 6.0 * float(blade))), 1.3])
 			weeds += 1
 		elif kind < 0.7:
 			var star_col: Color = [Color(1.0, 0.15, 0.0), Color(0.9, 0.0, 0.2), Color(1.0, 0.45, 0.0)][i % 3]
