@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "51.5"
+const VERSION = "51.6"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2547,9 +2547,10 @@ func _update_hatchlings() -> void:
 	var beat: float = float(Time.get_ticks_msec()) / 1000.0
 	var nest: Vector3 = babies_nest.position
 	var near: float = Vector2(player.global_position.x - nest.x, player.global_position.z - nest.z).length()
-	if near < (80.0 if _arg("--hatch") else 12.0) and not babies_nest.has_meta("seen") and hud.message_timer <= 0.0 and boss_near <= 0.0:
+	if near < (80.0 if _arg("--hatch") else 12.0) and not babies_nest.has_meta("seen") and boss_near <= 0.0:
+		# (no waiting for a quiet moment: a busy banner must not keep the turtles in their nest)
 		babies_nest.set_meta("seen", true)
-		hud.message_hold("Baby turtles are hatching! Walk beside them so they dare to crawl to the sea.", 5.0, 3.0)
+		hud.message("Baby turtles are hatching! Walk beside them so they dare to crawl to the sea.", 5.0)
 		print("HATCHLINGS seen, Max ", snappedf(near, 0.1), " m away")
 	for baby in babies:
 		if not is_instance_valid(baby) or baby.has_meta("home"):
