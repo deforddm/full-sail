@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "50.6"
+const VERSION = "50.7"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -157,6 +157,8 @@ var minnows: Array = []  # schools of little fish in the shallows
 var minnow_darts: int = 0
 var pearl: MeshInstance3D = null  # today's pearl clam out in the shallows
 var pearl_twinkle: float = 0.0
+var sunken: MeshInstance3D = null  # this island's sunken chest, until Max finds it
+var sunken_twinkle: float = 0.0
 var eggs: Array = []  # dinosaur eggs lying about Fossil Dunes today
 var eggs_got: int = 0
 var star_chime: float = 0.0
@@ -765,6 +767,7 @@ func _enter_island(new_id: String) -> void:
 	_place_bone()
 	_place_eggs()
 	_place_pearl()
+	_place_sunken()
 	_place_minnows()
 	_place_seabed()
 	_place_bouncers()
@@ -1045,6 +1048,7 @@ func _process(delta: float) -> void:
 		_update_bone()
 		_update_eggs()
 		_update_pearl()
+		_update_sunken()
 		_update_minnows()
 		_update_snowman()
 		_update_hazard()
@@ -2403,6 +2407,73 @@ func _update_pearl() -> void:
 	print("PEARL found on ", island_id, ", pearls ", deeds["pearls"], " gold ", gold)
 
 
+# Every island hides one sunken treasure chest out in its deepest shallows, to find once.
+func _place_sunken() -> void:
+	sunken = null
+	if island == null or tutorial_step < 8 or deeds.has("sunk_" + island_id):
+		return
+	var pick: RandomNumberGenerator = RandomNumberGenerator.new()
+	pick.seed = hash("sunken " + island_id)
+	var around: float = PI * 0.5 + pick.randf_range(0.9, TAU - 0.9)
+	var spot: Vector3 = Vector3(cos(around), 0.0, sin(around)) * (island_radius + 10.4)
+	if _arg("--wade"):
+		spot = Vector3(13.0, 0.0, island_radius + 10.2)  # test hook: near where the test Max paddles
+	spot.y = -0.66
+	# the water bleaches colours, so the chest glows a little in its own colours
+	var wood: Color = Color(0.75, 0.32, 0.05)
+	var gold_c: Color = Color(1.0, 0.75, 0.0)
+	sunken = U.baked(island, U.merge([
+		[U.cyl_low(0.62, 0.62, 0.5, 4), wood, U.xf(Vector3(0, 0.25, 0), Vector3(0, 45, 0), Vector3(1.0, 1.0, 0.7)), 0.8],
+		[U.cyl_low(0.45, 0.45, 0.9, 10), wood, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 0.8],
+		[U.cyl_low(0.47, 0.47, 0.12, 10), gold_c, U.xf(Vector3(0, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
+		[U.cyl_low(0.47, 0.47, 0.08, 10), gold_c, U.xf(Vector3(0.33, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
+		[U.cyl_low(0.47, 0.47, 0.08, 10), gold_c, U.xf(Vector3(-0.33, 0.5, 0), Vector3(0, 0, 90), Vector3(0.62, 0.95, 0.68)), 1.6],
+		[U.ball(0.09, 8), gold_c, U.xf(Vector3(0, 0.45, -0.32)), 1.6]]), spot)
+	sunken.scale = Vector3.ONE * 0.62
+	sunken.rotation = Vector3(0.22, atan2(-spot.x, -spot.z) + 0.5, -0.16)  # settled crooked into the sand
+	sunken.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sunken.set_meta("born", Time.get_ticks_msec())
+	sunken.add_to_group("shard")  # shows on the round map
+	sunken_twinkle = 0.0
+	print("SUNKEN chest at ", snappedf(rad_to_deg(around), 1.0), " degrees, ", island_id)
+	if _arg("--wade"):
+		test_view("sunken", Vector3(spot.x - 1.0, 1.9, spot.z - 3.2), Vector3(spot.x, -0.4, spot.z), 20.0)
+
+
+func sunken_found() -> int:
+	var n: int = 0
+	for key in deeds:
+		if str(key).begins_with("sunk_"):
+			n += 1
+	return n
+
+
+func _update_sunken() -> void:
+	if sunken == null or not is_instance_valid(sunken):
+		return
+	sunken_twinkle -= get_process_delta_time()
+	var here: Vector3 = sunken.global_position
+	if sunken_twinkle <= 0.0:
+		sunken_twinkle = 2.3
+		U.sparkle(self, Vector3(here.x, 0.15, here.z), Color(1.0, 0.9, 0.5))
+	var gap: float = Vector2(here.x - player.global_position.x, here.z - player.global_position.z).length()
+	var testing: bool = _arg("--wade")
+	if gap > (4.5 if testing else 1.7) or (testing and Time.get_ticks_msec() - int(sunken.get_meta("born")) < 23000):
+		return  # (the test waits, so its picture shows the chest)
+	sunken.remove_from_group("shard")
+	sunken.queue_free()
+	sunken = null
+	deeds["sunk_" + island_id] = 1
+	gold += 75
+	float_text(Vector3(here.x, 1.3, here.z), "+75")
+	U.sparkle(self, Vector3(here.x, 0.5, here.z), Color(1.0, 0.9, 0.5))
+	sfx.play("fanfare")
+	player.jolt(0.2)
+	hud.message_hold("A SUNKEN CHEST!  +75 gold. " + "Every island hides one out in its deepest shallows.", 5.0, 3.5)
+	print("SUNKEN chest found on ", island_id, ", total ", sunken_found(), " gold ", gold)
+	save_game()
+
+
 func _place_eggs() -> void:
 	eggs = []
 	eggs_got = 0
@@ -3616,7 +3687,7 @@ func _welcome_back() -> bool:
 
 # How famous the captain is: every kind of deed adds stars. Shown on the fame board on Pup's Cove.
 func fame() -> int:
-	return total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5 + int(deeds.get("pearls", 0)) * 3
+	return sunken_found() * 15 + total_found() * 10 + prize_hats_won() * 40 + hazards_done() * 20 + things_built() * 15 + bones_found() * 10 + animal_kinds() * 10 + int(deeds.get("friends", 0)) * 2 + int(deeds.get("golden", 0)) * 5 + int(deeds.get("wish", 0)) * 5 + int(deeds.get("pearls", 0)) * 3
 
 
 func things_built() -> int:
@@ -4478,6 +4549,8 @@ func _update_log() -> void:
 		pair.append("Golden bones dug up:  " + str(bones_found()) + " of " + str(BONE_TOTAL))
 	if int(deeds.get("pearls", 0)) > 0:
 		pair.append("Pearls:  " + str(int(deeds["pearls"])))
+	if sunken_found() > 0:
+		pair.append("Sunken chests:  " + str(sunken_found()))
 	if pair.size() > 0:
 		tally += "     ".join(pair) + "\n"
 	pair = PackedStringArray()
@@ -5971,6 +6044,8 @@ func _autoplay() -> void:
 			deeds[key] = 1
 		deeds["golden"] = 2
 		deeds["pearls"] = 12
+		deeds["sunk_jungle"] = 1
+		deeds["sunk_frost"] = 1
 		deeds["friends"] = 4
 		deeds["dash_cove"] = 12
 		deeds["clutch"] = 2
