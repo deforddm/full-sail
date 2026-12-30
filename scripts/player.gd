@@ -46,6 +46,8 @@ var ripples: int = 0
 var wade_shot: bool = false
 var shake_shot: bool = false
 var ripple_mesh: TorusMesh = null
+var glow_mat: StandardMaterial3D = null
+var night_glow_seen: bool = false
 var ripple_mat: StandardMaterial3D = null
 var landings: int = 0
 
@@ -726,9 +728,17 @@ func _ripple(at: Vector3 = Vector3.INF) -> void:
 		ripple_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		ripple_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		ripple_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.7)
+		# at night the sea glows where anyone steps
+		glow_mat = StandardMaterial3D.new()
+		glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow_mat.albedo_color = Color(0.1, 0.5, 0.5, 0.85)
+		glow_mat.emission_enabled = true
+		glow_mat.emission = Color(0.25, 1.0, 0.85)
+		glow_mat.emission_energy_multiplier = 1.6
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	ring.mesh = ripple_mesh
-	ring.material_override = ripple_mat
+	var dark: bool = main.daylight < 0.45
+	ring.material_override = glow_mat if dark else ripple_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(ring)
 	ring.global_position = Vector3(at.x, -0.11, at.z)
@@ -738,6 +748,11 @@ func _ripple(at: Vector3 = Vector3.INF) -> void:
 	spread.tween_property(ring, "scale", Vector3(3.6, 0.15, 3.6), 1.1)
 	spread.tween_property(ring, "transparency", 1.0, 1.1)
 	spread.chain().tween_callback(ring.queue_free)
+	if dark:
+		if not night_glow_seen:
+			night_glow_seen = true
+			print("WADE night glow")
+			main.hud.message("The sea sparkles where you step at night!")
 	if not own:
 		return
 	ripples += 1
