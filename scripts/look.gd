@@ -174,7 +174,7 @@ void fragment() {
 	col = mix(col, foam_color, clamp(foam + crest * 0.22, 0.0, 1.0));
 	// Rain: little rings where the drops land, on the water near the camera
 	if (rain > 0.01) {
-		float close = 1.0 - smoothstep(22.0, 50.0, length(VERTEX));
+		float close = 1.0 - smoothstep(14.0, 34.0, length(VERTEX));
 		vec2 cp = p * 0.95;
 		vec2 ci = floor(cp);
 		vec2 cf = fract(cp);
@@ -183,7 +183,7 @@ void fragment() {
 		float turn = floor(beat);
 		vec2 centre = vec2(0.32) + 0.36 * vec2(rhash(ci + turn * 1.7), rhash(ci.yx + turn * 2.3 + 5.0));
 		float d = length(cf - centre);
-		float ring = (1.0 - smoothstep(0.0, 0.03, abs(d - ph * 0.3))) * (1.0 - ph) * step(rhash(ci + turn + 9.0), rain * 0.8);
+		float ring = (1.0 - smoothstep(0.0, max(0.03, fwidth(d) * 1.6), abs(d - ph * 0.3))) * (1.0 - ph) * step(rhash(ci + turn + 9.0), rain * 0.8);
 		col = mix(col, vec3(0.92, 0.97, 1.0), ring * 0.65 * close);
 	}
 	ALBEDO = col * mix(1.0, 0.3, night);
