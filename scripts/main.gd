@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "49.2"
+const VERSION = "49.3"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2333,6 +2333,7 @@ func _update_pearl() -> void:
 	pearl = null
 	deeds["pearl_" + island_id] = day_number
 	deeds["pearls"] = int(deeds.get("pearls", 0)) + 1
+	wish_event("pearl")
 	gold += 20
 	float_text(here + Vector3(0, 1.2, 0), "+20")
 	U.sparkle(self, here + Vector3(0, 0.5, 0), Color(1.0, 0.95, 0.9))
@@ -5101,6 +5102,7 @@ func wish_text() -> String:
 			kinds.append(["dashrun", 1])
 			kinds.append(["trick", 3])
 			kinds.append(["row", 1])
+			kinds.append(["pearl", 2])
 			if int(deeds.get("golden_day", 0)) != day_number:
 				kinds.append(["goldstar", 1])
 		if far_ready() and int(deeds.get("longneck_day", 0)) != day_number:
@@ -5159,6 +5161,8 @@ func wish_text() -> String:
 			what = "make friends with today's golden star animal"
 		"row":
 			what = "help Biscuit beat 3 creatures in a row"
+		"pearl":
+			what = "wade out for " + str(wish["need"]) + (" pearl" if int(wish["need"]) == 1 else " pearls") + " in the shallows"
 		"school":
 			what = "net " + str(wish["need"]) + (" school" if int(wish["need"]) == 1 else " schools") + " of fish"
 	var count: String = ""
