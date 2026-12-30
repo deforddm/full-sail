@@ -12,7 +12,7 @@ const IslandScript = preload("res://scripts/island.gd")
 const SeaScript = preload("res://scripts/sea.gd")
 const SfxScript = preload("res://scripts/sfx.gd")
 
-const VERSION = "52.1"
+const VERSION = "52.2"
 const CYCLE_SECONDS = 540.0  # one full day and night, in seconds
 const NIGHT_START = 0.65  # the part of the cycle where night begins
 const TREASURE_GOLD = 30
@@ -2311,15 +2311,15 @@ func _place_jellies() -> void:
 	var tints: Array = [Color(1.0, 0.25, 0.75), Color(0.2, 0.95, 1.0), Color(0.7, 0.4, 1.0)]
 	for i in range(7):
 		var tint: Color = tints[i % 3]
-		# one tall bell in a single colour with a small pale cap, and eight thin arms that hang down with a bend
+		# one tall bell in a single colour with a small pale cap, and eight thin arms that spread out past the bell and curve down, so they show from above
 		var parts: Array = [
 			[U.ball(1.0, 12), tint, U.xf(Vector3.ZERO, Vector3.ZERO, Vector3(0.26, 0.25, 0.26)), 1.7],
 			[U.ball(1.0, 10), tint.lightened(0.3), U.xf(Vector3(0, 0.13, 0), Vector3.ZERO, Vector3(0.15, 0.13, 0.15)), 1.7]]
 		for arm in range(8):
 			var turn: float = 360.0 * float(arm) / 8.0
 			var spin: Transform3D = U.xf(Vector3.ZERO, Vector3(0, turn, 0))
-			parts.append([U.cyl_low(0.03, 0.022, 0.4, 4), tint.lightened(0.15), spin * U.xf(Vector3(0.2, -0.22, 0), Vector3(0, 0, 28)), 1.9])
-			parts.append([U.cyl_low(0.022, 0.008, 0.26, 4), tint.lightened(0.3), spin * U.xf(Vector3(0.27, -0.52, 0), Vector3(0, 0, -12)), 1.9])
+			parts.append([U.cyl_low(0.034, 0.024, 0.45, 4), tint.lightened(0.15), spin * U.xf(Vector3(0.384, -0.209, 0), Vector3(0, 0, 55)), 1.9])
+			parts.append([U.cyl_low(0.024, 0.008, 0.3, 4), tint.lightened(0.3), spin * U.xf(Vector3(0.643, -0.468, 0), Vector3(0, 0, 30)), 1.9])
 		var body: MeshInstance3D = U.baked(island, U.merge(parts))
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.visible = false
