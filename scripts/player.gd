@@ -44,6 +44,7 @@ const WADE_OUT: float = 12.0  # how far past the island's edge Max may wade
 var wade: float = 0.0  # how deep Max stands in the water now
 var ripples: int = 0
 var wade_shot: bool = false
+var shake_shot: bool = false
 var ripple_mesh: TorusMesh = null
 var ripple_mat: StandardMaterial3D = null
 var landings: int = 0
@@ -529,6 +530,11 @@ func _physics_process(delta: float) -> void:
 		# test hook: Max paddles up and down in the shallows beside the landing
 		var beat: float = float(Time.get_ticks_msec()) / 1000.0
 		auto_to = Vector3(10.0 + 5.0 * sin(beat * 0.6), 0.0, main.island_radius + 7.5 + 1.0 * sin(beat * 0.37))
+		if main._arg("--shake") and beat > 16.0:
+			auto_to = Vector3(10.0, 0.0, main.island_radius - 8.0)  # then back up the beach, so Biscuit comes out and shakes
+			if not shake_shot:
+				shake_shot = true
+				main.test_view("shake", Vector3(13.0, 1.6, main.island_radius - 1.0), Vector3(10.0, 0.5, main.island_radius - 5.0), 3.2)
 		if not wade_shot:
 			wade_shot = true
 			main.test_view("wade", Vector3(4.0, 2.4, main.island_radius + 0.5), Vector3(10.0, 0.3, main.island_radius + 6.5), 9.0)

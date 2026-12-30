@@ -33,6 +33,9 @@ var hit_recent: float = 0.0  # seconds since a creature last bit him, counted do
 var model: Node3D
 var sink: Node3D = null
 var wade: float = 0.0
+var wet_time: float = 0.0
+var shake_time: float = 0.0
+var shakes: int = 0
 var bark: Label3D
 var tail: MeshInstance3D
 var still_time: float = 0.0
@@ -425,6 +428,22 @@ func _physics_process(delta: float) -> void:
 		var on_dock: bool = absf(global_position.x) < 1.7 and global_position.z > 0.0
 		wade = 0.0 if (on_dock or main.mode != "island") else clampf(out * 0.0825, 0.0, 0.5)
 		sink.position.y = -wade
+		# back on dry sand after a paddle, Biscuit shakes himself dry
+		if wade > 0.15:
+			wet_time += delta
+		elif wade <= 0.0 and wet_time > 1.5:
+			wet_time = 0.0
+			shake_time = 1.0
+			Look.puff(get_parent(), global_position + Vector3(0, 0.7, 0), Color(0.8, 0.93, 1.0), 10)
+			main.sfx.play("splash", 0.2, 10.0)
+			shakes += 1
+			if shakes == 1:
+				print("WADE Biscuit shakes dry")
+		if shake_time > 0.0:
+			shake_time = maxf(0.0, shake_time - delta)
+			sink.rotation.z = sin(shake_time * 42.0) * 0.28 * minf(1.0, shake_time * 2.5)
+			if shake_time < 0.5 and shake_time + delta >= 0.5:
+				Look.puff(get_parent(), global_position + Vector3(0, 0.7, 0), Color(0.8, 0.93, 1.0), 8)
 	if global_position.y < -3.0:
 		global_position = main.player.global_position + Vector3(1.0, 0.5, 1.0)
 		velocity = Vector3.ZERO
